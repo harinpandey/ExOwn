@@ -134,11 +134,10 @@ export default function CampusAdCarousel({ ads }: { ads: CampusAdSlide[] }) {
             Featured on ExOwn
           </div>
           <h2 className="exown-section-title font-extrabold tracking-tight text-[#183B38] dark:text-[#E8F0EB]">
-            Good things are happening on campus.
+            More from ExOwn
           </h2>
         </div>
         <div className="hidden items-center gap-2 sm:flex">
-          <span className="mr-1 text-[10px] font-semibold text-[#526663] dark:text-[#B4C5BC]">More to explore</span>
           <button
             type="button"
             onClick={previous}
