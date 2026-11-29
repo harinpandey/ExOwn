@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight, ArrowUpRight, BadgeCheck, Bell, BookOpen, Building2, Bike,
-  ChevronDown, Clock3, GraduationCap, Headphones, Laptop, MapPin, Megaphone,
+  ChevronDown, Clock3, Headphones, Laptop, MapPin, Megaphone,
   Search, ShieldCheck, Ticket, Users, WalletCards, Wifi,
 } from "lucide-react";
 
@@ -217,9 +217,9 @@ export default function ExOwn3DPreviewPage() {
         .scene-object { position:relative; z-index:2; width:100%; height:100%; transform-style:preserve-3d; }
         .object-cluster { position:absolute; inset:0; transform-style:preserve-3d; }
         .laptop-3d { position:absolute; top:23%; left:17%; width:46%; height:37%; transform:rotate(-13deg) skewY(-4deg); filter:drop-shadow(18px 25px 15px rgba(23,100,95,.18)); }
-        .laptop-screen { position:absolute; top:0; left:9%; width:82%; height:78%; display:grid; place-items:center; border:7px solid var(--teal); border-radius:12px 12px 5px 5px; background:linear-gradient(145deg,#F3EEE8,#d7e1d9); transform:perspective(500px) rotateX(-3deg); box-shadow:inset 0 0 0 2px rgba(23,100,95,.16); }
+        .laptop-screen { position:absolute; top:0; left:9%; width:82%; height:78%; display:grid; place-items:center; border:7px solid var(--teal); border-radius:12px 12px 5px 5px; background:linear-gradient(145deg,#F3EEE8,rgba(23,100,95,.12)); transform:perspective(500px) rotateX(-3deg); box-shadow:inset 0 0 0 2px rgba(23,100,95,.16); }
         .screen-mark { display:grid; width:50px; height:50px; place-items:center; border-radius:50%; background:var(--teal); color:var(--ivory); font-family:Georgia,serif; font-size:23px; }
-        .laptop-base { position:absolute; bottom:14%; left:0; width:100%; height:13%; border-radius:3px 3px 12px 12px; background:linear-gradient(180deg,#17645F,#0f4945); transform:perspective(250px) rotateX(48deg); }
+        .laptop-base { position:absolute; bottom:14%; left:0; width:100%; height:13%; border-radius:3px 3px 12px 12px; background:linear-gradient(180deg,#17645F,rgba(23,100,95,.82)); transform:perspective(250px) rotateX(48deg); }
         .book-stack { position:absolute; right:10%; bottom:22%; width:31%; height:30%; transform:rotate(12deg); filter:drop-shadow(12px 15px 10px rgba(23,100,95,.18)); }
         .book-stack i { position:absolute; right:0; width:100%; height:28%; border:2px solid var(--teal); border-radius:3px 7px 7px 3px; background:var(--coral); box-shadow:inset 0 -5px rgba(23,100,95,.12); }
         .book-stack i:nth-child(1){bottom:0;background:var(--teal)} .book-stack i:nth-child(2){bottom:28%;right:7%;background:var(--coral)} .book-stack i:nth-child(3){bottom:56%;right:2%;background:var(--ivory)}
@@ -238,11 +238,11 @@ export default function ExOwn3DPreviewPage() {
         .fridge-3d span { position:absolute; top:49%; left:10px; right:10px; height:2px; background:var(--teal); }
         .housing-cluster { transform:translateY(1%); }
         .building-3d { position:absolute; top:17%; left:20%; width:57%; height:62%; transform:rotateX(4deg) rotateY(-17deg); transform-style:preserve-3d; filter:drop-shadow(24px 28px 15px rgba(23,100,95,.17)); }
-        .building-face.front { position:absolute; left:0; bottom:0; width:72%; height:83%; border:3px solid var(--teal); background:linear-gradient(145deg,#F3EEE8,#e2e8df); transform:skewY(-2deg); }
-        .building-face.side { position:absolute; right:0; bottom:0; width:29%; height:83%; border:3px solid var(--teal); background:#d4dfd5; transform:skewY(-18deg); transform-origin:left bottom; }
+        .building-face.front { position:absolute; left:0; bottom:0; width:72%; height:83%; border:3px solid var(--teal); background:linear-gradient(145deg,#F3EEE8,rgba(23,100,95,.08)); transform:skewY(-2deg); }
+        .building-face.side { position:absolute; right:0; bottom:0; width:29%; height:83%; border:3px solid var(--teal); background:rgba(23,100,95,.2); transform:skewY(-18deg); transform-origin:left bottom; }
         .roof { position:absolute; top:2%; left:-5%; z-index:3; width:83%; height:20%; border:3px solid var(--teal); background:var(--teal); clip-path:polygon(50% 0,100% 60%,100% 100%,0 100%,0 60%); }
         .window-grid { position:absolute; top:17%; left:12%; right:12%; display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
-        .window-grid i,.side-windows i { display:block; height:42px; border:3px solid var(--teal); background:linear-gradient(145deg,#FF6845,#ffb08e); box-shadow:0 0 18px rgba(255,104,69,.35); }
+        .window-grid i,.side-windows i { display:block; height:42px; border:3px solid var(--teal); background:linear-gradient(145deg,#FF6845,rgba(255,104,69,.58)); box-shadow:0 0 18px rgba(255,104,69,.35); }
         .side-windows { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; padding:22px 7px; }
         .side-windows i { height:34px; }
         .door { position:absolute; bottom:0; left:42%; width:22%; height:26%; border:3px solid var(--teal); border-bottom:0; background:var(--teal); }
