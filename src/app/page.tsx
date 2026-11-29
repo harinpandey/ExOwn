@@ -32,17 +32,17 @@ const trustPillars = [
   {
     icon: ShieldCheck,
     title: "Campus Verified Profiles",
-    description: "Every student profile displays authentic university email or student ID verification status.",
+    description: "Every student profile shows whether the university email or student ID has been verified.",
   },
   {
     icon: Lock,
     title: "Public Campus Meetups",
-    description: "Built-in safety guidance encouraging daylight meetups at library foyers and campus food courts.",
+    description: "Built-in guidance to meet in daylight at library foyers and campus food courts.",
   },
   {
     icon: CheckCircle2,
     title: "Zero Advance Transfers",
-    description: "Transparent negotiation tools keeping students safe from online payment scams.",
+    description: "Negotiation tools that keep students safe from online payment scams.",
   },
 ];
 
@@ -78,7 +78,7 @@ export default function Home() {
       <ProductShelf
         eyebrow="Graduating Seniors"
         icon={<Zap size={14} className="text-[#FF6845]" />}
-        title="Moving Out Deals"
+        title="Moving-out deals"
         description="Seniors and relocating students clearing their rooms with instant hostel pickup."
         href="/search?movingOut=true"
         action="Explore Deals"
@@ -109,8 +109,8 @@ export default function Home() {
       <ProductShelf
         eyebrow="Latest Arrivals"
         icon={<Clock size={14} className="text-emerald-500" />}
-        title="Freshly Listed"
-        description="Items added recently to keep the campus marketplace fresh."
+        title="New listings"
+        description="Items added recently."
         href="/search?sort=newest"
         action="Newest"
       >
@@ -121,7 +121,7 @@ export default function Home() {
 
       {/* 9. Popular Rentals Shelf */}
       <ProductShelf
-        eyebrow="Flexible Terms"
+        eyebrow="Semester terms"
         icon={<RefreshCw size={14} className="text-[#17645F]" />}
         title="Campus Rentals"
         description="Bicycles, mini-fridges, and equipment available on semester rental terms."
@@ -176,7 +176,7 @@ export default function Home() {
                   Roommate Finder
                 </h3>
                 <p className="mt-2 text-sm leading-6 text-[#526663]">
-                  Find compatible campus peers for shared housing and flatmate connections.
+                  Find compatible students to share a flat or room with.
                 </p>
               </div>
               <span className="mt-6 inline-flex items-center gap-1.5 text-xs font-bold text-[#17645F]">
@@ -213,10 +213,10 @@ export default function Home() {
           <div className="mb-8">
             <span className="inline-flex rounded-full bg-[#124F4B] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#F3EEE8]">Marketplace Integrity</span>
             <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-[#F3EEE8] sm:text-3xl">
-              Built for Campus Trust & Safety
+              Trust and safety
             </h2>
             <p className="mt-2 text-sm leading-6 text-[#526663]">
-              How ExOwn protects students and eliminates marketplace friction.
+              How ExOwn protects students.
             </p>
           </div>
 
