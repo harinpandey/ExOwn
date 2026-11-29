@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import InteractiveCampusScene from "@/components/preview/InteractiveCampusScene";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight, ArrowUpRight, BadgeCheck, Bell, BookOpen, Building2, Bike,
