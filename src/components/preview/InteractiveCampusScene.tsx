@@ -178,7 +178,7 @@ export default function InteractiveCampusScene({ active }: Props) {
       const ticket = new T.Group(); ticket.position.set(-0.65,0.78,0.15); ticket.rotation.set(0.15,-0.3,-0.12); g.add(ticket);
       box(ticket,0,0,0,1.65,0.9,0.12,coral);
       box(ticket,-0.12,0,0.075,1.22,0.72,0.018,ivory);
-      for(let i=0;i<8;i++) cylinder(ticket,[-0.76+i*0.12,-0.48,0.08],[-0.76+i*0.12,-0.48,0.08],0.025,ivory,8);
+      for(let i=0;i<8;i++) sphere(ticket,-0.76+i*0.12,-0.48,0.08,0.025,ivory,[1,0.45,0.45]);
       torus(ticket,0.4,0.12,0.12,0.17,0.035,teal);
       const bag = new T.Group(); bag.position.set(1.05,0.18,-0.25); bag.rotation.z=-0.08; g.add(bag);
       const body = new T.Mesh(new T.SphereGeometry(0.62,32,24),teal); body.scale.set(0.78,1.08,0.48); body.castShadow=true; bag.add(body);
