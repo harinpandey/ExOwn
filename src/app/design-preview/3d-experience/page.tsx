@@ -12,8 +12,7 @@ const scenes = [
   {
     id: "marketplace",
     eyebrow: "THE CAMPUS MARKETPLACE",
-    title: "Good finds.
-New beginnings.",
+    title: "Good finds.\nNew beginnings.",
     copy: "Discover pre-loved tech, books, essentials and more — exchanged between students who share your campus.",
     chips: ["BUY", "SELL", "EXCHANGE"],
     objects: [
@@ -25,8 +24,7 @@ New beginnings.",
   {
     id: "rentals",
     eyebrow: "USE IT. DON'T OWN IT.",
-    title: "The right things,
-for the right time.",
+    title: "The right things,\nfor the right time.",
     copy: "Make semester life lighter with cycles, appliances and everyday essentials available from students nearby.",
     chips: ["FLEXIBLE TERMS", "CAMPUS PICKUP"],
     objects: [
@@ -38,8 +36,7 @@ for the right time.",
   {
     id: "housing",
     eyebrow: "FIND YOUR CAMPUS CORNER",
-    title: "A place to stay.
-People to belong.",
+    title: "A place to stay.\nPeople to belong.",
     copy: "Explore student housing and roommate connections around your university, all in one campus-first space.",
     chips: ["PG & FLATS", "ROOMMATES"],
     objects: [
