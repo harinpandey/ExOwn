@@ -83,7 +83,7 @@ export default function ExOwn3DPreviewPage() {
   const [searched, setSearched] = useState(false);
   const reduceMotion = useReducedMotion();
   const scene = categories[active];
-  const listingIcon = useMemo(() => scene.icon, [scene.icon]);
+  const ListingIcon = scene.icon;
 
   const selectCategory = (index: number) => { setActive(index); setSearched(false); };
   const submitSearch = () => setSearched(true);
@@ -131,7 +131,7 @@ export default function ExOwn3DPreviewPage() {
           <AnimatePresence mode="wait">
             <motion.article key={scene.id + "-listing"} className="live-listing" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}>
               <div className="listing-top"><span>FEATURED ON CAMPUS</span><span className="listing-live"><i /> LIVE</span></div>
-              <div className="listing-body"><div className="listing-thumb"><listingIcon size={25} /></div><div className="listing-info"><h3>{scene.preview}</h3><p>{scene.meta}</p></div></div>
+              <div className="listing-body"><div className="listing-thumb"><ListingIcon size={25} /></div><div className="listing-info"><h3>{scene.preview}</h3><p>{scene.meta}</p></div></div>
               <div className="listing-bottom"><strong>{scene.price}</strong><Link href="/search" className="view-details">View Details <ArrowRight size={13} /></Link></div>
             </motion.article>
           </AnimatePresence>
