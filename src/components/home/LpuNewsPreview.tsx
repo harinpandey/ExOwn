@@ -18,9 +18,6 @@ export default async function LpuNewsPreview() {
     <section className="container mx-auto px-4 py-7 sm:py-9">
       <div className="mb-5 flex items-end justify-between gap-4">
         <div>
-          <p className="mb-1 inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-primary">
-            <Newspaper size={13} />
-          </p>
           <h2 className="text-xl font-black tracking-tight text-gray-950 dark:text-white sm:text-2xl">
             LPU Campus News
           </h2>
