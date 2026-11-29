@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
@@ -224,7 +225,7 @@ export default function Luxury3DPreviewPage() {
             <p className="text-sm font-semibold text-[#1A1A1A]">This is only a design preview.</p>
             <p className="mt-1 text-xs text-[#6B6257]">The current ExOwn homepage and production experience are unchanged.</p>
           </div>
-          <a href="/" className="inline-flex items-center gap-2 text-xs font-bold text-[#795B2D] hover:text-[#1A1A1A]">Return to ExOwn <ArrowDown size={14} className="rotate-[-90deg]" /></a>
+          <Link href="/" className="inline-flex items-center gap-2 text-xs font-bold text-[#795B2D] hover:text-[#1A1A1A]">Return to ExOwn <ArrowDown size={14} className="rotate-[-90deg]" /></Link>
         </div>
       </section>
     </main>
