@@ -23,7 +23,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "ExOwn – Exchange. Own. Repeat.",
-  description: "ExOwn is a student marketplace platform for exchange, ownership, reuse, and circular commerce.",
+  description: "ExOwn is a student marketplace for buying, selling, renting and exchanging items, finding housing and roommates, and passing on tickets.",
   icons: {
     icon: "/exown-icon.png",
     apple: "/exown-icon.png",
