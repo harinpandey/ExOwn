@@ -19,7 +19,7 @@ export default async function LpuNewsPreview() {
       <div className="mb-5 flex items-end justify-between gap-4">
         <div>
           <p className="mb-1 inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-primary">
-            <Newspaper size={13} /> Separate campus news feed
+            <Newspaper size={13} />
           </p>
           <h2 className="text-xl font-black tracking-tight text-gray-950 dark:text-white sm:text-2xl">
             LPU Campus News
@@ -71,12 +71,10 @@ export default async function LpuNewsPreview() {
         <div className="flex flex-col items-start gap-3 rounded-2xl border border-dashed border-gray-300 bg-[#E6DACE]/70 p-5 dark:border-white/15 dark:bg-[#EFE5DA]/[0.025] sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-sm font-extrabold text-[#183B38] dark:text-white">
-              {result.unavailable ? "LPU News is temporarily unavailable" : "LPU News is being set up"}
+              LPU News isn't live yet.
             </p>
             <p className="mt-1 max-w-2xl text-xs leading-relaxed text-gray-500 dark:text-white/50">
-              {result.configured
-                ? "The dedicated news database is connected, but no verified stories have been published yet."
-                : "Campus news will appear here after the separate LPU News database is connected. No unverified headlines are displayed."}
+              University updates and notices will appear here once it is. Only verified headlines will be shown.
             </p>
           </div>
           <Link href="/lpu-news" className="inline-flex shrink-0 items-center gap-1 text-xs font-black text-primary hover:underline">
