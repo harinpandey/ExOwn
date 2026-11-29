@@ -9,7 +9,7 @@ const featuredCampaigns: CampusAdSlide[] = [
   {
     id: "exown-tech",
     sponsorName: "ExOwn Marketplace",
-    title: "Laptops, phones and everyday tech",
+    title: "Your next upgrade costs less.",
     description: "Laptops, phones and everyday tech from sellers on your campus.",
     imageUrl: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1400&q=88",
     linkUrl: "/search?category=computers-laptops",
@@ -19,7 +19,7 @@ const featuredCampaigns: CampusAdSlide[] = [
   {
     id: "exown-housing",
     sponsorName: "ExOwn Housing",
-    title: "Student housing",
+    title: "A better room. A better semester.",
     description: "Find PGs, rooms and student stays near your campus.",
     imageUrl: "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1400&q=88",
     linkUrl: "/housing",
@@ -29,7 +29,7 @@ const featuredCampaigns: CampusAdSlide[] = [
   {
     id: "exown-roommates",
     sponsorName: "ExOwn Roommate Finder",
-    title: "Roommate Finder",
+    title: "Good spaces start with good people.",
     description: "Meet students on your campus who are looking for a roommate or flatmate.",
     imageUrl: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1400&q=88",
     linkUrl: "/roommates",
@@ -39,7 +39,7 @@ const featuredCampaigns: CampusAdSlide[] = [
   {
     id: "exown-rentals",
     sponsorName: "ExOwn Rentals",
-    title: "Campus rentals",
+    title: "Need it for a semester? Rent it.",
     description: "Rent cycles, appliances and hostel essentials for a semester instead of buying new.",
     imageUrl: "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=1400&q=88",
     linkUrl: "/search?listingType=RENT",
@@ -49,7 +49,7 @@ const featuredCampaigns: CampusAdSlide[] = [
   {
     id: "exown-moving-out",
     sponsorName: "ExOwn Campus Deals",
-    title: "Campus deals",
+    title: "Moving out? Give good things a second life.",
     description: "Moving out? Pass on furniture, books and other essentials to another student.",
     imageUrl: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=88",
     linkUrl: "/search?movingOut=true",
@@ -69,7 +69,7 @@ const featuredCampaigns: CampusAdSlide[] = [
   {
     id: "exown-campus-news",
     sponsorName: "ExOwn Campus Updates",
-    title: "Campus updates",
+    title: "Stay in the know. Stay in the loop.",
     description: "Updates, stories and announcements from your campus.",
     imageUrl: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1400&q=88",
     linkUrl: "/lpu-news",
