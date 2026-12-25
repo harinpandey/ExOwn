@@ -136,6 +136,23 @@ class BrowserRegression(unittest.TestCase):
                     expect(dialog).to_be_hidden()
                     expect(trigger).to_be_focused()
 
+    def test_09_campus_world_interaction(self):
+        for width in (320, 390, 768, 1440):
+            with self.subTest(width=width):
+                with self.page(f"campus-world-{width}", width=width) as page:
+                    self.visit(page, "/")
+                    # Use heading as the landmark source; whitespace may differ between browsers.
+                    world = page.locator('section[aria-labelledby="campus-world-heading"]')
+                    expect(world).to_be_visible()
+                    expect(world.get_by_role("button", name=re.compile("Marketplace"))).to_have_attribute("aria-pressed", "true")
+                    for name, action, href in (("Housing & PGs", "Explore housing", "/housing"), ("Rentals", "Browse rentals", "/search?listingType=RENT"), ("Roommates", "Find roommates", "/roommates"), ("Tickets", "Explore tickets", "/travel"), ("LPU News", "Read LPU news", "/lpu-news")):
+                        button = world.get_by_role("button", name=re.compile(name))
+                        button.focus()
+                        page.keyboard.press("Enter")
+                        expect(button).to_have_attribute("aria-pressed", "true")
+                        expect(world.get_by_role("link", name=action)).to_have_attribute("href", href)
+                    self.assert_no_overflow(page)
+
     def test_03_search_sort_and_empty_state(self):
         with self.page("search-sort", width=390) as page:
             self.visit(page, "/search?campus=lpu&q=notebook&page=invalid")

@@ -1,0 +1,5 @@
+# ExOwn Campus World — homepage design prototype
+
+Separate design branch based on the approved stability release. This is a functional, lightweight isometric 3D-style prototype, not a full WebGL scene. Six selectable illustrated destinations update contextual copy and the real route CTA. Pointer movement adjusts CSS perspective on desktop; mobile and keyboard work without hover, and reduced motion disables the transforms. No new dependencies, external artwork, animations running continuously, API requests, schema changes or authentication changes. Existing category rail, campus campaigns, news and listing shelves remain available below the hero. Existing ivory, ink and gold theme retained; miniature accents are local to the scene. The initial interaction is selection then direct navigation; global search remains available.
+
+Added Chromium regression cases at 320, 390, 768 and 1440px. Visual quality, touch interactions, dark theme, motion and performance still require preview review; no production merge authorized for the design.

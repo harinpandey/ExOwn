@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import VisualCategoryRail from "@/components/home/VisualCategoryRail";
+import CampusWorld from "@/components/home/CampusWorld";
 import LpuNewsPreview from "@/components/home/LpuNewsPreview";
 import TrendingDeals from "@/components/home/TrendingDeals";
 import MovingOutDeals from "@/components/home/MovingOutDeals";
@@ -50,6 +51,7 @@ export default function Home() {
   return (
     <div className="exown-home exown-shell pb-16">
       {/* 1. Visual Category Rail (Merchandising Top Bar) */}
+      <CampusWorld />
       <VisualCategoryRail />
 
       {/* 3. Full-width image-led campus advertising */}
