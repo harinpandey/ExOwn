@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # Playwright 1.51 supports this runner
     env:
       DATABASE_URL: postgresql://exown_ci:exown_ci@127.0.0.1:5432/exown_ci?schema=public
       DIRECT_URL: postgresql://exown_ci:exown_ci@127.0.0.1:5432/exown_ci?schema=public
