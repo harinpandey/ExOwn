@@ -16,3 +16,6 @@ Baseline: Phase 9 plus Ubuntu 24.04 runner fix (d7be44f8eafb94e6dea8a862a6946203
 4. Address outstanding payment intent binding, recurring subscriptions, partial refund ledger, transaction/trust authorization, private media and housing consent.
 5. Compare historical and current builds under matched fixture/environment before claiming whole-app improvement. Establish production-like database query plans and staged index rollout with backup and rollback.
 6. Review CI artifact results, preview smoke test, obtain production approval and merge only verified stack. No production database changes or deployments in this phase.
+
+## Release check follow-up
+Corrected Phase 9 CI run 51811912959 successfully installed Chromium and executed all seven browser groups. Six passed; rental, quote and report dialog cases failed strict keyboard-focus containment. Added explicit forward/reverse Tab wrapping in the shared native dialog and expanded regression assertions to test both directions. Await fresh combined CI before merging. Existing runtime provider checks and index rollout remain separate gates.

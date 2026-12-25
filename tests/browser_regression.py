@@ -155,9 +155,15 @@ class BrowserRegression(unittest.TestCase):
                     self.assertGreaterEqual(bounds["y"], -1)
                     self.assertLessEqual(bounds["x"] + bounds["width"], 321)
                     self.assertLessEqual(bounds["y"] + bounds["height"], 601)
-                    for _ in range(12):
-                        page.keyboard.press("Tab")
-                        self.assertTrue(dialog.evaluate("el => el.contains(document.activeElement) || el === document.activeElement"))
+                    for key in ("Tab", "Shift+Tab"):
+                        for step in range(12):
+                            page.keyboard.press(key)
+                            focus = dialog.evaluate("""el => ({
+                                inside: el.contains(document.activeElement) || el === document.activeElement,
+                                tag: document.activeElement?.tagName,
+                                label: document.activeElement?.getAttribute('aria-label')
+                            })""")
+                            self.assertTrue(focus["inside"], f"{key} step {step+1}: {focus}")
                     page.keyboard.press("Escape")
                     expect(dialog).to_be_hidden()
                     expect(trigger).to_be_focused()
