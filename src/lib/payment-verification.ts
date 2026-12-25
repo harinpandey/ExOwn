@@ -29,3 +29,18 @@ export function matchesCapturedPayment(
 export function canRecordCapture(status: string, recordedId: string | null, paymentId: string): boolean {
   return (status === "PENDING" || status === "FAILED") && (!recordedId || recordedId === paymentId);
 }
+
+/** Only cumulative gateway-confirmed full refunds change the local terminal status. */
+export function refundClassification(
+  gateway: { id?: unknown; order_id?: unknown; amount?: unknown; amount_refunded?: unknown; currency?: unknown },
+  expected: { paymentId: string; orderId: string | null; amount: number; currency: string },
+): "invalid" | "partial" | "full" {
+  const amount = Math.round(expected.amount * 100);
+  if (!expected.paymentId || !expected.orderId || !Number.isSafeInteger(amount) || amount <= 0 ||
+      gateway.id !== expected.paymentId || gateway.order_id !== expected.orderId ||
+      gateway.currency !== expected.currency || gateway.amount !== amount ||
+      !Number.isSafeInteger(gateway.amount_refunded)) return "invalid";
+  const refunded = Number(gateway.amount_refunded);
+  if (refunded <= 0 || refunded > amount) return "invalid";
+  return refunded === amount ? "full" : "partial";
+}

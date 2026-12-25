@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
+import AccessibleDialog from "@/components/ui/AccessibleDialog";
 import {
   BriefcaseBusiness,
   Home,
@@ -24,6 +24,13 @@ export default function MobileNav() {
   const pathname = usePathname();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const { user, isProfileComplete } = useAuth();
+  useEffect(() => { setIsCreateOpen(false); }, [pathname]);
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 1024px)");
+    const close = () => { if (media.matches) setIsCreateOpen(false); };
+    media.addEventListener("change", close);
+    return () => media.removeEventListener("change", close);
+  }, []);
 
   const getSellHref = (type?: "RENT" | "EXCHANGE" | "SERVICE" | "TICKET") => {
     const destination = type === "TICKET"
@@ -54,27 +61,12 @@ export default function MobileNav() {
     { label: "Post a Request", href: user ? "/requests" : "/login?redirect=%2Frequests", icon: MessageSquare },
   ];
 
+  if (/^\/chat\/[^/]+\/?$/.test(pathname)) return null;
+
   return (
     <>
-      <AnimatePresence>
-        {isCreateOpen && (
-          <>
-            <motion.button
-              type="button"
-              aria-label="Close create menu"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setIsCreateOpen(false)}
-              className="fixed inset-0 z-40 bg-[#183B38]/20 lg:hidden"
-            />
-            <motion.div
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 18 }}
-              style={{ bottom: "calc(env(safe-area-inset-bottom) + 138px)" }}
-              className="motion-dropdown fixed left-3 right-3 z-50 rounded-2xl border border-[#E4DCD3] bg-[#EFE5DA] p-4 shadow-[0_8px_28px_rgba(19,34,29,0.12)] lg:hidden"
-            >
+      {isCreateOpen && (
+        <AccessibleDialog label="Post something" onClose={() => setIsCreateOpen(false)} className="exown-dialog-menu">
               <div className="mb-3 flex items-center justify-between px-1">
                 <div>
                   <p className="text-sm font-bold text-[#183B38]">Post Something</p>
@@ -90,7 +82,7 @@ export default function MobileNav() {
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {createActions.map((action) => {
                   const Icon = action.icon;
                   return (
@@ -98,7 +90,7 @@ export default function MobileNav() {
                       key={action.label}
                       href={action.href}
                       onClick={() => setIsCreateOpen(false)}
-                      className="flex items-center gap-3 rounded-xl border border-[#E4DCD3] bg-[#EFE5DA] px-4 py-3 text-sm font-semibold text-[#183B38] transition hover:border-[#D2C6BB] hover:bg-[#F3EEE8]"
+                      className="flex items-center gap-3 rounded-xl border border-[#E4DCD3] bg-[#EFE5DA] px-3 py-2 text-sm font-semibold text-[#183B38] transition hover:border-[#D2C6BB] hover:bg-[#F3EEE8]"
                     >
                       <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#E5EFEC] text-[#17645F]">
                         <Icon size={19} />
@@ -108,10 +100,9 @@ export default function MobileNav() {
                   );
                 })}
               </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+        </AccessibleDialog>
+      )}
+
 
       <button
         type="button"
@@ -126,7 +117,7 @@ export default function MobileNav() {
 
       <nav
         aria-label="Main mobile navigation"
-        className="fixed bottom-0 left-0 right-0 z-50 border-t border-[#E4DCD3] bg-[#F3EEE8] pb-safe pt-1.5 shadow-[0_-2px_10px_rgba(19,34,29,0.04)] lg:hidden"
+        className="fixed bottom-0 left-0 right-0 z-50 border-t border-[#E4DCD3] bg-[#F3EEE8] exown-mobile-nav pt-1.5 shadow-[0_-2px_10px_rgba(19,34,29,0.04)] lg:hidden"
       >
         <div className="mx-auto grid max-w-md grid-cols-4 items-center px-2">
           {navItems.map((item) => (
@@ -146,7 +137,7 @@ function MobileNavLink({
   pathname: string;
 }) {
   const Icon = item.icon;
-  const isActive = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+  const isActive = item.href === "/" ? pathname === "/" : (pathname === item.href || pathname.startsWith(item.href + "/"));
 
   return (
     <Link

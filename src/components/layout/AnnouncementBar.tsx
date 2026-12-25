@@ -36,7 +36,7 @@ export default function AnnouncementBar() {
     setVisible(false);
   };
 
-  if (!visible || pathname === "/") return null;
+  if (!visible || pathname === "/" || /^\/chat\/[^/]+\/?$/.test(pathname)) return null;
 
   return (
     <div

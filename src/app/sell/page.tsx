@@ -1,6 +1,10 @@
 "use client";
 
-import { Suspense, useState, useEffect } from "react";
+import { useImageUploads } from "@/hooks/useImageUploads";
+import { isValidImageFile, MAX_LISTING_IMAGES } from "@/lib/image-upload-policy";
+import { useImagePreviews } from "@/hooks/useImagePreviews";
+
+import { Suspense, useState, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { Upload, X, ArrowRight, ChevronLeft, Trash2, AlertCircle, RefreshCw, ShoppingBag, Key, HelpCircle, BriefcaseBusiness } from "lucide-react";
@@ -89,6 +93,9 @@ function SellPageContent() {
   // Media
   const [images, setImages] = useState<File[]>([]);
   const [imageUrls, setImageUrls] = useState<string[]>([]);
+  const uploadImages = useImageUploads("ExOwn_products", user?.uid);
+  const { createPreview, releasePreview } = useImagePreviews();
+  const submitLock = useRef(false);
 
   // Category & Campus Selection
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
@@ -147,36 +154,33 @@ function SellPageContent() {
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
       const newFiles = Array.from(e.target.files);
-      const validFiles = newFiles.filter(file => {
-        const isValidType = ['image/jpeg', 'image/png', 'image/webp'].includes(file.type);
-        const isValidSize = file.size <= 5 * 1024 * 1024;
-        return isValidType && isValidSize;
-      });
+      e.target.value = "";
+      if (submitLock.current) return;
+      const validFiles = newFiles.filter(file => isValidImageFile(file));
 
       if (validFiles.length !== newFiles.length) {
         toast.error("Only JPG, PNG, or WEBP images up to 5MB are allowed");
       }
 
-      if (images.length + validFiles.length > 20) {
-        toast.error("Maximum 20 images allowed");
+      if (images.length + validFiles.length > MAX_LISTING_IMAGES) {
+        toast.error("Maximum 10 images allowed");
         return;
       }
       setImages((prev) => [...prev, ...validFiles]);
-      const newUrls = validFiles.map(file => URL.createObjectURL(file));
+      const newUrls = validFiles.map(createPreview);
       setImageUrls((prev) => [...prev, ...newUrls]);
     }
   };
 
   const removeImage = (index: number) => {
+    if (submitLock.current) return;
+    releasePreview(imageUrls[index]);
     setImages(prev => prev.filter((_, i) => i !== index));
-    setImageUrls(prev => {
-      URL.revokeObjectURL(prev[index]);
-      return prev.filter((_, i) => i !== index);
-    });
+    setImageUrls(prev => prev.filter((_, i) => i !== index));
   };
 
   const setCoverImage = (index: number) => {
-    if (index === 0) return;
+    if (index === 0 || submitLock.current) return;
     setImages(prev => {
       const copy = [...prev];
       const [item] = copy.splice(index, 1);
@@ -193,7 +197,7 @@ function SellPageContent() {
   };
 
   const handleSubmit = async () => {
-    if (!user) return;
+    if (!user || submitLock.current) return;
     if (!campusId) return toast.error("Please select a campus");
     if (images.length === 0) return toast.error("Please upload at least one photo");
     if (!title && selectedSubcategory?.id !== "other") return toast.error("Please enter a title");
@@ -224,45 +228,13 @@ function SellPageContent() {
       return toast.error("Please enter a valid price in ₹");
     }
 
+    submitLock.current = true;
     setIsSubmitting(true);
     const loadingToast = toast.loading("Publishing listing to campus...");
 
     try {
-      const { getCloudinarySignature } = await import("@/actions/cloudinary");
-      const { timestamp, signature, apiKey, cloudName, allowed_formats } = await getCloudinarySignature();
-
-      const uploadedImageUrls: string[] = [];
-      for (const file of images) {
-        const formData = new FormData();
-        formData.append("file", file);
-        formData.append("api_key", apiKey);
-        formData.append("timestamp", timestamp.toString());
-        formData.append("signature", signature);
-        formData.append("folder", "ExOwn_products");
-        if (allowed_formats) {
-          formData.append("allowed_formats", allowed_formats);
-        }
-
-        const uploadRes = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
-          method: "POST",
-          body: formData,
-        });
-
-        if (!uploadRes.ok) {
-          throw new Error("One or more images could not be uploaded. Please verify image formats and try again.");
-        }
-
-        const uploadData = await uploadRes.json();
-        if (uploadData.secure_url) {
-          uploadedImageUrls.push(uploadData.secure_url);
-        } else {
-          throw new Error(uploadData?.error?.message || "Image upload failed");
-        }
-      }
-
-      if (uploadedImageUrls.length === 0) {
-        throw new Error("No images were successfully uploaded. Please try again.");
-      }
+      const uploadedImageUrls = await uploadImages(images);
+      if (uploadedImageUrls.length !== images.length || !uploadedImageUrls.length) throw new Error("Upload all listing photos before publishing.");
 
       const { createProduct, getCategories, getSubcategories, ensureTicketCategory } = await import("@/actions/product");
       const dbCategories = await getCategories();
@@ -313,6 +285,7 @@ function SellPageContent() {
     } catch (err: any) {
       toast.error(err.message || "An error occurred while publishing the listing", { id: loadingToast });
     } finally {
+      submitLock.current = false;
       setIsSubmitting(false);
     }
   };
@@ -919,14 +892,14 @@ function SellPageContent() {
                 Photos & Publish
               </h2>
               <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                Add up to 20 clear photos. Your first photo is the cover image buyers see first.
+                Add up to 10 clear photos. Your first photo is the cover image buyers see first.
               </p>
             </div>
 
             <div className="rounded-2xl border border-[#E4DCD3] bg-[#EFE5DA] p-5 shadow-sm sm:p-7 dark:border-white/10 dark:bg-[#1B302D]">
               <div className="mb-4 flex items-center justify-between gap-3">
                 <p className="text-sm font-semibold text-[#526663] dark:text-gray-300">Photos</p>
-                <span className="rounded-full bg-[#E1D3C5] px-2.5 py-1 text-xs font-bold tabular-nums text-gray-600 dark:bg-zinc-800 dark:text-gray-300">{images.length} / 20</span>
+                <span className="rounded-full bg-[#E1D3C5] px-2.5 py-1 text-xs font-bold tabular-nums text-gray-600 dark:bg-zinc-800 dark:text-gray-300">{images.length} / {MAX_LISTING_IMAGES}</span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
                 {imageUrls.map((url, index) => (
@@ -964,7 +937,7 @@ function SellPageContent() {
                   </div>
                 ))}
 
-                {images.length < 20 && (
+                {images.length < MAX_LISTING_IMAGES && (
                   <label className="flex aspect-square cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-[#E6DACE]/50 text-gray-500 transition hover:border-primary hover:bg-primary/5 dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-400">
                     <Upload size={24} className="mb-1 text-gray-400" />
                     <span className="text-xs font-semibold">Add photos</span>
@@ -974,6 +947,7 @@ function SellPageContent() {
                       accept="image/jpeg,image/png,image/webp"
                       multiple
                       className="hidden"
+                      disabled={isSubmitting}
                       onChange={handleImageChange}
                     />
                   </label>

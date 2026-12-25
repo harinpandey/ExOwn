@@ -4,6 +4,7 @@ import prisma from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { requireSameUser } from "@/lib/auth";
 import { sanitizeString, validatePhone, validateLength } from "@/lib/validation";
+import { isHttpsImageUrl } from "@/lib/image-upload-policy";
 
 export async function updateProfile(userId: string, data: {
   name?: string;
@@ -14,7 +15,8 @@ export async function updateProfile(userId: string, data: {
   hostel?: string;
 }) {
   try {
-    await requireSameUser(userId);
+    const actor = await requireSameUser(userId);
+    userId = actor.uid;
 
     // 1. Sanitize & Validate Inputs
     const name = data.name ? sanitizeString(data.name) : undefined;
@@ -39,9 +41,12 @@ export async function updateProfile(userId: string, data: {
       return { success: false, error: "Hostel details must be between 2 and 50 characters." };
     }
 
+    if (data.image !== undefined && data.image !== "" && !isHttpsImageUrl(data.image)) return { success: false, error: "Invalid profile image URL." };
+
+    await prisma.$transaction(async tx => {
     // 2. Update User table
     if (name || data.image || phone) {
-      await prisma.user.update({
+      await tx.user.update({
         where: { id: userId },
         data: {
           ...(name && { name }),
@@ -52,7 +57,7 @@ export async function updateProfile(userId: string, data: {
     }
 
     // 3. Update Profile table
-    await prisma.profile.upsert({
+    await tx.profile.upsert({
       where: { userId },
       update: {
         ...(course && { course }),
@@ -65,6 +70,8 @@ export async function updateProfile(userId: string, data: {
         batch: year || "",
         hostel: hostel || "",
       }
+    });
+
     });
 
     revalidatePath("/profile");

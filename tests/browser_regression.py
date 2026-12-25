@@ -1,0 +1,228 @@
+"""Browser regression suite. Runs only against the disposable loopback Next.js app."""
+import contextlib
+import json
+import os
+import re
+import unittest
+from pathlib import Path
+from urllib.parse import urlsplit, parse_qs
+
+from playwright.sync_api import sync_playwright, expect
+
+BASE = os.getenv("EXOWN_BROWSER_BASE_URL", "http://127.0.0.1:3100").rstrip("/")
+if os.getenv("EXOWN_BROWSER_TEST") != "1" or BASE != "http://127.0.0.1:3100":
+    raise RuntimeError("Browser tests require explicit local test mode on port 3100.")
+
+ARTIFACTS = Path("test-artifacts")
+ARTIFACTS.mkdir(exist_ok=True)
+WIDTHS = (320, 360, 390, 430, 768, 1024, 1440, 1920)
+
+
+class BrowserRegression(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.runner = sync_playwright().start()
+        cls.browser = cls.runner.chromium.launch()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.runner.stop()
+
+    @contextlib.contextmanager
+    def page(self, name, width=390, height=844, **options):
+        context = self.browser.new_context(
+            viewport={"width": width, "height": height},
+            reduced_motion="reduce", service_workers="block", **options
+        )
+        # No Google/Firebase, Razorpay, Cloudinary, or other external requests.
+        context.route("**/*", lambda route: route.continue_()
+                      if urlsplit(route.request.url).netloc == "127.0.0.1:3100"
+                      else route.abort())
+        context.tracing.start(screenshots=True, snapshots=True)
+        page = context.new_page()
+        errors = []
+        failures = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on("response", lambda response: failures.append(
+            {"url": response.url, "status": response.status}
+        ) if response.status >= 500 and response.url.startswith(BASE + "/") else None)
+        try:
+            yield page
+            self.assertEqual(errors, [], "Uncaught browser exceptions")
+            self.assertEqual(failures, [], "Local server 5xx responses")
+        except BaseException:
+            try:
+                page.screenshot(path=str(ARTIFACTS / (name + ".png")), full_page=True, timeout=5000)
+            except Exception:
+                pass
+            (ARTIFACTS / (name + ".json")).write_text(json.dumps({
+                "url": page.url, "errors": errors, "server_failures": failures
+            }, indent=2))
+            context.tracing.stop(path=str(ARTIFACTS / (name + ".zip")))
+            raise
+        else:
+            context.tracing.stop()
+        finally:
+            context.close()
+
+    def visit(self, page, path):
+        response = page.goto(BASE + path, wait_until="domcontentloaded", timeout=45000)
+        self.assertIsNotNone(response)
+        self.assertLess(response.status, 400, path)
+        expect(page.locator("#main-content")).to_be_visible(timeout=15000)
+
+    def assert_no_overflow(self, page):
+        result = page.evaluate("""() => ({
+          viewport: document.documentElement.clientWidth,
+          document: document.documentElement.scrollWidth,
+          body: document.body.scrollWidth
+        })""")
+        self.assertLessEqual(max(result["document"], result["body"]), result["viewport"] + 1, result)
+
+    def test_01_responsive_public_pages(self):
+        for width in WIDTHS:
+            for path, key in (("/", "home"), ("/search?campus=lpu", "search"), ("/login", "login")):
+                with self.subTest(width=width, path=path):
+                    with self.page(f"{key}-{width}", width=width, height=844 if width < 768 else 900) as page:
+                        self.visit(page, path)
+                        if key == "home":
+                            expect(page.get_by_role("heading", name="Trending on Campus")).to_be_visible(timeout=15000)
+                        elif key == "search":
+                            expect(page.get_by_role("link", name="View details for Browser fixture notebook Alpha")).to_be_visible(timeout=15000)
+                        else:
+                            expect(page.get_by_role("heading", name="Sign in to ExOwn")).to_be_visible()
+                        self.assert_no_overflow(page)
+                        nav = page.get_by_role("navigation", name="Main mobile navigation")
+                        if width < 1024:
+                            expect(nav).to_be_visible()
+                        else:
+                            expect(nav).to_be_hidden()
+
+    def test_02_mobile_post_dialog(self):
+        with self.page("mobile-post-landscape", width=430, height=360) as page:
+            self.visit(page, "/")
+            trigger = page.get_by_role("button", name="Post something", exact=True)
+            trigger.click()
+            dialog = page.get_by_role("dialog", name="Post something")
+            expect(dialog).to_be_visible()
+            expect(dialog.get_by_role("link", name="Post a Request")).to_be_visible()
+            dialog.get_by_role("link", name="Post a Request").scroll_into_view_if_needed()
+            self.assertTrue(dialog.evaluate("el => el.scrollHeight > el.clientHeight"))
+            page.keyboard.press("Escape")
+            expect(dialog).to_be_hidden()
+            expect(trigger).to_be_focused()
+            trigger.click()
+            dialog.get_by_role("link", name="Post an Item").click()
+            expect(page).to_have_url(re.compile(r"/login\?redirect="))
+            self.assertEqual(parse_qs(urlsplit(page.url).query).get("redirect"), ["/sell"])
+            self.assert_no_overflow(page)
+
+    def test_08_delayed_moment_does_not_block_posting(self):
+        for width, height in ((320, 600), (390, 844), (768, 700)):
+            with self.subTest(width=width, height=height):
+                with self.page(f"moment-post-{width}", width=width, height=height) as page:
+                    self.visit(page, "/")
+                    moment = page.locator(".exown-moment-card")
+                    expect(moment).to_be_visible(timeout=15000)
+                    trigger = page.get_by_role("button", name="Post something", exact=True)
+                    # Verify real pointer hit-testing while the delayed overlay is visible.
+                    trigger.click(trial=True, timeout=3000)
+                    expect(moment).to_be_visible()
+                    trigger.click(timeout=3000)
+                    dialog = page.get_by_role("dialog", name="Post something")
+                    expect(dialog).to_be_visible()
+                    page.keyboard.press("Escape")
+                    expect(dialog).to_be_hidden()
+                    expect(trigger).to_be_focused()
+
+    def test_03_search_sort_and_empty_state(self):
+        with self.page("search-sort", width=390) as page:
+            self.visit(page, "/search?campus=lpu&q=notebook&page=invalid")
+            alpha = page.get_by_role("link", name="View details for Browser fixture notebook Alpha")
+            beta = page.get_by_role("link", name="View details for Browser fixture notebook Beta")
+            expect(alpha).to_be_visible()
+            expect(beta).to_be_visible()
+            page.locator('select[name="sort"]').select_option("price_desc")
+            expect(page).to_have_url(re.compile("sort=price_desc"))
+            expect(beta).to_be_visible()
+            ids = page.locator('a[aria-label^="View details for Browser fixture notebook"]').evaluate_all(
+                "els => els.map(el => el.getAttribute('href'))"
+            )
+            self.assertEqual(ids, ["/product/browser-book-b", "/product/browser-book-a"])
+            self.visit(page, "/search?campus=lpu&q=zzzxxyynotfound")
+            expect(page.get_by_text("No matching listings found", exact=True)).to_be_visible()
+            self.assert_no_overflow(page)
+
+    def test_04_rental_quote_and_report_dialogs(self):
+        for product, button, label in (
+            ("browser-rental", "Rent Now", "Rental request"),
+            ("browser-service", "Request Quote", "Request quote"),
+            ("browser-book-a", "Report Listing", "Report listing"),
+        ):
+            with self.subTest(product=product):
+                with self.page("dialog-" + product, width=320, height=600) as page:
+                    self.visit(page, "/product/" + product)
+                    trigger = page.get_by_role("button", name=button, exact=True).first
+                    trigger.click()
+                    dialog = page.get_by_role("dialog", name=label, exact=True)
+                    expect(dialog).to_be_visible()
+                    bounds = dialog.bounding_box()
+                    self.assertIsNotNone(bounds)
+                    self.assertGreaterEqual(bounds["x"], -1)
+                    self.assertGreaterEqual(bounds["y"], -1)
+                    self.assertLessEqual(bounds["x"] + bounds["width"], 321)
+                    self.assertLessEqual(bounds["y"] + bounds["height"], 601)
+                    for key in ("Tab", "Shift+Tab"):
+                        for step in range(12):
+                            page.keyboard.press(key)
+                            focus = dialog.evaluate("""el => ({
+                                inside: el.contains(document.activeElement) || el === document.activeElement,
+                                tag: document.activeElement?.tagName,
+                                label: document.activeElement?.getAttribute('aria-label')
+                            })""")
+                            self.assertTrue(focus["inside"], f"{key} step {step+1}: {focus}")
+                    page.keyboard.press("Escape")
+                    expect(dialog).to_be_hidden()
+                    expect(trigger).to_be_focused()
+
+    def test_05_guest_protected_routes(self):
+        for path in ("/sell", "/admin", "/chat/browser-seller"):
+            with self.subTest(path=path):
+                with self.page("guest-" + path.strip("/").replace("/", "-")) as page:
+                    page.goto(BASE + path, wait_until="domcontentloaded")
+                    expect(page).to_have_url(re.compile(r"/login\?redirect="), timeout=15000)
+                    expect(page.get_by_role("heading", name="Sign in to ExOwn")).to_be_visible()
+
+    def test_06_public_sections(self):
+        for path in ("/housing", "/roommates", "/campus-living", "/travel", "/travel/search", "/lpu-news", "/requests", "/compare", "/safety"):
+            with self.subTest(path=path):
+                with self.page("section-" + path.strip("/").replace("/", "-")) as page:
+                    self.visit(page, path)
+                    self.assert_no_overflow(page)
+
+    def test_07_anonymous_api_and_private_listing(self):
+        with self.page("guest-api") as page:
+            request = page.request
+            response = request.get(BASE + "/api/products?q=notebook&page=invalid&pageSize=2")
+            self.assertEqual(response.status, 200)
+            data = response.json()
+            self.assertTrue(data["success"])
+            self.assertEqual(data["pagination"]["page"], 1)
+            self.assertEqual({item["id"] for item in data["data"]}, {"browser-book-a", "browser-book-b"})
+            self.assertEqual(request.get(BASE + "/api/products?listingType=INVALID").status, 400)
+            self.assertEqual(request.get(BASE + "/api/products?minPrice=-1").status, 400)
+            self.assertIn(request.post(BASE + "/api/products", data={}).status, (401, 403))
+            self.assertIn(request.post(BASE + "/api/orders", data={}).status, (401, 403))
+            self.assertEqual(request.get(BASE + "/api/orders").json()["data"], [])
+            self.assertEqual(request.get(BASE + "/api/cron/expire-listings").status, 401)
+            self.assertEqual(request.get(BASE + "/api/cron/expire-subscriptions").status, 401)
+            response = page.goto(BASE + "/product/browser-draft", wait_until="domcontentloaded")
+            self.assertIsNotNone(response)
+            # Next.js streaming notFound can use HTTP 200 with noindex.
+            self.assertTrue(response.status == 404 or page.locator('meta[name="robots"][content*="noindex"]').count() > 0)
+            expect(page.get_by_text("Browser fixture unpublished", exact=True)).to_have_count(0)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

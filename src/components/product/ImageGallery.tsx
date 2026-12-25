@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { cloudinaryDisplayUrl } from "@/lib/image-upload-policy";
 import { ChevronLeft, ChevronRight, ImageIcon, Maximize2, X } from "lucide-react";
 
 interface ImageGalleryProps {
@@ -9,14 +10,17 @@ interface ImageGalleryProps {
 }
 
 export default function ImageGallery({ images = [], title }: ImageGalleryProps) {
+  const validImages = Array.isArray(images)
+    ? images.map(url => typeof url === "string" ? url.trim() : "").filter(Boolean)
+    : [];
+  return <GalleryContent key={JSON.stringify(validImages)} validImages={validImages} title={title} />;
+}
+
+function GalleryContent({ validImages, title }: { validImages: string[]; title: string }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [imgLoading, setImgLoading] = useState(true);
   const [failedImages, setFailedImages] = useState<Record<number, boolean>>({});
-
-  const validImages = Array.isArray(images)
-    ? images.map((url) => (typeof url === "string" ? url.trim() : "")).filter(Boolean)
-    : [];
 
   const handleImageError = (index: number) => {
     setFailedImages((prev) => ({ ...prev, [index]: true }));
@@ -65,6 +69,7 @@ export default function ImageGallery({ images = [], title }: ImageGalleryProps) 
           <img
             key={activeImage}
             src={activeImage}
+            decoding="async"
             alt={`${title} - Photo ${activeIndex + 1}`}
             onLoad={handleImageLoad}
             onError={() => handleImageError(activeIndex)}
@@ -142,10 +147,18 @@ export default function ImageGallery({ images = [], title }: ImageGalleryProps) 
               }`}
             >
               <img
-                src={img}
+                src={cloudinaryDisplayUrl(img, 160)}
                 alt=""
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full object-cover"
-                onError={() => handleImageError(idx)}
+                onError={event => {
+                  const element = event.currentTarget;
+                  if (element.dataset.original !== "true" && cloudinaryDisplayUrl(img, 160) !== img) {
+                    element.dataset.original = "true";
+                    element.src = img;
+                  }
+                }}
               />
             </button>
           ))}

@@ -2,49 +2,19 @@
 
 import { v2 as cloudinary } from "cloudinary";
 import { requireUser } from "@/lib/auth";
-
-const cloudinaryUrl = process.env.CLOUDINARY_URL || "";
-const [apiKey, rest] = cloudinaryUrl.replace("cloudinary://", "").split(":");
-const [apiSecret, cloudName] = (rest || "").split("@");
-const ALLOWED_FOLDERS = new Set([
-  "ExOwn_products",
-  "ExOwn_profiles",
-  "ExOwn_exchange_offers",
-  "ExOwn_reviews",
-  "ExOwn_chat_attachments",
-]);
-
-cloudinary.config({
-  cloud_name: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || cloudName,
-  api_key: apiKey,
-  api_secret: apiSecret,
-});
+import { rateLimitIdentity } from "@/lib/rate-limit";
+import { ALLOWED_IMAGE_FORMATS, UPLOAD_FOLDERS, readCloudinaryConfig, type UploadFolder } from "@/lib/image-upload-policy";
 
 export async function getCloudinarySignature(folder: string = "ExOwn_products") {
-  await requireUser();
+  const actor = await requireUser();
+  if (!UPLOAD_FOLDERS.includes(folder as UploadFolder)) throw new Error("Upload folder is not allowed.");
+  const config = readCloudinaryConfig(process.env.CLOUDINARY_URL, process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME);
+  if (!config) throw new Error("Cloudinary is not configured correctly.");
+  const limited = await rateLimitIdentity(actor.uid, { namespace: "cloudinary-sign", limit: 30, windowSeconds: 60 });
+  if (!limited.success) throw new Error("Too many upload requests. Please try again shortly.");
 
-  if (!ALLOWED_FOLDERS.has(folder)) {
-    throw new Error("Upload folder is not allowed.");
-  }
-
-  if (!cloudinary.config().api_key || !cloudinary.config().api_secret || !cloudinary.config().cloud_name) {
-    throw new Error("Cloudinary is not configured.");
-  }
-
-  const timestamp = Math.round(new Date().getTime() / 1000);
-  const allowed_formats = "jpg,jpeg,png,webp";
-
-  // Force secure parameters inside the cryptographic signature
-  const signature = cloudinary.utils.api_sign_request(
-    { timestamp, folder, allowed_formats },
-    cloudinary.config().api_secret!
-  );
-
-  return {
-    timestamp,
-    signature,
-    apiKey: cloudinary.config().api_key || "",
-    cloudName: cloudinary.config().cloud_name || "",
-    allowed_formats
-  };
+  const timestamp = Math.floor(Date.now() / 1000);
+  const allowed_formats = ALLOWED_IMAGE_FORMATS;
+  const signature = cloudinary.utils.api_sign_request({ timestamp, folder, allowed_formats }, config.apiSecret);
+  return { timestamp, signature, apiKey: config.apiKey, cloudName: config.cloudName, allowed_formats };
 }

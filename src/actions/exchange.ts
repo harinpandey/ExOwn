@@ -2,7 +2,7 @@
 
 import prisma, { withRetry } from "@/lib/prisma";
 import { logActivity, type ActivityAction } from "@/lib/logger";
-import { createNotification } from "@/actions/notification";
+import { createNotification } from "@/lib/notifications-server";
 import { ExchangeStatus } from "@prisma/client";
 import { requireSameUser } from "@/lib/auth";
 import { sanitizeString, validateLength, validateRange } from "@/lib/validation";

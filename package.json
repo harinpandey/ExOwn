@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "test:stability": "tsx --test tests/stability.test.ts",
+    "test:database": "tsx --test tests/database.integration.test.ts",
     "db:news:generate": "node scripts/generate-lpu-news-client.mjs",
     "db:news:push": "prisma db push --schema=prisma/lpu-news/schema.prisma",
     "db:migrate:vehicles": "node scripts/migrate-vehicle-category.mjs",

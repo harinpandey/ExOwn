@@ -3,6 +3,8 @@ import prisma, { withRetry } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { getCached, invalidateCachePrefix } from "@/lib/cache";
+import { searchText } from "@/lib/search-params";
+import { MAX_LISTING_IMAGES, isHttpsImageUrl } from "@/lib/image-upload-policy";
 
 export const dynamic = "force-dynamic";
 
@@ -92,8 +94,8 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const page = positiveInt(searchParams.get("page"), 1, 10_000);
   const pageSize = positiveInt(searchParams.get("pageSize") || searchParams.get("limit"), 24, 50);
-  const search = (searchParams.get("search") || searchParams.get("q") || "").trim();
-  const category = (searchParams.get("category") || "").trim();
+  const search = searchText(searchParams.get("search") || searchParams.get("q"));
+  const category = searchText(searchParams.get("category"));
   const listingType = (searchParams.get("listingType") || "").trim();
   const condition = (searchParams.get("condition") || "").trim();
   const minPrice = numberParam(searchParams.get("minPrice"));
@@ -112,7 +114,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: false, error: "Price filters must be non-negative" }, { status: 400 });
   }
 
-  const cacheKey = `products:${searchParams.toString() || "default"}`;
+  const cacheKey = `products:${JSON.stringify({ page, pageSize, search, category, listingType, condition, minPrice, maxPrice, sort })}`;
 
   try {
     const payload = await getCached(cacheKey, 30, async () => {
@@ -164,7 +166,7 @@ export async function GET(req: NextRequest) {
     const [data, total] = await Promise.all([
       withRetry(() => prisma.product.findMany({
         where,
-        orderBy,
+        orderBy: [...orderBy, { id: "desc" as const }],
         skip: (page - 1) * pageSize,
         take: pageSize,
         select: PRODUCT_SELECT,
@@ -244,8 +246,8 @@ export async function POST(req: NextRequest) {
     if (
       !Array.isArray(body.images) ||
       body.images.length === 0 ||
-      body.images.length > 10 ||
-      body.images.some((image: unknown) => typeof image !== "string" || !/^https:\/\//i.test(image))
+      body.images.length > MAX_LISTING_IMAGES ||
+      body.images.some((image: unknown) => !isHttpsImageUrl(image))
     ) {
       return NextResponse.json({ success: false, error: "At least one product image is required" }, { status: 400 });
     }

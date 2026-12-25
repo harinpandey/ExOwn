@@ -9,6 +9,7 @@ import { cookies } from "next/headers";
 import SearchSidebar from "@/components/search/SearchSidebar";
 import EmptyState from "@/components/ui/EmptyState";
 import SearchMomentsTrigger from "@/components/search/SearchMomentsTrigger";
+import { boundedInteger, normalizeSearchParams, searchPrice } from "@/lib/search-params";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ export default async function SearchPage({
   searchParams,
 }: {
   searchParams: Promise<{
-    [key: string]: string | undefined;
+    [key: string]: string | string[] | undefined;
     q?: string;
     category?: string;
     subcategory?: string;
@@ -34,7 +35,7 @@ export default async function SearchPage({
     page?: string;
   }>;
 }) {
-  const params = await searchParams;
+  const params = normalizeSearchParams(await searchParams);
   const rawQuery = params.q || "";
   const requestedCategorySlug = params.category || "";
   const categorySlug = ["bikes-transport", "cars"].includes(requestedCategorySlug)
@@ -62,12 +63,12 @@ export default async function SearchPage({
     savedCampus = "";
   }
   const rawCampus = params.campus || savedCampus || "Lovely Professional University";
-  const page = Math.max(1, params.page ? parseInt(params.page, 10) : 1);
+  const page = boundedInteger(params.page, 1, 1000);
   const pageSize = 24;
 
   // Deterministic search intent extraction
   const intent = parseSearchIntent(rawQuery);
-  const effectiveQuery = intent.textQuery || rawQuery;
+  const effectiveQuery = intent.textQuery;
   const searchTokens = intent.tokens;
 
   // Explicit URL parameters remain strictly authoritative over parsed intent
@@ -75,16 +76,8 @@ export default async function SearchPage({
   const listingType = (params.listingType || intent.listingType || "") as any;
   const isExchange = params.exchange !== undefined ? params.exchange === "true" : (intent.exchange ?? false);
   const isMovingOut = params.movingOut === "true";
-  const minPrice = params.minPrice
-    ? parseFloat(params.minPrice)
-    : intent.minPrice !== undefined
-    ? intent.minPrice
-    : undefined;
-  const maxPrice = params.maxPrice
-    ? parseFloat(params.maxPrice)
-    : intent.maxPrice !== undefined
-    ? intent.maxPrice
-    : undefined;
+  const minPrice = searchPrice(params.minPrice !== undefined ? params.minPrice : intent.minPrice);
+  const maxPrice = searchPrice(params.maxPrice !== undefined ? params.maxPrice : intent.maxPrice);
 
   // Resolve campus safely against DB (accepts exact ID, slug, or campus name)
   const resolvedCampusObj = rawCampus ? await resolveCampus(rawCampus) : null;
@@ -294,7 +287,7 @@ export default async function SearchPage({
             />
           )}
 
-          {results.length > 0 && (
+          {(results.length > 0 || page > 1) && (
             <div className="mt-10 flex items-center justify-between">
               <Link
                 href={{
@@ -312,8 +305,8 @@ export default async function SearchPage({
                   pathname: "/search",
                   query: { ...params, page: (page + 1).toString() },
                 }}
-                aria-disabled={results.length < pageSize}
-                className={`rounded-xl border border-[#E4DCD3] px-5 py-3 text-sm font-bold text-[#526663] dark:border-white/10 dark:text-white ${results.length < pageSize ? "pointer-events-none opacity-40" : "hover:bg-[#E1D3C5] dark:hover:bg-[#F3EEE8]/[0.06]"}`}
+                aria-disabled={results.length < pageSize || page >= 1000}
+                className={`rounded-xl border border-[#E4DCD3] px-5 py-3 text-sm font-bold text-[#526663] dark:border-white/10 dark:text-white ${results.length < pageSize || page >= 1000 ? "pointer-events-none opacity-40" : "hover:bg-[#E1D3C5] dark:hover:bg-[#F3EEE8]/[0.06]"}`}
               >
                 Next &rarr;
               </Link>

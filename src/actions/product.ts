@@ -2,12 +2,15 @@
 
 import prisma, { withRetry } from "@/lib/prisma";
 import { logActivity } from "@/lib/logger";
-import { getCurrentUser, requireSameUser, requireUser } from "@/lib/auth";
+import { getCurrentDbUser, requireSameUser, requireUser } from "@/lib/auth";
+import { isPublicListingStatus } from "@/lib/safe-redirect";
 import { getCached, invalidateCachePrefix } from "@/lib/cache";
 import { sanitizeString, validateLength, validateRange } from "@/lib/validation";
 import { isPublicPickupLocation } from "@/lib/locationValidation";
 import { parseSearchIntent } from "@/lib/search-intent";
 import { resolveCampusId } from "@/lib/campus";
+import { MAX_LISTING_IMAGES, isHttpsImageUrl } from "@/lib/image-upload-policy";
+import { boundedInteger, searchText, searchPrice } from "@/lib/search-params";
 
 
 const LISTING_TYPES = new Set(["SELL", "RENT", "SERVICE"]);
@@ -25,7 +28,7 @@ export async function getTrendingProducts(campus?: string) {
         inventory: { gt: 0 },
         campusId,
       },
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ views: "desc" }, { createdAt: "desc" }, { id: "desc" }],
       take: 8,
       include: {
         seller: {
@@ -169,7 +172,12 @@ export async function searchProducts(opts: {
   pageSize?: number;
 }) {
   try {
-    const { query, tokens, condition, listingType, minPrice, maxPrice, sortBy, campusId, exchange, movingOut, detailFilters } = opts;
+    const { tokens, condition, listingType, sortBy, campusId, exchange, movingOut } = opts;
+    const query = searchText(opts.query);
+    const minPrice = searchPrice(opts.minPrice);
+    const maxPrice = searchPrice(opts.maxPrice);
+    if ((condition && !CONDITIONS.has(condition)) || (listingType && !LISTING_TYPES.has(listingType))) return [];
+    const detailFilters = Object.fromEntries(Object.entries(opts.detailFilters || {}).filter(([field, value]) => /^[a-zA-Z0-9_-]{1,64}$/.test(field) && (typeof value === "boolean" || typeof value === "string")).sort(([a], [b]) => a.localeCompare(b)).slice(0, 20).map(([field, value]) => [field, typeof value === "string" ? searchText(value) : value]));
     const categorySlug =
       opts.categorySlug && ["bikes-transport", "cars"].includes(opts.categorySlug)
         ? "vehicles"
@@ -183,17 +191,14 @@ export async function searchProducts(opts: {
     const subcategorySlug = opts.subcategorySlug
       ? legacySubcategoryAliases[opts.subcategorySlug] || opts.subcategorySlug
       : undefined;
-    const page = Math.max(1, opts.page || 1);
-    const pageSize = Math.min(Math.max(opts.pageSize || 24, 1), 50);
+    const page = boundedInteger(opts.page, 1, 1000);
+    const pageSize = boundedInteger(opts.pageSize, 24, 50);
     const andFilters: any[] = [];
 
     // Token-based matching: each meaningful keyword must be represented
     // in title, description, brand, or category
-    const searchTokens = tokens && tokens.length > 0
-      ? tokens
-      : query
-      ? parseSearchIntent(query).tokens
-      : [];
+    const searchTokens = [...new Set((Array.isArray(tokens) && tokens.length > 0 ? tokens : parseSearchIntent(query).tokens)
+      .filter(token => typeof token === "string").map(token => searchText(token, 64).toLowerCase()).filter(Boolean))].slice(0, 12);
 
     if (searchTokens.length > 0) {
       searchTokens.forEach((token) => {
@@ -283,9 +288,10 @@ export async function searchProducts(opts: {
     }
 
     const isRelevanceSearch = !sortBy && (query || searchTokens.length > 0);
-    const candidateLimit = isRelevanceSearch ? Math.min(100, Math.max(page * pageSize * 2, pageSize * 2)) : pageSize;
+    // Use a stable candidate set so relevance pages cannot overlap simply because page changed.
+    const candidateLimit = isRelevanceSearch ? 100 : pageSize;
 
-    const cacheKey = `search:${JSON.stringify({ query, tokens: searchTokens, categorySlug, subcategorySlug, condition, listingType, minPrice, maxPrice, sortBy, campusId, exchange, movingOut, detailFilters, page, pageSize })}`;
+    const cacheKey = `search:${JSON.stringify({ query, tokens: searchTokens, categorySlug, subcategorySlug, condition, listingType, minPrice, maxPrice, sortBy, campusId, exchange, movingOut, detailFilters, page: isRelevanceSearch ? undefined : page, pageSize })}`;
     const products = await getCached(cacheKey, 30, () => withRetry(() => prisma.product.findMany({
       where: {
         status: "LIVE",
@@ -301,7 +307,11 @@ export async function searchProducts(opts: {
           ? { price: "asc" as const }
           : sortBy === "price_desc"
           ? { price: "desc" as const }
-          : { createdAt: "desc" as const }
+          : sortBy === "trending" || sortBy === "popular"
+          ? { views: "desc" as const }
+          : { createdAt: "desc" as const },
+        { createdAt: "desc" as const },
+        { id: "desc" as const },
       ],
       ...(isRelevanceSearch ? { take: candidateLimit } : { skip: (page - 1) * pageSize, take: pageSize }),
       select: {
@@ -384,7 +394,7 @@ export async function searchProducts(opts: {
 
       scored.sort((a, b) => {
         if (b.score !== a.score) return b.score - a.score;
-        return new Date(b.prod.createdAt).getTime() - new Date(a.prod.createdAt).getTime();
+        return new Date(b.prod.createdAt).getTime() - new Date(a.prod.createdAt).getTime() || b.prod.id.localeCompare(a.prod.id);
       });
 
       const sortedProducts = scored.map((item) => item.prod);
@@ -493,7 +503,7 @@ export async function getMovingOutProducts(campus?: string) {
 
 export async function getProductById(id: string) {
   try {
-    return await withRetry(() => prisma.product.findUnique({
+    const product = await withRetry(() => prisma.product.findUnique({
       where: { id },
       include: {
         seller: {
@@ -531,6 +541,9 @@ export async function getProductById(id: string) {
         serviceDetail: true,
       }
     }));
+    if (!product || isPublicListingStatus(product.status)) return product;
+    const viewer = await getCurrentDbUser();
+    return viewer && !viewer.isSuspended && (viewer.id === product.sellerId || viewer.role === "ADMIN") ? product : null;
   } catch (error) {
     console.error("[Action:getProductById] Error:", error);
     return null;
@@ -575,8 +588,8 @@ export async function revealSellerPhoneNumber(productId: string) {
 }
 export async function getUserListings(userId: string) {
   try {
-    const currentUser = await getCurrentUser();
-    const isOwner = currentUser?.uid === userId;
+    const currentUser = await getCurrentDbUser();
+    const isOwner = currentUser?.id === userId && !currentUser.isSuspended;
 
     return await withRetry(() => prisma.product.findMany({
       where: {
@@ -696,15 +709,11 @@ export async function createProduct(data: {
     if (!CONDITIONS.has(data.condition)) {
       return { success: false, error: "Invalid condition." };
     }
-    if (Array.isArray(data.images)) {
-      for (const img of data.images) {
-        if (typeof img !== 'string' || !img.startsWith("https://")) {
-          return { success: false, error: "Invalid image URL format." };
-        }
-      }
+    if (Array.isArray(data.images) && data.images.some(img => !isHttpsImageUrl(img))) {
+      return { success: false, error: "Invalid image URL format." };
     }
 
-    if (!Array.isArray(data.images) || data.images.length === 0 || data.images.length > 10) {
+    if (!Array.isArray(data.images) || data.images.length === 0 || data.images.length > MAX_LISTING_IMAGES) {
       return { success: false, error: "Add between 1 and 10 listing images." };
     }
 
@@ -786,7 +795,8 @@ export async function createProduct(data: {
 
 export async function updateProduct(productId: string, userId: string, data: Partial<any>) {
   try {
-    await requireSameUser(userId);
+    const actor = await requireSameUser(userId);
+    userId = actor.uid;
 
     // 1. Verify Ownership
     const product = await prisma.product.findUnique({
@@ -889,11 +899,12 @@ export async function updateProduct(productId: string, userId: string, data: Par
       filteredData.exchangeCategories = filteredData.exchangeCategories.map((c: string) => sanitizeString(c));
     }
 
-    if (Array.isArray(filteredData.images)) {
-      for (const img of filteredData.images) {
-        if (typeof img !== 'string' || !img.startsWith("http")) {
-          return { success: false, error: "Invalid image URL format." };
-        }
+    if (filteredData.images !== undefined) {
+      if (!Array.isArray(filteredData.images) || filteredData.images.length === 0 || filteredData.images.length > MAX_LISTING_IMAGES) {
+        return { success: false, error: "Add between 1 and 10 listing images." };
+      }
+      if (filteredData.images.some((img: unknown) => !isHttpsImageUrl(img))) {
+        return { success: false, error: "Invalid image URL format." };
       }
     }
 
@@ -926,7 +937,7 @@ export async function updateProduct(productId: string, userId: string, data: Par
         });
 
         if (wishlistedUsers.length > 0) {
-          const { createNotification } = await import("./notification");
+          const { createNotification } = await import("@/lib/notifications-server");
           for (const item of wishlistedUsers) {
             await createNotification({
               userId: item.userId,
@@ -951,7 +962,8 @@ export async function updateProduct(productId: string, userId: string, data: Par
 
 export async function archiveProduct(productId: string, userId: string) {
   try {
-    await requireSameUser(userId);
+    const actor = await requireSameUser(userId);
+    userId = actor.uid;
 
     // 1. Verify Ownership
     const product = await prisma.product.findUnique({
@@ -992,9 +1004,12 @@ export async function archiveProduct(productId: string, userId: string) {
 
 export async function getProductsByIds(ids: string[]) {
   try {
+    if (!Array.isArray(ids) || ids.length > 50 || ids.some(id => typeof id !== "string" || !id || id.length > 200)) return [];
+    const viewer = await getCurrentDbUser();
     return await withRetry(() => prisma.product.findMany({
       where: {
-        id: { in: ids }
+        id: { in: ids },
+        OR: [{ status: { in: ["LIVE", "RESERVED", "SOLD"] } }, ...(viewer && !viewer.isSuspended ? [{ sellerId: viewer.id }] : [])],
       },
       include: {
         seller: {
@@ -1032,7 +1047,8 @@ export async function incrementProductViews(id: string) {
 }
 export async function markProductAsSold(productId: string, userId: string) {
   try {
-    await requireSameUser(userId);
+    const actor = await requireSameUser(userId);
+    userId = actor.uid;
 
     // 1. Verify Ownership
     const product = await prisma.product.findUnique({
@@ -1068,7 +1084,7 @@ export async function markProductAsSold(productId: string, userId: string) {
       });
 
       if (wishlistedUsers.length > 0) {
-        const { createNotification } = await import("./notification");
+        const { createNotification } = await import("@/lib/notifications-server");
         for (const item of wishlistedUsers) {
           await createNotification({
             userId: item.userId,

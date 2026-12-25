@@ -1,5 +1,7 @@
 "use client";
 
+import { safeInternalRedirect } from "@/lib/safe-redirect";
+
 import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import { 
@@ -32,7 +34,7 @@ import { Suspense } from "react";
 function LoginContent() {
   const searchParams = useSearchParams();
   const rawRedirect = searchParams.get("redirect") || "/";
-  const redirect = rawRedirect.startsWith("/login") ? "/" : rawRedirect;
+  const redirect = safeInternalRedirect(rawRedirect, ["/login"]);
   const { user, loading } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -68,7 +70,7 @@ function LoginContent() {
         image: result.user.photoURL,
       });
       window.history.replaceState({}, document.title, "/login");
-      window.location.href = savedRedirect.startsWith("/login") ? "/" : savedRedirect;
+      window.location.href = safeInternalRedirect(savedRedirect, ["/login"]);
     } catch (err: any) {
       console.error("Email-link sign-in error:", err);
       if (err.code === "auth/account-exists-with-different-credential") {

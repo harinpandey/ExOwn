@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { validPaymentSignature } from "@/lib/payment-verification";
 import { recordCapturedPayment, recordFailedPayment } from "@/lib/payment-capture";
 import prisma from "@/lib/prisma";
+import { recordProcessedRefund } from "@/lib/payment-refund";
 import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
@@ -45,6 +46,11 @@ export async function POST(req: NextRequest) {
 
       case "payment.failed": {
         await recordFailedPayment(payload.payment.entity.order_id, event);
+        break;
+      }
+
+      case "refund.processed": {
+        await recordProcessedRefund(payload.refund.entity);
         break;
       }
 

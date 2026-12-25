@@ -1,6 +1,10 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useImageUploads } from "@/hooks/useImageUploads";
+import { isValidImageFile, MAX_LISTING_IMAGES } from "@/lib/image-upload-policy";
+import { useImagePreviews } from "@/hooks/useImagePreviews";
+
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { Upload, X, Check, ArrowRight, LayoutGrid, MapPin, Tag, Image as ImageIcon, Rocket, ChevronLeft, Loader2 } from "lucide-react";
@@ -32,6 +36,9 @@ export default function EditListingPage() {
   const [images, setImages] = useState<string[]>([]);
   const [newFiles, setNewFiles] = useState<File[]>([]);
   const [newImageUrls, setNewImageUrls] = useState<string[]>([]);
+  const uploadImages = useImageUploads("ExOwn_products", user?.uid);
+  const { createPreview, releasePreview } = useImagePreviews();
+  const submitLock = useRef(false);
   
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
   const [selectedSubcategory, setSelectedSubcategory] = useState<Subcategory | null>(null);
@@ -97,17 +104,15 @@ export default function EditListingPage() {
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
       const files = Array.from(e.target.files);
-      const validFiles = files.filter((file) => {
-        const isValidType = ["image/jpeg", "image/png", "image/webp"].includes(file.type);
-        const isValidSize = file.size <= 5 * 1024 * 1024;
-        return isValidType && isValidSize;
-      });
+      e.target.value = "";
+      if (submitLock.current) return;
+      const validFiles = files.filter(file => isValidImageFile(file));
 
       if (validFiles.length !== files.length) {
         toast.error("Only JPG, PNG, or WEBP images up to 5MB are allowed");
       }
 
-      if (images.length + newFiles.length + validFiles.length > 10) {
+      if (images.length + newFiles.length + validFiles.length > MAX_LISTING_IMAGES) {
         toast.error("Maximum 10 images allowed");
         return;
       }
@@ -115,55 +120,32 @@ export default function EditListingPage() {
       if (validFiles.length === 0) return;
 
       setNewFiles(prev => [...prev, ...validFiles]);
-      const urls = validFiles.map(file => URL.createObjectURL(file));
+      const urls = validFiles.map(createPreview);
       setNewImageUrls(prev => [...prev, ...urls]);
     }
   };
 
   const removeExistingImage = (index: number) => {
+    if (submitLock.current) return;
     setImages(prev => prev.filter((_, i) => i !== index));
   };
 
   const removeNewImage = (index: number) => {
+    if (submitLock.current) return;
+    releasePreview(newImageUrls[index]);
     setNewFiles(prev => prev.filter((_, i) => i !== index));
-    setNewImageUrls(prev => {
-      URL.revokeObjectURL(prev[index]);
-      return prev.filter((_, i) => i !== index);
-    });
+    setNewImageUrls(prev => prev.filter((_, i) => i !== index));
   };
 
   const handleSubmit = async () => {
-    if (!user) return;
+    if (!user || submitLock.current) return;
+    if (images.length + newFiles.length < 1 || images.length + newFiles.length > MAX_LISTING_IMAGES) return toast.error("Add between 1 and 10 listing images.");
+    submitLock.current = true;
     setIsSubmitting(true);
     const loadingToast = toast.loading("Updating your listing...");
 
     try {
-      const uploadedUrls: string[] = [];
-      
-      // Upload new images if any
-      if (newFiles.length > 0) {
-        const { getCloudinarySignature } = await import("@/actions/cloudinary");
-        const { timestamp, signature, apiKey, cloudName, allowed_formats } = await getCloudinarySignature();
-        
-        for (const file of newFiles) {
-          const formData = new FormData();
-          formData.append("file", file);
-          formData.append("api_key", apiKey);
-          formData.append("timestamp", timestamp.toString());
-          formData.append("signature", signature);
-          formData.append("folder", "ExOwn_products");
-          if (allowed_formats) {
-            formData.append("allowed_formats", allowed_formats);
-          }
-          
-          const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
-            method: "POST",
-            body: formData,
-          });
-          const data = await res.json();
-          if (data.secure_url) uploadedUrls.push(data.secure_url);
-        }
-      }
+      const uploadedUrls = await uploadImages(newFiles);
 
       const { updateProduct } = await import("@/actions/product");
       const res = await updateProduct(id as string, user.uid, {
@@ -189,6 +171,7 @@ export default function EditListingPage() {
     } catch (err: any) {
       toast.error(err.message || "An error occurred", { id: loadingToast });
     } finally {
+      submitLock.current = false;
       setIsSubmitting(false);
     }
   };
@@ -396,10 +379,10 @@ export default function EditListingPage() {
                         <button onClick={() => removeNewImage(index)} className="absolute top-3 right-3 p-2 bg-black/50 text-white rounded-xl hover:bg-red-500 opacity-0 group-hover:opacity-100 transition-all"><X size={16} /></button>
                       </div>
                     ))}
-                    {(images.length + newFiles.length) < 10 && (
+                    {(images.length + newFiles.length) < MAX_LISTING_IMAGES && (
                       <label className="aspect-square rounded-[2rem] border-4 border-dashed border-gray-100 dark:border-gray-800 flex flex-col items-center justify-center cursor-pointer hover:border-primary text-gray-400">
                         <Upload size={32} />
-                        <input type="file" multiple accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleImageChange} />
+                        <input type="file" multiple accept="image/jpeg,image/png,image/webp" className="hidden" disabled={isSubmitting} onChange={handleImageChange} />
                       </label>
                     )}
                   </div>

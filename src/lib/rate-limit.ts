@@ -36,9 +36,15 @@ function getClientKey(req: Request) {
   return forwardedFor || realIp || cfIp || "local";
 }
 
+let lastSweep = 0;
 function memoryLimit(key: string, limit: number, windowSeconds: number): RateLimitResult {
   const now = Date.now();
+  if (now - lastSweep >= 60000 || (buckets.size >= 10000 && now - lastSweep >= 1000)) {
+    for (const [bucketKey, bucket] of buckets) if (bucket.reset <= now) buckets.delete(bucketKey);
+    lastSweep = now;
+  }
   const current = buckets.get(key);
+  if (!current && buckets.size >= 10000) return { success: false, limit, remaining: 0, reset: now + windowSeconds * 1000 };
 
   if (!current || current.reset <= now) {
     const reset = now + windowSeconds * 1000;
@@ -72,11 +78,13 @@ async function upstashLimit(key: string, limit: number, windowSeconds: number): 
       ["EXPIRE", key, windowSeconds * 2],
     ]),
     cache: "no-store",
+    signal: AbortSignal.timeout(1500),
   });
 
   if (!response.ok) return null;
   const payload = await response.json();
-  const count = Number(payload?.[0]?.result ?? 0);
+  const count = Number(payload?.[0]?.result);
+  if (!Number.isSafeInteger(count) || count < 1 || payload?.[1]?.result !== 1) return null;
   const reset = (Math.floor(Date.now() / (windowSeconds * 1000)) + 1) * windowSeconds * 1000;
 
   return {
@@ -88,10 +96,13 @@ async function upstashLimit(key: string, limit: number, windowSeconds: number): 
 }
 
 export async function rateLimit(req: Request, config: RateLimitConfig): Promise<RateLimitResult> {
+  return rateLimitIdentity(getClientKey(req), config);
+}
+
+export async function rateLimitIdentity(identity: string, config: RateLimitConfig): Promise<RateLimitResult> {
   const now = Date.now();
   const windowId = Math.floor(now / (config.windowSeconds * 1000));
-  const clientKey = getClientKey(req);
-  const key = `exown:rate:${config.namespace}:${clientKey}:${windowId}`;
+  const key = `exown:rate:${config.namespace}:${encodeURIComponent(identity)}:${windowId}`;
 
   try {
     const upstashResult = await upstashLimit(key, config.limit, config.windowSeconds);

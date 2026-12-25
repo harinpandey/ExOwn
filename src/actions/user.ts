@@ -2,7 +2,8 @@
 
 import prisma, { withRetry } from "@/lib/prisma";
 import { logActivity } from "@/lib/logger";
-import { getCurrentUser, requireSameFirebaseUser, requireSameUser, requireUser } from "@/lib/auth";
+import { getCurrentUser, getCurrentDbUser, requireSameFirebaseUser, requireSameUser, requireUser } from "@/lib/auth";
+import { isHttpsImageUrl } from "@/lib/image-upload-policy";
 import { sanitizeString, validateLength, validatePhone } from "@/lib/validation";
 
 import { verifiedEmail, isVerifiedConfiguredAdmin } from "@/lib/auth-policy";
@@ -21,7 +22,8 @@ export async function syncUser(data: {
     // Never trust a client-supplied email for identity linking or admin assignment.
     const email = verifiedEmail(currentUser);
     const name = sanitizeString(currentUser.name || data.name || "");
-    const image = currentUser.picture || data.image;
+    const candidateImage = currentUser.picture || data.image;
+    const image = isHttpsImageUrl(candidateImage) ? candidateImage : null;
     const isAdmin = isVerifiedConfiguredAdmin(currentUser, process.env.ADMIN_EMAILS);
     console.log(`[syncUser] Attempting user sync. isAdmin: ${isAdmin}`);
 
@@ -131,7 +133,9 @@ export async function syncUser(data: {
 export async function getUserProfile(userId: string, _requesterId?: string) {
   try {
     const currentUser = await getCurrentUser();
-    const isOwner = currentUser?.uid === userId;
+    const dbUser = currentUser ? await getCurrentDbUser() : null;
+    const isOwner = Boolean(dbUser && !dbUser.isSuspended && (dbUser.id === userId || currentUser?.uid === userId));
+    if (isOwner && dbUser) userId = dbUser.id;
 
     const user = await prisma.user.findUnique({
       where: { id: userId },
@@ -156,7 +160,7 @@ export async function getUserProfile(userId: string, _requesterId?: string) {
             course: true,
             year: true,
             batch: true,
-            hostel: true,
+            hostel: isOwner,
             businessType: true,
             bio: true,
             rating: true,
@@ -210,7 +214,7 @@ export async function completeProfile(data: {
     if (registrationNumber && !validateLength(registrationNumber, 3, 80)) {
       return { success: false, error: "Registration number must be between 3 and 80 characters." };
     }
-    if (studentPhoto && !studentPhoto.startsWith("https://")) {
+    if (studentPhoto && !isHttpsImageUrl(studentPhoto)) {
       return { success: false, error: "Student photo must be a secure uploaded image URL." };
     }
     if (!validateLength(course, 2, 100)) {

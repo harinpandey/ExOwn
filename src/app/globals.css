@@ -973,3 +973,48 @@ textarea:invalid:focus {
 [class~="bg-[#183B38]"] [class~="text-[#17645F]"] { color: #D4AF37 !important; }
 .dark [class~="bg-[#17645F]"] [class~="text-[#17645F]"],
 .dark [class~="bg-[#124F4B]"] [class~="text-[#17645F]"] { color: #D4AF37 !important; }
+
+/* Phase 8: viewport-aware layout without changing the active palette. */
+.exown-layout { display: flex; flex-direction: column; min-height: 100dvh; min-width: 0; }
+.exown-layout > main { min-width: 0; }
+.exown-chat-layout { height: 100dvh; min-height: 480px; }
+.exown-chat-layout > main { display: flex; flex-direction: column; min-height: 0; padding-bottom: 0; }
+.exown-chat-layout > footer { display: none; }
+.exown-dialog {
+  position: fixed; inset: 0; margin: auto; padding: 0; border: 0;
+  width: calc(100% - 2rem); max-width: 64rem;
+  max-height: calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow: auto; overscroll-behavior: contain;
+  background: var(--surface); color: var(--foreground); border-radius: 1.5rem;
+}
+.exown-dialog::backdrop { background: rgb(0 0 0 / 0.6); backdrop-filter: blur(4px); }
+html:has(dialog.exown-dialog[open]) { overflow: hidden; }
+.exown-skip-link { position: fixed; left: 1rem; top: 1rem; z-index: 9999; transform: translateY(-200%); padding: .75rem 1rem; border-radius: .5rem; background: var(--surface); color: var(--foreground); }
+.exown-skip-link:focus { transform: none; }
+.exown-mobile-nav { padding-bottom: max(.25rem, env(safe-area-inset-bottom, 0px)); }
+.exown-compare-bar { bottom: calc(138px + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 1024px) { .exown-compare-bar { bottom: 1.5rem; } }
+@media (max-width: 639px) {
+  .exown-dialog input:not([type="file"]):not([type="checkbox"]):not([type="radio"]),
+  .exown-dialog textarea, .exown-chat-composer textarea { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .exown-dialog *, .exown-layout .motion-dropdown { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+.exown-dialog.exown-dialog-narrow { max-width: 32rem; }
+.exown-dialog.exown-dialog-menu { max-width: 32rem; padding: 1rem; }
+.exown-chat-layout > main { flex: 1 1 auto; }
+@media (max-height: 600px) {
+  .exown-chat-layout { min-height: 560px; }
+  .exown-chat-layout > header { position: relative; }
+}
+
+/* Keep delayed Moments clear of the floating post button (76px + 48px) and bottom nav. */
+.exown-moment-card {
+  bottom: calc(140px + env(safe-area-inset-bottom, 0px));
+  max-height: calc(100dvh - 156px - env(safe-area-inset-bottom, 0px) - env(safe-area-inset-top, 0px));
+}
+@media (min-width: 1024px) {
+  .exown-moment-card { bottom: 1.5rem; max-height: calc(100dvh - 3rem); }
+}

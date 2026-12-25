@@ -61,7 +61,7 @@ export async function createOffer(data: {
 
     // Create Notification for seller
     try {
-      const { createNotification } = await import("./notification");
+      const { createNotification } = await import("@/lib/notifications-server");
       await createNotification({
         userId: product.sellerId,
         type: "OFFER",
@@ -143,7 +143,7 @@ export async function updateOfferStatus(offerId: string, userId: string, status:
 
     // Notify buyer
     try {
-      const { createNotification } = await import("./notification");
+      const { createNotification } = await import("@/lib/notifications-server");
       await createNotification({
         userId: offer.buyerId,
         type: "OFFER",

@@ -74,10 +74,10 @@ export default function UpgradePlanModal({ isOpen, onClose }: { isOpen: boolean,
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="bg-white dark:bg-gray-900 w-full max-w-4xl rounded-[2.5rem] overflow-hidden shadow-2xl relative animate-in fade-in zoom-in duration-300">
+    <div role="dialog" aria-label="Upgrade plan" className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+      <div className="bg-white dark:bg-gray-900 w-full max-w-4xl max-h-[calc(100dvh-2rem)] rounded-[2.5rem] overflow-y-auto overscroll-contain shadow-2xl relative animate-in fade-in zoom-in duration-300">
         <button 
-          onClick={onClose}
+          type="button" aria-label="Close upgrade plans" onClick={onClose}
           className="absolute top-6 right-6 p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"
         >
           <X size={24} />
@@ -85,7 +85,7 @@ export default function UpgradePlanModal({ isOpen, onClose }: { isOpen: boolean,
 
         <div className="flex flex-col md:flex-row">
           {/* Left: Info */}
-          <div className="md:w-1/3 bg-gray-50 dark:bg-gray-800/50 p-8 md:p-12 border-r border-gray-100 dark:border-gray-800">
+          <div className="md:w-1/3 bg-gray-50 dark:bg-gray-800/50 p-4 sm:p-8 md:p-12 border-r border-gray-100 dark:border-gray-800">
             <div className="w-16 h-16 bg-primary/10 text-primary rounded-3xl flex items-center justify-center mb-8">
               <ShieldCheck size={32} />
             </div>

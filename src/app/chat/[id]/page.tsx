@@ -33,7 +33,9 @@ import { toast } from "react-hot-toast";
 import SellerLiveLocationControl from "@/components/chat/SellerLiveLocationControl";
 import PhoneShareControl from "@/components/chat/PhoneShareControl";
 import BuyerLiveLocationCard from "@/components/chat/BuyerLiveLocationCard";
-import { getCloudinarySignature } from "@/actions/cloudinary";
+import { useImageUploads } from "@/hooks/useImageUploads";
+import { useImagePreviews } from "@/hooks/useImagePreviews";
+import { isValidImageFile } from "@/lib/image-upload-policy";
 
 interface LiveLocationMessageData {
   type: "LIVE_LOCATION_STARTED";
@@ -128,9 +130,10 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
   const [newMessage, setNewMessage] = useState("");
   const [attachments, setAttachments] = useState<{ file: File; previewUrl: string }[]>([]);
   const attachmentInputRef = useRef<HTMLInputElement>(null);
-  const attachmentsRef = useRef(attachments);
-  attachmentsRef.current = attachments;
+  const { createPreview, releasePreview } = useImagePreviews();
   const [isSending, setIsSending] = useState(false);
+  const sendLock = useRef(false);
+  const uploadImages = useImageUploads("ExOwn_chat_attachments", user?.uid);
   const [isActioningOffer, setIsActioningOffer] = useState(false);
   const [showMeetupTips, setShowMeetupTips] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -144,7 +147,7 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
     mounted.current = true;
     return () => {
       mounted.current = false;
-      attachmentsRef.current.forEach((item) => URL.revokeObjectURL(item.previewUrl));
+
     };
   }, []);
 
@@ -265,64 +268,44 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
   const handleSelectAttachments = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selected = Array.from(event.target.files || []);
     event.target.value = "";
+    if (sendLock.current) return;
     const accepted: { file: File; previewUrl: string }[] = [];
     for (const file of selected) {
-      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-        toast.error(`${file.name}: choose a JPG, PNG, or WEBP image.`);
+      if (!isValidImageFile(file, 8)) {
+        toast.error(`${file.name}: choose a non-empty JPG, PNG or WEBP image up to 8 MB.`);
         continue;
       }
-      if (file.size > 8 * 1024 * 1024) {
-        toast.error(`${file.name}: image must be 8 MB or smaller.`);
-        continue;
-      }
-      accepted.push({ file, previewUrl: URL.createObjectURL(file) });
-    }
-    setAttachments((current) => {
-      const combined = [...current, ...accepted];
-      if (combined.length > 5) {
-        combined.slice(5).forEach((item) => URL.revokeObjectURL(item.previewUrl));
+      if (attachments.length + accepted.length >= 5) {
         toast.error("You can attach up to 5 images per message.");
+        break;
       }
-      return combined.slice(0, 5);
-    });
+      accepted.push({ file, previewUrl: createPreview(file) });
+    }
+    setAttachments(current => [...current, ...accepted]);
   };
 
   const removeAttachment = (previewUrl: string) => {
-    URL.revokeObjectURL(previewUrl);
-    setAttachments((current) => current.filter((item) => item.previewUrl !== previewUrl));
-  };
-
-  const uploadChatImage = async (file: File): Promise<string> => {
-    const signature = await getCloudinarySignature("ExOwn_chat_attachments");
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("api_key", signature.apiKey);
-    formData.append("timestamp", String(signature.timestamp));
-    formData.append("signature", signature.signature);
-    formData.append("folder", "ExOwn_chat_attachments");
-    formData.append("allowed_formats", signature.allowed_formats);
-    const response = await fetch("https://api.cloudinary.com/v1_1/" + signature.cloudName + "/image/upload", { method: "POST", body: formData });
-    const data = await response.json();
-    if (!response.ok || !data.secure_url) throw new Error(data.error?.message || "Image upload failed.");
-    return data.secure_url as string;
+    if (sendLock.current) return;
+    releasePreview(previewUrl);
+    setAttachments(current => current.filter(item => item.previewUrl !== previewUrl));
   };
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if ((!newMessage.trim() && attachments.length === 0) || !user || isSending) return;
+    if ((!newMessage.trim() && attachments.length === 0) || !user || sendLock.current) return;
     const content = newMessage.trim();
     const selectedAttachments = [...attachments];
+    sendLock.current = true;
     setIsSending(true);
     try {
-      const imageUrls: string[] = [];
-      for (const item of selectedAttachments) imageUrls.push(await uploadChatImage(item.file));
+      const imageUrls = await uploadImages(selectedAttachments.map(item => item.file));
       const { chatService } = await import("@/lib/chat-utils");
       const result = await chatService.send(user.uid, partnerId, content, imageUrls);
       if (!result?.success) {
         toast.error(result?.error || "Message could not be sent. Please try again.");
         return;
       }
-      selectedAttachments.forEach((item) => URL.revokeObjectURL(item.previewUrl));
+      selectedAttachments.forEach(item => releasePreview(item.previewUrl));
       setAttachments([]);
       setNewMessage("");
       await refreshChat();
@@ -330,6 +313,7 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
       console.error("Failed to send message with attachments:", err);
       toast.error(err instanceof Error ? err.message : "Failed to send message. Please try again.");
     } finally {
+      sendLock.current = false;
       setIsSending(false);
     }
   };
@@ -370,22 +354,22 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
   const isSeller = product && currentDbUserId ? product.sellerId === currentDbUserId : false;
 
   return (
-    <div className="container mx-auto px-4 py-4 md:py-6 max-w-4xl h-[calc(100dvh-176px)] md:h-[calc(100vh-160px)] flex flex-col min-h-0">
-      <div className="bg-[#EFE5DA] dark:bg-[#182D2A] rounded-3xl border border-[#E4DCD3]/80 dark:border-gray-800 shadow-sm flex-1 flex flex-col overflow-hidden">
+    <div className="container mx-auto px-4 py-4 md:py-6 max-w-4xl flex-1 flex flex-col min-h-0 w-full">
+      <div className="bg-[#EFE5DA] dark:bg-[#182D2A] rounded-3xl border border-[#E4DCD3]/80 dark:border-gray-800 shadow-sm flex-1 flex flex-col min-h-0 overflow-hidden">
 
         {/* Header 1: User & Verification */}
-        <div className="px-4 py-3 md:px-6 md:py-4 border-b border-[#E4DCD3] dark:border-gray-800 flex items-center justify-between bg-[#EFE5DA] dark:bg-[#182D2A] z-20">
-          <div className="flex items-center gap-3">
+        <div className="px-2 py-2 sm:px-4 md:px-6 md:py-4 shrink-0 border-b border-[#E4DCD3] dark:border-gray-800 flex items-center justify-between bg-[#EFE5DA] dark:bg-[#182D2A] z-20">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Link
               href="/chat"
-              className="p-2 -ml-2 rounded-xl hover:bg-[#E1D3C5] dark:hover:bg-gray-800 text-gray-500 transition-colors"
+              className="tap-target shrink-0 -ml-1 rounded-xl hover:bg-[#E1D3C5] dark:hover:bg-gray-800 text-gray-500 transition-colors"
               aria-label="Back to messages"
             >
               <ArrowLeft size={20} />
             </Link>
 
-            <div className="relative">
-              <div className="w-11 h-11 bg-gradient-to-br from-primary to-orange-500 rounded-full flex items-center justify-center text-white font-black overflow-hidden shadow-sm">
+            <div className="relative shrink-0">
+              <div className="w-9 sm:w-11 h-9 sm:h-11 bg-gradient-to-br from-primary to-orange-500 rounded-full flex items-center justify-center text-white font-black overflow-hidden shadow-sm">
                 {partner?.image ? (
                   <img src={partner.image} alt={partnerName} className="w-full h-full object-cover" />
                 ) : (
@@ -402,9 +386,9 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
               )}
             </div>
 
-            <div>
-              <div className="flex items-center gap-1.5">
-                <h2 className="font-bold text-[#183B38] dark:text-white text-base tracking-tight leading-tight">
+            <div className="min-w-0">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <h2 className="font-bold truncate text-[#183B38] dark:text-white text-sm sm:text-base tracking-tight leading-tight">
                   {partnerName}
                 </h2>
                 {partner?.isVerified && (
@@ -413,13 +397,13 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
                   </span>
                 )}
               </div>
-              <p className="text-xs text-gray-500 dark:text-gray-400 font-medium truncate max-w-[200px] sm:max-w-xs">
+              <p className="text-xs text-gray-500 dark:text-gray-400 font-medium truncate max-w-full sm:max-w-xs">
                 {partner?.profile?.collegeName || "Verified Campus Member"}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             {product && (
               <PhoneShareControl key={JSON.stringify([product.id, partnerId, isSeller])} productId={product.id} partnerId={partnerId} isSeller={isSeller} />
             )}
@@ -428,8 +412,9 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
             <div className="relative" ref={menuRef}>
               <button
                 onClick={() => setMenuOpen(!menuOpen)}
-                className="p-2 rounded-xl hover:bg-[#E1D3C5] dark:hover:bg-gray-800 text-gray-500 transition-colors"
+                className="tap-target rounded-xl hover:bg-[#E1D3C5] dark:hover:bg-gray-800 text-gray-500 transition-colors"
                 aria-label="Conversation options"
+                aria-expanded={menuOpen}
               >
                 <MoreVertical size={20} />
               </button>
@@ -646,7 +631,7 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
             </button>
           </div>
         )}
-        <div ref={messagesContainerRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 md:p-6 space-y-4 bg-[#f8fafc] dark:bg-[#09090b]">
+        <div ref={messagesContainerRef} role="log" aria-label="Conversation messages" aria-live="polite" className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 md:p-6 space-y-4 bg-[#f8fafc] dark:bg-[#09090b]">
           {hasOlder && (
             <div className="flex justify-center">
               <button type="button" onClick={() => void loadOlderMessages()} disabled={loadingOlder} className="rounded-full border border-[#DDE6E0] px-4 py-1.5 text-xs font-semibold text-primary disabled:opacity-50">
@@ -711,7 +696,7 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
                       ? "bg-primary text-white rounded-br-sm shadow-sm"
                       : "bg-[#EFE5DA] dark:bg-[#25413D] border border-[#E4DCD3]/80 dark:border-gray-700/80 text-[#183B38] dark:text-gray-100 rounded-bl-sm shadow-sm"
                   }`}>
-                    {messageText && <p className="text-sm whitespace-pre-wrap break-words">{messageText}</p>}
+                    {messageText && <p className="text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">{messageText}</p>}
                     {messageImages.length > 0 && (
                       <div className={`mt-1 grid gap-2 ${messageImages.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
                         {messageImages.map((url: string, imageIndex: number) => (
@@ -732,11 +717,11 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
         </div>
 
         {/* Input Composer */}
-        <div className="shrink-0 p-2 md:p-3 border-t border-[#E4DCD3]/80 dark:border-gray-800 bg-[#EFE5DA] dark:bg-[#182D2A]">
+        <div className="exown-chat-composer shrink-0 p-2 md:p-3 border-t border-[#E4DCD3]/80 dark:border-gray-800 bg-[#EFE5DA] dark:bg-[#182D2A]">
           {attachments.length > 0 && (
-            <div className="max-w-4xl mx-auto mb-3 flex flex-wrap gap-2">
+            <div className="max-w-4xl mx-auto mb-2 flex overflow-x-auto gap-2">
               {attachments.map((item) => (
-                <div key={item.previewUrl} className="relative h-16 w-16 overflow-hidden rounded-xl border border-[#E4DCD3] dark:border-gray-700">
+                <div key={item.previewUrl} className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-[#E4DCD3] dark:border-gray-700">
                   <img src={item.previewUrl} alt="Selected attachment preview" className="h-full w-full object-cover" />
                   <button type="button" onClick={() => removeAttachment(item.previewUrl)} disabled={isSending} aria-label="Remove attached image" className="absolute right-1 top-1 rounded-full bg-black/70 p-1 text-white disabled:opacity-50"><X size={12} /></button>
                 </div>
@@ -746,11 +731,11 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
           )}
           <form onSubmit={handleSend} className="flex items-end gap-2 max-w-4xl mx-auto">
             <input ref={attachmentInputRef} type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" onChange={handleSelectAttachments} />
-            <button type="button" onClick={() => attachmentInputRef.current?.click()} disabled={isSending || attachments.length >= 5} className="p-2.5 rounded-xl border border-gray-300/80 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-[#E1D3C5] dark:hover:bg-gray-800 disabled:opacity-40 flex-shrink-0" aria-label="Attach images" title="Attach photos"><Paperclip size={18} /></button>
-            <div className="flex-1 relative">
-              <textarea value={newMessage} onChange={(e) => setNewMessage(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(e); } }} placeholder="Type a message... (Press Enter to send)" className="w-full min-h-[42px] px-3 py-2 max-h-24 rounded-xl border border-gray-300/80 dark:border-gray-700 bg-[#EFE5DA] dark:bg-[#182D2A] focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all resize-none text-sm placeholder:text-gray-400" rows={1} disabled={isSending} />
+            <button type="button" onClick={() => attachmentInputRef.current?.click()} disabled={isSending || attachments.length >= 5} className="tap-target rounded-xl border border-gray-300/80 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-[#E1D3C5] dark:hover:bg-gray-800 disabled:opacity-40 flex-shrink-0" aria-label="Attach images" title="Attach photos"><Paperclip size={18} /></button>
+            <div className="flex-1 min-w-0 relative">
+              <textarea aria-label="Message" value={newMessage} onChange={(e) => setNewMessage(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); handleSend(e); } }} placeholder="Type a message... (Press Enter to send)" className="w-full min-h-[42px] px-3 py-2 max-h-24 rounded-xl border border-gray-300/80 dark:border-gray-700 bg-[#EFE5DA] dark:bg-[#182D2A] focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all resize-none text-sm placeholder:text-gray-400" rows={1} disabled={isSending} />
             </div>
-            <button type="submit" disabled={(!newMessage.trim() && attachments.length === 0) || isSending} className="p-2.5 bg-primary text-white rounded-xl hover:bg-orange-600 transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-sm flex-shrink-0" aria-label="Send message"><Send size={18} className={isSending ? "animate-pulse" : "translate-x-0.5 -translate-y-0.5"} /></button>
+            <button type="submit" disabled={(!newMessage.trim() && attachments.length === 0) || isSending} className="tap-target bg-primary text-white rounded-xl hover:bg-orange-600 transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-sm flex-shrink-0" aria-label="Send message"><Send size={18} className={isSending ? "animate-pulse" : "translate-x-0.5 -translate-y-0.5"} /></button>
           </form>
           {isSending && attachments.length > 0 && <p className="max-w-4xl mx-auto mt-2 text-xs text-gray-500">Uploading and sending photos…</p>}
         </div>

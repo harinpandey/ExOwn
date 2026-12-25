@@ -128,7 +128,7 @@ export default function ExOwnMomentCard({ moment, onClose, onCtaClick }: Props) 
       onMouseLeave={() => setIsPaused(false)}
       onTouchStart={() => setIsPaused(true)}
       onTouchEnd={() => setIsPaused(false)}
-      className="fixed bottom-20 md:bottom-6 right-4 left-4 sm:left-auto sm:right-6 z-50 max-w-[390px] w-auto sm:w-[390px] overflow-hidden rounded-2xl border border-white/10 bg-[#10141b]/95 p-4 shadow-2xl backdrop-blur-xl transition hover:border-primary/40"
+      className="exown-moment-card fixed right-4 left-4 sm:left-auto sm:right-6 z-40 max-w-[390px] w-auto sm:w-[390px] overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-[#10141b]/95 p-4 shadow-2xl backdrop-blur-xl transition hover:border-primary/40"
       style={{
         boxShadow: "0 20px 40px -15px rgba(0, 0, 0, 0.7), 0 0 25px -5px rgba(37, 99, 235, 0.15)",
       }}

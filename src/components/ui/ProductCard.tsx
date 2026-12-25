@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { loadWishlistStatus } from "@/lib/wishlist-status-client";
+import { cloudinaryDisplayUrl } from "@/lib/image-upload-policy";
 import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import {
@@ -62,18 +64,34 @@ export default function ProductCard({
 }: ProductCardProps) {
   const { user } = useAuth();
   const { trackWishlistAdd } = useMoments();
-  const [wishlisted, setWishlisted] = useState(isWishlisted);
+  const uid = user?.uid;
+  const [wishlistState, setWishlistState] = useState({ uid, id, saved: isWishlisted });
+  const wishlisted = wishlistState.uid === uid && wishlistState.id === id ? wishlistState.saved : isWishlisted;
+  const [wishlistBusy, setWishlistBusy] = useState(false);
+  const wishlistLock = useRef(false);
+  const wishlistVersion = useRef(0);
   const [isMutating, setIsMutating] = useState(false);
   const [imgError, setImgError] = useState(false);
+  const [useOriginalImage, setUseOriginalImage] = useState(false);
   const [imgLoading, setImgLoading] = useState(true);
 
   useEffect(() => {
-    if (user && !isWishlisted) {
-      import("@/actions/wishlist").then(({ isInWishlist }) => {
-        isInWishlist(user.uid, id).then(setWishlisted);
-      });
+    let active = true;
+    const version = ++wishlistVersion.current;
+    setWishlistState({ uid, id, saved: Boolean(uid && isWishlisted) });
+    if (uid && !isWishlisted) {
+      loadWishlistStatus(uid, id).then(saved => {
+        if (active && version === wishlistVersion.current) setWishlistState({ uid, id, saved });
+      }).catch(() => {});
     }
-  }, [user, id, isWishlisted]);
+    return () => { active = false; };
+  }, [uid, id, isWishlisted]);
+
+  useEffect(() => {
+    setImgError(false);
+    setUseOriginalImage(false);
+    setImgLoading(true);
+  }, [image]);
 
   const handleWishlistToggle = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -83,24 +101,36 @@ export default function ProductCard({
       return;
     }
 
+    if (wishlistLock.current) return;
+    wishlistLock.current = true;
+    setWishlistBusy(true);
+    const version = ++wishlistVersion.current;
     const previousState = wishlisted;
-    setWishlisted(!wishlisted);
+    const update = (saved: boolean) => {
+      if (version === wishlistVersion.current) setWishlistState({ uid, id, saved });
+    };
+    update(!wishlisted);
     try {
       const { toggleWishlist } = await import("@/actions/wishlist");
       const res = await toggleWishlist(user.uid, id);
+      if (version !== wishlistVersion.current) return;
       if (res.success) {
+        update(Boolean(res.added));
         import("react-hot-toast").then(({ toast }) => toast.success(res.added ? "Saved" : "Removed"));
         if (res.added) {
           trackWishlistAdd(id, title, image);
         }
         onWishlistToggle?.(id, !!res.added);
       } else {
-        setWishlisted(previousState);
+        update(previousState);
         import("react-hot-toast").then(({ toast }) => toast.error(res.error || "Failed to update wishlist"));
       }
     } catch {
-      setWishlisted(previousState);
+      update(previousState);
       import("react-hot-toast").then(({ toast }) => toast.error("Failed to update wishlist"));
+    } finally {
+      wishlistLock.current = false;
+      setWishlistBusy(false);
     }
   };
 
@@ -160,7 +190,8 @@ export default function ProductCard({
   const formattedCondition = formatCondition(condition);
   const formattedLocation = "📍 Pickup location shared privately by seller";
   const formattedPrice = typeof price === "number" ? price.toLocaleString("en-IN") : "0";
-  const displayImage = image?.trim();
+  const originalImage = image?.trim();
+  const displayImage = useOriginalImage ? originalImage : cloudinaryDisplayUrl(originalImage || "", 640);
 
   return (
     <article className="motion-listing-card group relative flex h-full flex-col overflow-hidden rounded-2xl border border-[#E4DCD3] bg-[#EFE5DA] shadow-[0_1px_3px_rgba(19,34,29,0.035)] transition hover:border-[#C8D6D0] hover:shadow-[0_4px_14px_rgba(19,34,29,0.06)]">
@@ -175,8 +206,10 @@ export default function ProductCard({
               src={displayImage}
               alt={title}
               loading="lazy"
+              decoding="async"
               onLoad={() => setImgLoading(false)}
               onError={() => {
+                if (!useOriginalImage && displayImage !== originalImage) { setUseOriginalImage(true); return; }
                 setImgLoading(false);
                 setImgError(true);
               }}
@@ -209,6 +242,7 @@ export default function ProductCard({
         <button
           type="button"
           onClick={handleWishlistToggle}
+          disabled={wishlistBusy}
           aria-label={wishlisted ? "Remove from saved" : "Save listing"}
           aria-pressed={wishlisted}
           className="motion-wishlist absolute right-2.5 top-2.5 z-30 flex h-9 w-9 items-center justify-center rounded-full border border-[#E4DCD3] bg-[#EFE5DA] text-[#526663] shadow-[0_1px_3px_rgba(19,34,29,0.06)] transition hover:border-[#C8D6D0] hover:text-red-600 active:scale-95"

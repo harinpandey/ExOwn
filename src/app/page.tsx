@@ -58,7 +58,9 @@ export default function Home() {
       </Suspense>
 
       {/* 3. LPU News (independent news database) */}
-      <LpuNewsPreview />
+      <Suspense fallback={<div className="container mx-auto px-4 py-7"><SectionSkeleton count={4} /></div>}>
+        <LpuNewsPreview />
+      </Suspense>
 
       {/* 4. Trending on Campus Shelf */}
       <ProductShelf

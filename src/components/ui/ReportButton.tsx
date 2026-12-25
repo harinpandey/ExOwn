@@ -6,7 +6,8 @@ import { createReport } from "@/actions/report";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
 import { toast } from "react-hot-toast";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
+import AccessibleDialog from "@/components/ui/AccessibleDialog";
 
 interface ReportButtonProps {
   productId?: string;
@@ -30,6 +31,11 @@ export default function ReportButton({ productId, reportedId }: ReportButtonProp
   const { user } = useAuth();
   const router = useRouter();
 
+  const closeReport = () => {
+    if (isSubmitting) return;
+    setIsOpen(false); setIsSuccess(false); setReason(""); setDescription("");
+  };
+
   const handleReport = async (e: React.FormEvent) => {
     e.preventDefault();
     const returnTo = productId ? `/product/${productId}` : "/profile";
@@ -51,12 +57,7 @@ export default function ReportButton({ productId, reportedId }: ReportButtonProp
 
       if (res.success) {
         setIsSuccess(true);
-        window.setTimeout(() => {
-          setIsOpen(false);
-          setIsSuccess(false);
-          setReason("");
-          setDescription("");
-        }, 2000);
+
       } else {
         toast.error(res.error || "Failed to submit report.");
       }
@@ -78,9 +79,8 @@ export default function ReportButton({ productId, reportedId }: ReportButtonProp
         <Flag size={14} /> Report Listing
       </button>
 
-      <AnimatePresence>
-        {isOpen && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
+      {isOpen && (
+          <AccessibleDialog label="Report listing" onClose={closeReport} busy={isSubmitting} className="exown-dialog-narrow">
             <motion.div 
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -89,19 +89,19 @@ export default function ReportButton({ productId, reportedId }: ReportButtonProp
             >
               {!isSuccess ? (
                 <>
-                  <div className="flex items-center justify-between p-8 border-b border-gray-50 dark:border-gray-800">
+                  <div className="flex items-center justify-between gap-2 p-4 sm:p-8 border-b border-gray-50 dark:border-gray-800">
                     <div>
                       <h3 className="text-2xl font-black flex items-center gap-3 text-red-500 tracking-tight">
                         <AlertTriangle size={24} /> Report Listing
                       </h3>
                       <p className="text-xs text-gray-500 font-bold uppercase tracking-widest mt-1">Help us keep ExOwn safe</p>
                     </div>
-                    <button type="button" disabled={isSubmitting} aria-label="Close report dialog" onClick={() => setIsOpen(false)} className="p-2 bg-gray-100 dark:bg-gray-800 rounded-xl text-gray-500 hover:text-gray-900 dark:hover:text-white transition-colors">
+                    <button type="button" disabled={isSubmitting} aria-label="Close report dialog" onClick={closeReport} className="p-2 bg-gray-100 dark:bg-gray-800 rounded-xl text-gray-500 hover:text-gray-900 dark:hover:text-white transition-colors">
                       <X size={20} />
                     </button>
                   </div>
                   
-                  <form onSubmit={handleReport} className="p-8 space-y-6">
+                  <form onSubmit={handleReport} className="p-4 sm:p-8 space-y-4 sm:space-y-6">
                     <div className="space-y-3">
                       <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">Why are you reporting this?</label>
                       <div className="grid grid-cols-1 gap-2">
@@ -110,6 +110,7 @@ export default function ReportButton({ productId, reportedId }: ReportButtonProp
                             key={r.id}
                             type="button"
                             onClick={() => setReason(r.id)}
+                            aria-pressed={reason === r.id}
                             className={`w-full p-4 rounded-2xl text-left text-sm font-bold transition-all border-2 ${
                               reason === r.id 
                               ? "bg-red-50 border-red-500 text-red-600" 
@@ -124,7 +125,7 @@ export default function ReportButton({ productId, reportedId }: ReportButtonProp
 
                     <div className="space-y-2">
                       <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">Additional Details (Optional)</label>
-                      <textarea 
+                      <textarea aria-label="Additional report details"
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
                         placeholder="Provide more context..."
@@ -149,14 +150,14 @@ export default function ReportButton({ productId, reportedId }: ReportButtonProp
                   <div className="w-20 h-20 bg-emerald-100 text-emerald-500 rounded-full flex items-center justify-center animate-bounce">
                     <CheckCircle2 size={48} />
                   </div>
-                  <h3 className="text-2xl font-black tracking-tight">Report Submitted</h3>
+                  <h3 role="status" className="text-2xl font-black tracking-tight">Report Submitted</h3>
+                  <button type="button" onClick={closeReport} className="marketplace-button min-h-11 rounded-xl px-5">Done</button>
                   <p className="text-gray-500 font-medium max-w-xs mx-auto">Thank you for helping our community. Our safety team will review this listing shortly.</p>
                 </div>
               )}
             </motion.div>
-          </div>
+          </AccessibleDialog>
         )}
-      </AnimatePresence>
     </>
   );
 }

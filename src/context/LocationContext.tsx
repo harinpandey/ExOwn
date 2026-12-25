@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, useCallback, useMemo, ReactNode } from "react";
 import { CAMPUS_DIRECTORY } from "@/config/campuses";
 
 export const CAMPUSES = CAMPUS_DIRECTORY;
@@ -30,16 +30,17 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const setSelectedCampus = (campus: string) => {
+  const setSelectedCampus = useCallback((campus: string) => {
     setSelectedCampusState(campus);
     localStorage.setItem("exown_selected_campus", campus);
     persistCampusCookie(campus);
-  };
+  }, []);
 
   const campusObj = CAMPUSES.find(c => c.name === selectedCampus || c.shortName === selectedCampus) || CAMPUSES[0];
 
+  const value = useMemo(() => ({ selectedCampus, setSelectedCampus, campusObj }), [selectedCampus, setSelectedCampus, campusObj]);
   return (
-    <LocationContext.Provider value={{ selectedCampus, setSelectedCampus, campusObj }}>
+    <LocationContext.Provider value={value}>
       {children}
     </LocationContext.Provider>
   );
