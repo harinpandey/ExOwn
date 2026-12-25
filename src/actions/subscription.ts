@@ -3,7 +3,8 @@
 import prisma, { withRetry } from "@/lib/prisma";
 import { getRazorpay } from "@/lib/razorpay";
 import { logActivity } from "@/lib/logger";
-import crypto from "crypto";
+import { validPaymentSignature } from "@/lib/payment-verification";
+import { recordCapturedPayment } from "@/lib/payment-capture";
 import { requireSameUser } from "@/lib/auth";
 
 const PLAN_PRICES = {
@@ -14,7 +15,9 @@ const PLAN_PRICES = {
 
 export async function createSubscriptionOrder(userId: string, planType: "PRO_SELLER" | "CAMPUS_BUSINESS") {
   try {
-    await requireSameUser(userId);
+    const actor = await requireSameUser(userId);
+    userId = actor.uid;
+    if (planType !== "PRO_SELLER" && planType !== "CAMPUS_BUSINESS") throw new Error("Invalid subscription plan");
 
     const amount = PLAN_PRICES[planType];
     
@@ -71,61 +74,20 @@ export async function verifySubscriptionPayment(userId: string, data: {
   razorpay_signature: string;
 }) {
   try {
-    await requireSameUser(userId);
-
-    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = data;
-
-    // 1. Verify Signature
-    const secret = process.env.RAZORPAY_KEY_SECRET || "";
-    const generated_signature = crypto
-      .createHmac("sha256", secret)
-      .update(razorpay_order_id + "|" + razorpay_payment_id)
-      .digest("hex");
-
-    if (generated_signature !== razorpay_signature) {
+    const actor = await requireSameUser(userId);
+    userId = actor.uid;
+    const { razorpay_order_id: orderId, razorpay_payment_id: paymentId, razorpay_signature: signature } = data;
+    if (!orderId || !paymentId || !validPaymentSignature(orderId + "|" + paymentId, signature, process.env.RAZORPAY_KEY_SECRET)) {
       throw new Error("Invalid payment signature");
     }
-
-    // 2. Update DB: Payment & Subscription
-    await withRetry(() => prisma.$transaction(async (tx) => {
-      // Find the subscription to get the plan type
-      const sub = await tx.subscription.findUnique({
-        where: { userId }
-      });
-
-      if (!sub) throw new Error("Subscription record not found");
-
-      // Update Subscription
-      await tx.subscription.update({
-        where: { userId },
-        data: {
-          status: "ACTIVE",
-          paymentId: razorpay_payment_id,
-          startDate: new Date(),
-          expiryDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days
-        }
-      });
-
-      // Update Payment
-      await tx.payment.update({
-        where: { razorpayOrderId: razorpay_order_id },
-        data: {
-          paymentStatus: "SUCCESS",
-          transactionId: razorpay_payment_id,
-        }
-      });
-
-      // Update User Plan
-      // We don't have a direct 'plan' field on User yet, 
-      // but we can add it or just rely on the Subscription relation.
-      // The user requested 'Update User Account: plan upgraded'.
-    }));
-
-    await logActivity({
-      userId,
-      actionType: "PAYMENT_SUCCESS",
-      paymentId: razorpay_payment_id,
-      metadata: { orderId: razorpay_order_id }
+    const subscription = await prisma.subscription.findFirst({ where: { userId, razorpayOrderId: orderId } });
+    const payment = await prisma.payment.findFirst({ where: { userId, razorpayOrderId: orderId } });
+    if (!subscription || !payment) throw new Error("Payment does not belong to this subscription");
+    const gateway = await getRazorpay().payments.fetch(paymentId);
+    const changed = await recordCapturedPayment(orderId, paymentId, gateway, { userId, flow: "subscription" });
+    if (changed) await logActivity({
+      userId, actionType: "PAYMENT_SUCCESS", paymentId,
+      metadata: { orderId },
     });
 
     return { success: true };
@@ -137,7 +99,8 @@ export async function verifySubscriptionPayment(userId: string, data: {
 
 export async function getSubscription(userId: string) {
   try {
-    await requireSameUser(userId);
+    const actor = await requireSameUser(userId);
+    userId = actor.uid;
 
     return await withRetry(() => prisma.subscription.findUnique({
       where: { userId }

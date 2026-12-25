@@ -5,15 +5,7 @@ import { logActivity } from "@/lib/logger";
 import { getCurrentUser, requireSameFirebaseUser, requireSameUser, requireUser } from "@/lib/auth";
 import { sanitizeString, validateLength, validatePhone } from "@/lib/validation";
 
-function isConfiguredAdminEmail(email?: string | null) {
-  if (!email) return false;
-  const configured = (process.env.ADMIN_EMAILS || "")
-    .split(",")
-    .map((item) => item.trim().toLowerCase())
-    .filter(Boolean);
-
-  return configured.includes(email.toLowerCase());
-}
+import { verifiedEmail, isVerifiedConfiguredAdmin } from "@/lib/auth-policy";
 
 export async function syncUser(data: {
   id: string;
@@ -22,14 +14,15 @@ export async function syncUser(data: {
   image: string | null;
 }) {
   try {
-    console.log(`[syncUser] Called for UID: ${data.id}, Email: ${data.email}`);
+    console.log("[syncUser] Starting authenticated user sync");
     const currentUser = await requireSameFirebaseUser(data.id);
     console.log(`[syncUser] Auth verified for UID: ${currentUser.uid}`);
 
-    const email = currentUser.email || data.email;
+    // Never trust a client-supplied email for identity linking or admin assignment.
+    const email = verifiedEmail(currentUser);
     const name = sanitizeString(currentUser.name || data.name || "");
     const image = currentUser.picture || data.image;
-    const isAdmin = isConfiguredAdminEmail(email);
+    const isAdmin = isVerifiedConfiguredAdmin(currentUser, process.env.ADMIN_EMAILS);
     console.log(`[syncUser] Attempting user sync. isAdmin: ${isAdmin}`);
 
     // Check if user already exists by ID or by email
@@ -38,7 +31,7 @@ export async function syncUser(data: {
       select: { id: true, role: true, isVerified: true, isProfileCompleted: true, verificationLevel: true, isTrustedSeller: true },
     });
 
-    if (!existingUser && email && currentUser.emailVerified !== false) {
+    if (!existingUser && email) {
       existingUser = await prisma.user.findUnique({
         where: { email },
         select: { id: true, role: true, isVerified: true, isProfileCompleted: true, verificationLevel: true, isTrustedSeller: true },
@@ -101,7 +94,7 @@ export async function syncUser(data: {
           select: userSelect,
         });
 
-        if (!conflictingUser && email && currentUser.emailVerified !== false) {
+        if (!conflictingUser && email) {
           conflictingUser = await prisma.user.findUnique({
             where: { email },
             select: userSelect,
@@ -338,7 +331,8 @@ export async function getPublicProfile(userId: string) {
 
 export async function saveFcmToken(userId: string, token: string) {
   try {
-    await requireSameUser(userId);
+    const actor = await requireSameUser(userId);
+    userId = actor.uid;
 
     const cleanToken = token.trim();
     if (cleanToken.length < 20 || cleanToken.length > 4096) {

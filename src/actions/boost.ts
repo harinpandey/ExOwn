@@ -2,8 +2,9 @@
 
 import prisma, { withRetry } from "@/lib/prisma";
 import { getRazorpay } from "@/lib/razorpay";
-import crypto from "crypto";
-import { requireSameUser } from "@/lib/auth";
+import { requireSameUser, requireUser } from "@/lib/auth";
+import { validPaymentSignature } from "@/lib/payment-verification";
+import { recordCapturedPayment } from "@/lib/payment-capture";
 
 const BOOST_PRICES = {
   THREE_DAY: 99,
@@ -19,7 +20,9 @@ const BOOST_DURATIONS = {
 
 export async function createBoostOrder(productId: string, sellerId: string, boostType: "THREE_DAY" | "SEVEN_DAY" | "THIRTY_DAY") {
   try {
-    await requireSameUser(sellerId);
+    const actor = await requireSameUser(sellerId);
+    sellerId = actor.uid;
+    if (boostType !== "THREE_DAY" && boostType !== "SEVEN_DAY" && boostType !== "THIRTY_DAY") throw new Error("Invalid boost type");
 
     const product = await prisma.product.findUnique({
       where: { id: productId },
@@ -74,31 +77,16 @@ export async function verifyBoostPayment(data: {
   razorpay_signature: string;
 }) {
   try {
-    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = data;
-
-    const secret = process.env.RAZORPAY_KEY_SECRET || "";
-    const generated_signature = crypto
-      .createHmac("sha256", secret)
-      .update(razorpay_order_id + "|" + razorpay_payment_id)
-      .digest("hex");
-
-    if (generated_signature !== razorpay_signature) {
-      throw new Error("Invalid signature");
+    const actor = await requireUser();
+    const { razorpay_order_id: orderId, razorpay_payment_id: paymentId, razorpay_signature: signature } = data;
+    if (!orderId || !paymentId || !validPaymentSignature(orderId + "|" + paymentId, signature, process.env.RAZORPAY_KEY_SECRET)) {
+      throw new Error("Invalid payment signature");
     }
-
-    await withRetry(() => prisma.$transaction([
-      prisma.listingBoost.updateMany({
-        where: { paymentId: razorpay_order_id },
-        data: { status: "ACTIVE" }
-      }),
-      prisma.payment.update({
-        where: { razorpayOrderId: razorpay_order_id },
-        data: {
-          paymentStatus: "SUCCESS",
-          transactionId: razorpay_payment_id,
-        }
-      })
-    ]));
+    const boost = await prisma.listingBoost.findFirst({ where: { sellerId: actor.uid, paymentId: orderId } });
+    const payment = await prisma.payment.findFirst({ where: { userId: actor.uid, razorpayOrderId: orderId } });
+    if (!boost || !payment) throw new Error("Payment does not belong to this listing boost");
+    const gateway = await getRazorpay().payments.fetch(paymentId);
+    await recordCapturedPayment(orderId, paymentId, gateway, { userId: actor.uid, flow: "boost" });
 
     return { success: true };
   } catch (err: any) {

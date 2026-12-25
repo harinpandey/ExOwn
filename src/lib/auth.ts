@@ -5,6 +5,7 @@ import type { DecodedIdToken } from "firebase-admin/auth";
 import type { Role } from "@prisma/client";
 import { adminAuth } from "@/lib/firebase-admin";
 import prisma from "@/lib/prisma";
+import { verifiedEmail, isVerifiedConfiguredAdmin } from "@/lib/auth-policy";
 
 export const SESSION_COOKIE_NAME = "__exown_session";
 
@@ -121,6 +122,7 @@ export async function requireSameFirebaseUser(userId: string): Promise<CurrentUs
 
 export async function requireUser(): Promise<CurrentUser> {
   const user = await requireFirebaseUser();
+  const email = verifiedEmail(user);
 
   // 1. Query DB user by Firebase UID first
   let dbUser = await prisma.user.findUnique({
@@ -130,9 +132,9 @@ export async function requireUser(): Promise<CurrentUser> {
 
   // 2. If not found by UID, check if user exists by email (mapping existing ExOwn user)
   // SECURITY: Only allow email-based resolution when email is verified by Firebase
-  if (!dbUser && user.email && user.emailVerified !== false) {
+  if (!dbUser && email) {
     dbUser = await prisma.user.findUnique({
-      where: { email: user.email },
+      where: { email },
       select: { id: true, isSuspended: true }
     });
     if (dbUser) {
@@ -144,15 +146,12 @@ export async function requireUser(): Promise<CurrentUser> {
   if (!dbUser) {
     console.log(`[auth:security] Authenticated Firebase UID ${user.uid} not in DB yet. Auto-syncing user record.`);
     try {
-      const isConfiguredAdmin = (process.env.ADMIN_EMAILS || "")
-        .split(",")
-        .map(e => e.trim().toLowerCase())
-        .includes((user.email || "").toLowerCase());
+      const isConfiguredAdmin = isVerifiedConfiguredAdmin(user, process.env.ADMIN_EMAILS);
 
       const created = await prisma.user.create({
         data: {
           id: user.uid,
-          email: user.email || null,
+          email,
           name: user.name || null,
           image: user.picture || null,
           role: isConfiguredAdmin ? "ADMIN" : "USER",
@@ -164,11 +163,17 @@ export async function requireUser(): Promise<CurrentUser> {
       dbUser = created;
     } catch (err: any) {
       // Handle race condition or unique constraint (e.g. concurrent creation or email collision P2002)
-      if (err.code === "P2002" && user.email) {
+      if (err.code === "P2002") {
         dbUser = await prisma.user.findUnique({
-          where: { email: user.email },
-          select: { id: true, isSuspended: true }
+          where: { id: user.uid },
+          select: { id: true, isSuspended: true },
         });
+        if (!dbUser && email) {
+          dbUser = await prisma.user.findUnique({
+            where: { email },
+            select: { id: true, isSuspended: true },
+          });
+        }
       }
       if (!dbUser) {
         console.error("[auth:security] Failed to establish database user record for Firebase UID:", user.uid, err);
@@ -215,6 +220,7 @@ export async function requireSameUser(userId: string): Promise<CurrentUser> {
 export async function getCurrentDbUser() {
   const user = await getCurrentUser();
   if (!user) return null;
+  const email = verifiedEmail(user);
 
   let dbUser = await prisma.user.findUnique({
     where: { id: user.uid },
@@ -231,9 +237,9 @@ export async function getCurrentDbUser() {
   });
 
   // SECURITY: Only allow email-based resolution when email is verified by Firebase
-  if (!dbUser && user.email && user.emailVerified !== false) {
+  if (!dbUser && email) {
     dbUser = await prisma.user.findUnique({
-      where: { email: user.email },
+      where: { email },
       select: {
         id: true,
         email: true,
@@ -253,15 +259,12 @@ export async function getCurrentDbUser() {
   if (!dbUser) {
     console.log(`[auth] DB user for UID ${user.uid} not in DB yet. Auto-creating record.`);
     try {
-      const isConfiguredAdmin = (process.env.ADMIN_EMAILS || "")
-        .split(",")
-        .map((e) => e.trim().toLowerCase())
-        .includes((user.email || "").toLowerCase());
+      const isConfiguredAdmin = isVerifiedConfiguredAdmin(user, process.env.ADMIN_EMAILS);
 
       dbUser = await prisma.user.create({
         data: {
           id: user.uid,
-          email: user.email || null,
+          email,
           name: user.name || null,
           image: user.picture || null,
           role: isConfiguredAdmin ? "ADMIN" : "USER",
@@ -280,9 +283,9 @@ export async function getCurrentDbUser() {
         },
       });
     } catch (err: any) {
-      if (err.code === "P2002" && user.email) {
+      if (err.code === "P2002") {
         dbUser = await prisma.user.findUnique({
-          where: { email: user.email },
+          where: { id: user.uid },
           select: {
             id: true,
             email: true,
@@ -294,6 +297,21 @@ export async function getCurrentDbUser() {
             trustScore: true,
           },
         });
+        if (!dbUser && email) {
+          dbUser = await prisma.user.findUnique({
+            where: { email },
+          select: {
+            id: true,
+            email: true,
+            role: true,
+            isSuspended: true,
+            isProfileCompleted: true,
+            verificationLevel: true,
+            isTrustedSeller: true,
+            trustScore: true,
+          },
+          });
+        }
       }
       if (!dbUser) {
         console.error("[auth:security] Failed to establish database user record in getCurrentDbUser:", err);
@@ -303,6 +321,7 @@ export async function getCurrentDbUser() {
   }
 
   console.log(`[auth] DB user for ${user.uid}: ${dbUser ? `Found (ID: ${dbUser.id}, Role: ${dbUser.role})` : "NOT FOUND"}`);
+  if (dbUser?.role !== "USER" && !email) return null;
   return dbUser;
 }
 
@@ -313,7 +332,8 @@ export async function requireRole(roles: Role[]) {
     select: { id: true, role: true, isSuspended: true },
   });
 
-  if (!dbUser || dbUser.isSuspended || !roles.includes(dbUser.role)) {
+  if (!dbUser || dbUser.isSuspended || !roles.includes(dbUser.role) ||
+      (dbUser.role !== "USER" && !verifiedEmail(user))) {
     console.error(`[auth:security] Forbidden access attempt: User ${user.uid} (Role: ${dbUser?.role || 'None'}) tried to access action requiring roles: [${roles.join(", ")}]`);
     throw new Error("Forbidden");
   }

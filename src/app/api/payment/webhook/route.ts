@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import crypto from "crypto";
+import { validPaymentSignature } from "@/lib/payment-verification";
+import { recordCapturedPayment, recordFailedPayment } from "@/lib/payment-capture";
 import prisma from "@/lib/prisma";
 import { enforceRateLimit } from "@/lib/rate-limit";
 
@@ -25,13 +26,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Missing signature" }, { status: 400 });
     }
 
-    // Verify webhook signature
-    const expectedSignature = crypto
-      .createHmac("sha256", webhookSecret)
-      .update(body)
-      .digest("hex");
-
-    if (signature !== expectedSignature) {
+    if (!validPaymentSignature(body, signature, webhookSecret)) {
       console.warn("Invalid Razorpay webhook signature");
       return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
     }
@@ -44,61 +39,12 @@ export async function POST(req: NextRequest) {
     switch (event.event) {
       case "payment.captured": {
         const paymentData = payload.payment.entity;
-        const orderId = paymentData.order_id;
-        // Update Payment record
-        const payment = await prisma.payment.update({
-          where: { razorpayOrderId: orderId },
-          data: {
-            paymentStatus: "SUCCESS",
-            transactionId: paymentData.id,
-            webhookPayload: event,
-          },
-        });
-
-        await prisma.order.updateMany({
-          where: { paymentId: payment.id },
-          data: { status: "PAID" },
-        });
-
-        // Handle Subscription upgrade if applicable
-        if (payment.subscriptionId) {
-          await prisma.subscription.update({
-            where: { id: payment.subscriptionId },
-            data: { 
-              status: "ACTIVE",
-              startDate: new Date(),
-              // Expiry date should be calculated based on plan
-            },
-          });
-        }
-
-        // Handle Listing Boost if applicable
-        await prisma.listingBoost.updateMany({
-          where: { paymentId: payment.id },
-          data: { status: "ACTIVE" },
-        });
-
+        await recordCapturedPayment(paymentData.order_id, paymentData.id, paymentData, undefined, event);
         break;
       }
 
       case "payment.failed": {
-        const paymentData = payload.payment.entity;
-        const orderId = paymentData.order_id;
-
-        const payment = await prisma.payment.update({
-          where: { razorpayOrderId: orderId },
-          data: {
-            paymentStatus: "FAILED",
-            webhookPayload: event,
-          },
-        });
-
-        await prisma.order.updateMany({
-          where: { paymentId: payment.id },
-          data: { status: "FAILED" },
-        });
-
-        // Notify user about failure could be added here
+        await recordFailedPayment(payload.payment.entity.order_id, event);
         break;
       }
 

@@ -125,6 +125,9 @@ export async function POST(req: NextRequest) {
     }
 
     const gatewayPayment = await fetchVerifiedPayment(razorpayPaymentId);
+    if (gatewayPayment.order_id !== razorpayOrderId || gatewayPayment.currency !== "INR") {
+      return NextResponse.json({ success: false, error: "Payment order or currency mismatch" }, { status: 400 });
+    }
 
     const order = await prisma.$transaction(async (tx) => {
       const existingPayment = await tx.payment.findUnique({
