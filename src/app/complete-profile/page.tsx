@@ -1,6 +1,9 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useImageUploads } from "@/hooks/useImageUploads";
+import { isValidImageFile } from "@/lib/image-upload-policy";
+
+import { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { motion, AnimatePresence } from "framer-motion";
@@ -46,6 +49,8 @@ function CompleteProfileContent() {
   });
 
   const [uploading, setUploading] = useState(false);
+  const uploadImages = useImageUploads("ExOwn_profiles", user?.uid);
+  const uploadLock = useRef(false);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -87,41 +92,24 @@ function CompleteProfileContent() {
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    e.target.value = "";
+    if (!file || uploadLock.current || isSubmitting) return;
 
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+    if (!isValidImageFile(file)) {
       alert("Please upload a JPG, PNG, or WEBP image up to 5MB.");
       return;
     }
 
+    uploadLock.current = true;
     setUploading(true);
     try {
-      const { getCloudinarySignature } = await import("@/actions/cloudinary");
-      const { timestamp, signature, apiKey, cloudName, allowed_formats } = await getCloudinarySignature("ExOwn_profiles");
-
-      const uploadData = new FormData();
-      uploadData.append("file", file);
-      uploadData.append("api_key", apiKey!);
-      uploadData.append("timestamp", timestamp.toString());
-      uploadData.append("signature", signature);
-      uploadData.append("folder", "ExOwn_profiles");
-      if (allowed_formats) {
-        uploadData.append("allowed_formats", allowed_formats);
-      }
-
-      const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
-        method: "POST",
-        body: uploadData,
-      });
-
-      const data = await res.json();
-      if (data.secure_url) {
-        setFormData(prev => ({ ...prev, photoUrl: data.secure_url }));
-      }
+      const [url] = await uploadImages([file]);
+      setFormData(prev => ({ ...prev, photoUrl: url }));
     } catch (err) {
       console.error("Upload error:", err);
       alert("Failed to upload photo. Please try again.");
     } finally {
+      uploadLock.current = false;
       setUploading(false);
     }
   };
@@ -140,6 +128,7 @@ function CompleteProfileContent() {
   };
 
   const handleSubmit = async () => {
+    if (uploadLock.current || isSubmitting) return;
     setIsSubmitting(true);
     setError("");
 
@@ -233,7 +222,7 @@ function CompleteProfileContent() {
                     </div>
                     <label className="absolute bottom-0 right-0 p-2 bg-primary text-white rounded-full cursor-pointer hover:scale-110 transition-transform shadow-lg">
                       <Camera size={20} />
-                      <input type="file" className="hidden" accept="image/*" onChange={handlePhotoUpload} />
+                      <input type="file" className="hidden" accept="image/jpeg,image/png,image/webp" disabled={uploading || isSubmitting} onChange={handlePhotoUpload} />
                     </label>
                     {uploading && (
                       <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center">
@@ -429,7 +418,7 @@ function CompleteProfileContent() {
                   </button>
                   <button
                     onClick={handleSubmit}
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || uploading}
                     className="flex-[2] py-4 bg-primary text-white rounded-xl font-bold hover:bg-primary-dark transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
                   >
                     {isSubmitting ? "Saving..." : "Submit Profile"}

@@ -1,6 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useImageUploads } from "@/hooks/useImageUploads";
+import { isValidImageFile } from "@/lib/image-upload-policy";
+
+import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -18,7 +21,7 @@ import {
   Loader2
 } from "lucide-react";
 import { updateProfile } from "@/actions/settings";
-import { getCloudinarySignature } from "@/actions/cloudinary";
+
 
 type Tab = "personal" | "privacy" | "security" | "account";
 
@@ -27,6 +30,8 @@ export default function SettingsPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<Tab>("personal");
   const [isSaving, setIsSaving] = useState(false);
+  const saveLock = useRef(false);
+  const uploadImages = useImageUploads("ExOwn_profiles", user?.uid);
   const [message, setMessage] = useState<{ type: "success" | "error", text: string } | null>(null);
 
   // Form State
@@ -65,61 +70,47 @@ export default function SettingsPage() {
   }, [user, loading, router]);
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!e.target.files?.[0]) return;
-
-    const file = e.target.files[0];
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
-      alert("Please upload a JPG, PNG, or WEBP image up to 5MB.");
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !user || saveLock.current) return;
+    if (!isValidImageFile(file)) {
+      setMessage({ type: "error", text: "Please upload a JPG, PNG, or WEBP image up to 5MB." });
       return;
     }
-
+    saveLock.current = true;
     setIsSaving(true);
+    setMessage(null);
     try {
-      const { timestamp, signature, apiKey, cloudName, allowed_formats } = await getCloudinarySignature("ExOwn_profiles");
-      const uploadData = new FormData();
-      uploadData.append("file", file);
-      uploadData.append("api_key", apiKey);
-      uploadData.append("timestamp", timestamp.toString());
-      uploadData.append("signature", signature);
-      uploadData.append("folder", "ExOwn_profiles");
-      if (allowed_formats) {
-        uploadData.append("allowed_formats", allowed_formats);
-      }
-
-      const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
-        method: "POST",
-        body: uploadData,
-      });
-
-      const data = await res.json();
-      if (data.secure_url) {
-        setFormData(prev => ({ ...prev, image: data.secure_url }));
-        await updateProfile(user!.uid, { image: data.secure_url });
-        setMessage({ type: "success", text: "Profile photo updated!" });
-      }
+      const [url] = await uploadImages([file]);
+      const result = await updateProfile(user.uid, { image: url });
+      if (!result.success) throw new Error(result.error || "Could not save profile photo.");
+      setFormData(prev => ({ ...prev, image: url }));
+      setMessage({ type: "success", text: "Profile photo updated!" });
     } catch (err) {
-      console.error(err);
-      setMessage({ type: "error", text: "Failed to upload image" });
+      setMessage({ type: "error", text: err instanceof Error ? err.message : "Failed to upload image" });
     } finally {
+      saveLock.current = false;
       setIsSaving(false);
     }
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
-
+    if (!user || saveLock.current) return;
+    saveLock.current = true;
     setIsSaving(true);
     setMessage(null);
-
-    const res = await updateProfile(user.uid, formData);
-
-    if (res.success) {
-      setMessage({ type: "success", text: "Profile updated successfully." });
-    } else {
-      setMessage({ type: "error", text: res.error || "Update failed" });
+    try {
+      const res = await updateProfile(user.uid, formData);
+      setMessage(res.success
+        ? { type: "success", text: "Profile updated successfully." }
+        : { type: "error", text: res.error || "Update failed" });
+    } catch {
+      setMessage({ type: "error", text: "Unable to save changes. Please retry." });
+    } finally {
+      saveLock.current = false;
+      setIsSaving(false);
     }
-    setIsSaving(false);
   };
 
   if (loading || !user) {
@@ -199,7 +190,7 @@ export default function SettingsPage() {
                       </div>
                       <label className="absolute -bottom-2 -right-2 p-2 bg-primary text-white rounded-xl shadow-lg cursor-pointer hover:scale-110 transition-transform">
                         <Camera size={16} />
-                        <input type="file" className="hidden" accept="image/*" onChange={handleImageUpload} />
+                        <input type="file" className="hidden" accept="image/jpeg,image/png,image/webp" disabled={isSaving} onChange={handleImageUpload} />
                       </label>
                     </div>
                     <div>

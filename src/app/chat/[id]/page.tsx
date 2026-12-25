@@ -33,7 +33,8 @@ import { toast } from "react-hot-toast";
 import SellerLiveLocationControl from "@/components/chat/SellerLiveLocationControl";
 import PhoneShareControl from "@/components/chat/PhoneShareControl";
 import BuyerLiveLocationCard from "@/components/chat/BuyerLiveLocationCard";
-import { getCloudinarySignature } from "@/actions/cloudinary";
+import { useImageUploads } from "@/hooks/useImageUploads";
+import { isValidImageFile } from "@/lib/image-upload-policy";
 
 interface LiveLocationMessageData {
   type: "LIVE_LOCATION_STARTED";
@@ -131,6 +132,8 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
   const attachmentsRef = useRef(attachments);
   attachmentsRef.current = attachments;
   const [isSending, setIsSending] = useState(false);
+  const sendLock = useRef(false);
+  const uploadImages = useImageUploads("ExOwn_chat_attachments", user?.uid);
   const [isActioningOffer, setIsActioningOffer] = useState(false);
   const [showMeetupTips, setShowMeetupTips] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -265,13 +268,14 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
   const handleSelectAttachments = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selected = Array.from(event.target.files || []);
     event.target.value = "";
+    if (sendLock.current) return;
     const accepted: { file: File; previewUrl: string }[] = [];
     for (const file of selected) {
       if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
         toast.error(`${file.name}: choose a JPG, PNG, or WEBP image.`);
         continue;
       }
-      if (file.size > 8 * 1024 * 1024) {
+      if (!isValidImageFile(file, 8)) {
         toast.error(`${file.name}: image must be 8 MB or smaller.`);
         continue;
       }
@@ -292,30 +296,15 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
     setAttachments((current) => current.filter((item) => item.previewUrl !== previewUrl));
   };
 
-  const uploadChatImage = async (file: File): Promise<string> => {
-    const signature = await getCloudinarySignature("ExOwn_chat_attachments");
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("api_key", signature.apiKey);
-    formData.append("timestamp", String(signature.timestamp));
-    formData.append("signature", signature.signature);
-    formData.append("folder", "ExOwn_chat_attachments");
-    formData.append("allowed_formats", signature.allowed_formats);
-    const response = await fetch("https://api.cloudinary.com/v1_1/" + signature.cloudName + "/image/upload", { method: "POST", body: formData });
-    const data = await response.json();
-    if (!response.ok || !data.secure_url) throw new Error(data.error?.message || "Image upload failed.");
-    return data.secure_url as string;
-  };
-
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if ((!newMessage.trim() && attachments.length === 0) || !user || isSending) return;
+    if ((!newMessage.trim() && attachments.length === 0) || !user || sendLock.current) return;
     const content = newMessage.trim();
     const selectedAttachments = [...attachments];
+    sendLock.current = true;
     setIsSending(true);
     try {
-      const imageUrls: string[] = [];
-      for (const item of selectedAttachments) imageUrls.push(await uploadChatImage(item.file));
+      const imageUrls = await uploadImages(selectedAttachments.map(item => item.file));
       const { chatService } = await import("@/lib/chat-utils");
       const result = await chatService.send(user.uid, partnerId, content, imageUrls);
       if (!result?.success) {
@@ -330,6 +319,7 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
       console.error("Failed to send message with attachments:", err);
       toast.error(err instanceof Error ? err.message : "Failed to send message. Please try again.");
     } finally {
+      sendLock.current = false;
       setIsSending(false);
     }
   };

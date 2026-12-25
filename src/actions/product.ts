@@ -8,6 +8,7 @@ import { sanitizeString, validateLength, validateRange } from "@/lib/validation"
 import { isPublicPickupLocation } from "@/lib/locationValidation";
 import { parseSearchIntent } from "@/lib/search-intent";
 import { resolveCampusId } from "@/lib/campus";
+import { MAX_LISTING_IMAGES, isHttpsImageUrl } from "@/lib/image-upload-policy";
 import { boundedInteger, searchText, searchPrice } from "@/lib/search-params";
 
 
@@ -704,15 +705,11 @@ export async function createProduct(data: {
     if (!CONDITIONS.has(data.condition)) {
       return { success: false, error: "Invalid condition." };
     }
-    if (Array.isArray(data.images)) {
-      for (const img of data.images) {
-        if (typeof img !== 'string' || !img.startsWith("https://")) {
-          return { success: false, error: "Invalid image URL format." };
-        }
-      }
+    if (Array.isArray(data.images) && data.images.some(img => !isHttpsImageUrl(img))) {
+      return { success: false, error: "Invalid image URL format." };
     }
 
-    if (!Array.isArray(data.images) || data.images.length === 0 || data.images.length > 10) {
+    if (!Array.isArray(data.images) || data.images.length === 0 || data.images.length > MAX_LISTING_IMAGES) {
       return { success: false, error: "Add between 1 and 10 listing images." };
     }
 
@@ -897,11 +894,12 @@ export async function updateProduct(productId: string, userId: string, data: Par
       filteredData.exchangeCategories = filteredData.exchangeCategories.map((c: string) => sanitizeString(c));
     }
 
-    if (Array.isArray(filteredData.images)) {
-      for (const img of filteredData.images) {
-        if (typeof img !== 'string' || !img.startsWith("http")) {
-          return { success: false, error: "Invalid image URL format." };
-        }
+    if (filteredData.images !== undefined) {
+      if (!Array.isArray(filteredData.images) || filteredData.images.length === 0 || filteredData.images.length > MAX_LISTING_IMAGES) {
+        return { success: false, error: "Add between 1 and 10 listing images." };
+      }
+      if (filteredData.images.some((img: unknown) => !isHttpsImageUrl(img))) {
+        return { success: false, error: "Invalid image URL format." };
       }
     }
 

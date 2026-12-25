@@ -1,6 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useImageUploads } from "@/hooks/useImageUploads";
+import { isValidImageFile } from "@/lib/image-upload-policy";
+import { useImagePreviews } from "@/hooks/useImagePreviews";
+
+import { useState, useRef, useEffect } from "react";
 import { X, RefreshCw, Upload, Rocket, Trash2, ShieldCheck, Info } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
@@ -22,15 +26,19 @@ export default function ExchangeOfferModal({ product, isOpen, onClose }: Exchang
   const [images, setImages] = useState<File[]>([]);
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const uploadImages = useImageUploads("ExOwn_exchange_offers", user?.uid, isOpen);
+  const { createPreview, releasePreview, releaseAll } = useImagePreviews();
+  const submitLock = useRef(false);
+  useEffect(() => {
+    if (!isOpen) { releaseAll(); setImages([]); setImageUrls([]); }
+  }, [isOpen, releaseAll]);
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
       const newFiles = Array.from(e.target.files);
-      const validFiles = newFiles.filter((file) => {
-        const isValidType = ["image/jpeg", "image/png", "image/webp"].includes(file.type);
-        const isValidSize = file.size <= 5 * 1024 * 1024;
-        return isValidType && isValidSize;
-      });
+      e.target.value = "";
+      if (submitLock.current) return;
+      const validFiles = newFiles.filter(file => isValidImageFile(file));
 
       if (validFiles.length !== newFiles.length) {
         toast.error("Only JPG, PNG, or WEBP images up to 5MB are allowed");
@@ -43,20 +51,20 @@ export default function ExchangeOfferModal({ product, isOpen, onClose }: Exchang
       if (validFiles.length === 0) return;
 
       setImages(prev => [...prev, ...validFiles]);
-      const newUrls = validFiles.map(file => URL.createObjectURL(file));
+      const newUrls = validFiles.map(createPreview);
       setImageUrls(prev => [...prev, ...newUrls]);
     }
   };
 
   const removeImage = (index: number) => {
+    if (submitLock.current) return;
+    releasePreview(imageUrls[index]);
     setImages(prev => prev.filter((_, i) => i !== index));
-    setImageUrls(prev => {
-      URL.revokeObjectURL(prev[index]);
-      return prev.filter((_, i) => i !== index);
-    });
+    setImageUrls(prev => prev.filter((_, i) => i !== index));
   };
 
   const handleSubmit = async () => {
+    if (submitLock.current) return;
     const returnTo = `/product/${product.id}`;
     if (!user) {
       router.push(`/login?redirect=${encodeURIComponent(returnTo)}`);
@@ -71,40 +79,12 @@ export default function ExchangeOfferModal({ product, isOpen, onClose }: Exchang
       return;
     }
 
+    submitLock.current = true;
     setIsSubmitting(true);
     const loadingToast = toast.loading("Sending your exchange proposal...");
 
     try {
-      // 1. Upload Images to Cloudinary
-      const { getCloudinarySignature } = await import("@/actions/cloudinary");
-      const { timestamp, signature, apiKey, cloudName, allowed_formats } = await getCloudinarySignature("ExOwn_exchange_offers");
-      
-      const uploadedImageUrls: string[] = [];
-      for (const file of images) {
-        const formData = new FormData();
-        formData.append("file", file);
-        formData.append("api_key", apiKey);
-        formData.append("timestamp", timestamp.toString());
-        formData.append("signature", signature);
-        formData.append("folder", "ExOwn_exchange_offers");
-        if (allowed_formats) {
-          formData.append("allowed_formats", allowed_formats);
-        }
-        
-        const uploadRes = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
-          method: "POST",
-          body: formData,
-        });
-        const uploadData = await uploadRes.json();
-        if (!uploadRes.ok || typeof uploadData.secure_url !== "string" || !uploadData.secure_url.startsWith("https://")) {
-          throw new Error(uploadData.error?.message || "One of your exchange photos failed to upload. Please try again.");
-        }
-        uploadedImageUrls.push(uploadData.secure_url);
-      }
-
-      if (uploadedImageUrls.length !== images.length || uploadedImageUrls.length === 0) {
-        throw new Error("All exchange photos must upload successfully before sending the proposal.");
-      }
+      const uploadedImageUrls = await uploadImages(images);
 
       // 2. Create Exchange Offer Action
       const { createExchangeOffer } = await import("@/actions/exchange");
@@ -127,6 +107,7 @@ export default function ExchangeOfferModal({ product, isOpen, onClose }: Exchang
     } catch (err: any) {
       toast.error(err.message || "An error occurred", { id: loadingToast });
     } finally {
+      submitLock.current = false;
       setIsSubmitting(false);
     }
   };
@@ -243,7 +224,7 @@ export default function ExchangeOfferModal({ product, isOpen, onClose }: Exchang
                 <label className="aspect-square rounded-2xl border-4 border-dashed border-gray-200 dark:border-gray-800 flex flex-col items-center justify-center cursor-pointer hover:border-primary/40 hover:bg-primary/5 transition-all group">
                    <Upload size={32} className="text-gray-300 group-hover:text-primary transition-colors" />
                    <span className="text-[8px] font-black uppercase tracking-[0.2em] text-gray-400 mt-2">Add Photo</span>
-                   <input type="file" className="hidden" accept="image/jpeg,image/png,image/webp" multiple onChange={handleImageChange} />
+                   <input type="file" className="hidden" accept="image/jpeg,image/png,image/webp" multiple disabled={isSubmitting} onChange={handleImageChange} />
                 </label>
               )}
             </div>

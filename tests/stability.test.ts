@@ -1,5 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { MAX_LISTING_IMAGES, isValidImageFile, isHttpsImageUrl, isCloudinaryUploadUrl, readCloudinaryConfig, cloudinaryDisplayUrl } from "../src/lib/image-upload-policy";
+import { uploadImageBatch } from "../src/lib/image-upload";
 import { createBoundedCache } from "../src/lib/bounded-cache";
 import { boundedInteger, normalizeSearchParams, searchPrice } from "../src/lib/search-params";
 import { createWishlistBatcher } from "../src/lib/wishlist-batch";
@@ -203,4 +205,75 @@ test("wishlist batching chunks large requests and rejects failed chunks", async 
   assert.deepEqual(sizes, [100, 1]);
   const broken = createWishlistBatcher(async () => { throw new Error("offline"); });
   await assert.rejects(broken("one", "a"), /offline/);
+});
+
+test("image limits reject unsupported, empty and oversized files", () => {
+  assert.equal(MAX_LISTING_IMAGES, 10);
+  assert.equal(isValidImageFile({ type: "image/png", size: 1 }), true);
+  assert.equal(isValidImageFile({ type: "image/svg+xml", size: 1 }), false);
+  assert.equal(isValidImageFile({ type: "image/png", size: 0 }), false);
+  assert.equal(isValidImageFile({ type: "image/png", size: 6 * 1024 * 1024 }), false);
+  assert.equal(isValidImageFile({ type: "image/png", size: 6 * 1024 * 1024 }, 8), true);
+  assert.equal(isHttpsImageUrl("https://"), false);
+  assert.equal(isHttpsImageUrl("http://example.test/a.jpg"), false);
+});
+
+test("Cloudinary configuration handles encoded credentials and rejects account mismatch", () => {
+  assert.deepEqual(readCloudinaryConfig("cloudinary://key:abc%40xyz@sample", "sample"), { apiKey: "key", apiSecret: "abc@xyz", cloudName: "sample" });
+  assert.equal(readCloudinaryConfig("cloudinary://key:secret@sample", "other"), null);
+  assert.equal(readCloudinaryConfig(undefined), null);
+  assert.equal(readCloudinaryConfig("https://key:secret@sample"), null);
+  assert.equal(isCloudinaryUploadUrl("https://res.cloudinary.com/sample/image/upload/v1/a.jpg", "sample"), true);
+  assert.equal(isCloudinaryUploadUrl("https://res.cloudinary.com.evil.test/sample/image/upload/v1/a.jpg", "sample"), false);
+  assert.equal(isCloudinaryUploadUrl("https://res.cloudinary.com/other/image/upload/v1/a.jpg", "sample"), false);
+});
+
+test("display resizing only transforms standard versioned Cloudinary images", () => {
+  const original = "https://res.cloudinary.com/sample/image/upload/v1/folder/a.jpg";
+  assert.equal(cloudinaryDisplayUrl(original, 160), "https://res.cloudinary.com/sample/image/upload/f_auto,q_auto,c_limit,w_160/v1/folder/a.jpg");
+  for (const url of ["https://example.test/a.jpg", original + "?token=abc", "https://res.cloudinary.com/sample/image/upload/s--abc--/v1/a.jpg"]) {
+    assert.equal(cloudinaryDisplayUrl(url, 160), url);
+  }
+});
+
+const fakeSignature = async () => ({ timestamp: Math.floor(Date.now() / 1000), signature: "test", apiKey: "test", cloudName: "sample", allowed_formats: "jpg,jpeg,png,webp" });
+const testFile = (name: string) => new File(["test image fixture"], name, { type: "image/png" });
+
+test("batch upload failure does not silently omit a file; retry reuses completed uploads", async () => {
+  const files = [testFile("a.png"), testFile("b.png")];
+  const completed = new WeakMap<File, string>();
+  let attempts = 0;
+  let signs = 0;
+  const deps = {
+    completed,
+    sign: async () => { signs++; return fakeSignature(); },
+    request: (async (_url: unknown, init?: RequestInit) => {
+      attempts++;
+      if (attempts === 2) return new Response("upstream failure", { status: 502 });
+      const name = ((init?.body as FormData).get("file") as File).name;
+      return Response.json({ secure_url: "https://res.cloudinary.com/sample/image/upload/v1/" + name });
+    }) as typeof fetch,
+  };
+  await assert.rejects(uploadImageBatch(files, "ExOwn_products", deps), /could not be uploaded/);
+  const result = await uploadImageBatch(files, "ExOwn_products", deps);
+  assert.deepEqual(result, ["https://res.cloudinary.com/sample/image/upload/v1/a.png", "https://res.cloudinary.com/sample/image/upload/v1/b.png"]);
+  assert.equal(attempts, 3);
+  assert.equal(signs, 2);
+});
+
+test("oversized batch and cancelled uploads fail before signing", async () => {
+  let signs = 0;
+  const controller = new AbortController();
+  const deps = { sign: async () => { signs++; return fakeSignature(); }, request: fetch, signal: controller.signal };
+  await assert.rejects(uploadImageBatch(Array.from({ length: 11 }, (_, i) => testFile(i + ".png")), "ExOwn_products", deps), /upload limits/);
+  controller.abort();
+  await assert.rejects(uploadImageBatch([testFile("a.png")], "ExOwn_products", deps), /cancelled/);
+  assert.equal(signs, 0);
+});
+
+test("upload timeout aborts the network request", async () => {
+  const request = (async (_url: unknown, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
+    init?.signal?.addEventListener("abort", () => reject(new Error("aborted")), { once: true });
+  })) as typeof fetch;
+  await assert.rejects(uploadImageBatch([testFile("a.png")], "ExOwn_products", { sign: fakeSignature, request, timeoutMs: 10 }), /timed out/);
 });

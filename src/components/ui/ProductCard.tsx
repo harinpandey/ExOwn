@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { loadWishlistStatus } from "@/lib/wishlist-status-client";
+import { cloudinaryDisplayUrl } from "@/lib/image-upload-policy";
 import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import {
@@ -71,6 +72,7 @@ export default function ProductCard({
   const wishlistVersion = useRef(0);
   const [isMutating, setIsMutating] = useState(false);
   const [imgError, setImgError] = useState(false);
+  const [useOriginalImage, setUseOriginalImage] = useState(false);
   const [imgLoading, setImgLoading] = useState(true);
 
   useEffect(() => {
@@ -87,6 +89,7 @@ export default function ProductCard({
 
   useEffect(() => {
     setImgError(false);
+    setUseOriginalImage(false);
     setImgLoading(true);
   }, [image]);
 
@@ -187,7 +190,8 @@ export default function ProductCard({
   const formattedCondition = formatCondition(condition);
   const formattedLocation = "📍 Pickup location shared privately by seller";
   const formattedPrice = typeof price === "number" ? price.toLocaleString("en-IN") : "0";
-  const displayImage = image?.trim();
+  const originalImage = image?.trim();
+  const displayImage = useOriginalImage ? originalImage : cloudinaryDisplayUrl(originalImage || "", 640);
 
   return (
     <article className="motion-listing-card group relative flex h-full flex-col overflow-hidden rounded-2xl border border-[#E4DCD3] bg-[#EFE5DA] shadow-[0_1px_3px_rgba(19,34,29,0.035)] transition hover:border-[#C8D6D0] hover:shadow-[0_4px_14px_rgba(19,34,29,0.06)]">
@@ -205,6 +209,7 @@ export default function ProductCard({
               decoding="async"
               onLoad={() => setImgLoading(false)}
               onError={() => {
+                if (!useOriginalImage && displayImage !== originalImage) { setUseOriginalImage(true); return; }
                 setImgLoading(false);
                 setImgError(true);
               }}
