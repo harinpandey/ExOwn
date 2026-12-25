@@ -2,6 +2,7 @@
 
 import prisma, { withRetry } from "@/lib/prisma";
 import { requireSameUser } from "@/lib/auth";
+import { toggleWishlistRecord, retrySerialization } from "@/lib/db-operations";
 
 import { revalidatePath } from "next/cache";
 
@@ -9,47 +10,9 @@ export async function toggleWishlist(userId: string, productId: string) {
   try {
     const authUser = await requireSameUser(userId);
 
-    const existing = await prisma.wishlist.findUnique({
-      where: {
-        userId_productId: {
-          userId: authUser.uid,
-          productId
-        }
-      }
-    });
-
-    if (existing) {
-      await withRetry(() => prisma.wishlist.delete({
-        where: { id: existing.id }
-      }));
-      
-      // Update wishlist count on product
-      await withRetry(() => prisma.product.update({
-        where: { id: productId },
-        data: { wishlistCount: { decrement: 1 } }
-      }));
-
-
-      revalidatePath(`/product/${productId}`);
-      return { success: true, added: false };
-    } else {
-      await withRetry(() => prisma.wishlist.create({
-        data: {
-          userId: authUser.uid,
-          productId
-        }
-      }));
-
-      // Update wishlist count on product
-      await withRetry(() => prisma.product.update({
-        where: { id: productId },
-        data: { wishlistCount: { increment: 1 } }
-      }));
-
-
-      revalidatePath(`/product/${productId}`);
-      return { success: true, added: true };
-    }
+    const added = await retrySerialization(() => toggleWishlistRecord(prisma, authUser.uid, productId));
+    revalidatePath(`/product/${productId}`);
+    return { success: true, added };
   } catch (error: any) {
     console.error("Error toggling wishlist:", error);
     return { success: false, error: error.message };

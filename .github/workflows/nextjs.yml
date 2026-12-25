@@ -13,6 +13,20 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: exown_ci
+          POSTGRES_PASSWORD: exown_ci
+          POSTGRES_DB: exown_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U exown_ci -d exown_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
 
     steps:
       - name: Checkout
@@ -41,6 +55,19 @@ jobs:
 
       - name: Stability regression tests
         run: npm run test:stability
+
+      - name: Prepare isolated PostgreSQL schema
+        run: npx prisma db push --skip-generate
+        env:
+          DATABASE_URL: postgresql://exown_ci:exown_ci@127.0.0.1:5432/exown_ci?schema=public
+          DIRECT_URL: postgresql://exown_ci:exown_ci@127.0.0.1:5432/exown_ci?schema=public
+
+      - name: PostgreSQL integration tests
+        run: npm run test:database
+        env:
+          DATABASE_URL: postgresql://exown_ci:exown_ci@127.0.0.1:5432/exown_ci?schema=public
+          DIRECT_URL: postgresql://exown_ci:exown_ci@127.0.0.1:5432/exown_ci?schema=public
+          EXOWN_DATABASE_TEST: "1"
 
       - name: Lint
         run: npm run lint

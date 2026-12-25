@@ -212,6 +212,9 @@ model Product {
   @@index([status, price])
   @@index([status, categoryId, createdAt])
   @@index([status, listingType, createdAt])
+  @@index([campusId, status, createdAt, id], map: "Product_campusId_status_createdAt_id_idx")
+  @@index([campusId, status, listingType, createdAt, id], map: "Product_campusId_status_listingType_createdAt_id_idx")
+  @@index([campusId, status, views, createdAt, id], map: "Product_campusId_status_views_createdAt_id_idx")
 }
 
 model AiRule {
@@ -233,6 +236,8 @@ model Message {
   createdAt  DateTime @default(now())
   receiver   User     @relation("Receiver", fields: [receiverId], references: [id], onDelete: Cascade)
   sender     User     @relation("Sender", fields: [senderId], references: [id], onDelete: Cascade)
+  @@index([senderId, receiverId, createdAt, id], map: "Message_senderId_receiverId_createdAt_id_idx")
+  @@index([receiverId, isRead, senderId], map: "Message_receiverId_isRead_senderId_idx")
 }
 
 model UserDevice {
@@ -285,6 +290,7 @@ model Wishlist {
   user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, productId])
+  @@index([productId], map: "Wishlist_productId_idx")
 }
 
 model Cart {
@@ -524,6 +530,8 @@ model Notification {
   user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([userId, createdAt, id], map: "Notification_userId_createdAt_id_idx")
+  @@index([userId, isRead], map: "Notification_userId_isRead_idx")
 }
 
 model Subscription {
@@ -539,6 +547,7 @@ model Subscription {
   razorpayOrderId String?            @unique
   status          SubscriptionStatus @default(PENDING)
   user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([status, expiryDate], map: "Subscription_status_expiryDate_idx")
 }
 
 model Payment {
@@ -619,6 +628,8 @@ model UserActivity {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([userId, type, createdAt], map: "UserActivity_userId_type_createdAt_idx")
+  @@index([userId, type, entityId, createdAt], map: "UserActivity_userId_type_entityId_createdAt_idx")
 }
 
 model ActivityLog {

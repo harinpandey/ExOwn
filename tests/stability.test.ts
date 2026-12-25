@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { retrySerialization } from "../src/lib/db-operations";
 import { MAX_LISTING_IMAGES, isValidImageFile, isHttpsImageUrl, isCloudinaryUploadUrl, readCloudinaryConfig, cloudinaryDisplayUrl } from "../src/lib/image-upload-policy";
 import { uploadImageBatch } from "../src/lib/image-upload";
 import { createBoundedCache } from "../src/lib/bounded-cache";
@@ -298,4 +299,19 @@ test("a successful HTTP response cannot substitute another Cloudinary account", 
     sign: fakeSignature, request, completed,
   }), /could not be uploaded/);
   assert.equal(completed.has(file), false);
+});
+
+test("serialization retry is limited to confirmed rolled-back conflicts", async () => {
+  let attempts = 0;
+  assert.equal(await retrySerialization(async () => {
+    if (++attempts < 3) throw Object.assign(new Error("conflict"), { code: "P2034" });
+    return 7;
+  }), 7);
+  assert.equal(attempts, 3);
+  attempts = 0;
+  await assert.rejects(retrySerialization(async () => {
+    attempts++;
+    throw new Error("connection lost after write");
+  }), /connection lost/);
+  assert.equal(attempts, 1);
 });

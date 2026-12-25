@@ -27,18 +27,14 @@ export async function withRetry<T>(fn: () => Promise<T>, retries = 3, delay = 50
       return await fn();
     } catch (error: any) {
       lastError = error;
-      // Retry on connection errors: P1001, P2024, pool closed, or timeout
-      const msg = error?.message ?? '';
-      if (
-        error.code === 'P1001' ||
-        error.code === 'P2024' ||
-        msg.includes('timeout') ||
-        msg.includes('Closed') ||
-        msg.includes('connection')
-      ) {
-        console.warn(`[prisma] Attempt ${i + 1} failed (${error.code ?? 'unknown'}). Retrying in ${delay}ms...`);
-        await new Promise(resolve => setTimeout(resolve, delay));
-        delay *= 2; // Exponential backoff
+      // P1001: cannot reach database; P2024: connection acquisition timed out.
+      // Never automatically repeat an arbitrary "timeout"/"connection" error:
+      // a write may already have committed when a connection drops.
+      if ((error?.code === "P1001" || error?.code === "P2024") && i + 1 < retries) {
+        const wait = delay + Math.floor(Math.random() * Math.min(delay, 250));
+        console.warn(`[prisma] Connection acquisition failed (${error.code}); retrying in ${wait}ms.`);
+        await new Promise(resolve => setTimeout(resolve, wait));
+        delay *= 2;
         continue;
       }
       throw error;

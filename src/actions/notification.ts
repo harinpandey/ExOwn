@@ -2,6 +2,7 @@
 
 import prisma, { withRetry } from "@/lib/prisma";
 import { requireSameUser } from "@/lib/auth";
+import { readNotificationSnapshot } from "@/lib/db-operations";
 
 export async function createNotification(data: {
   userId: string;
@@ -166,4 +167,10 @@ export async function clearAllNotifications(userId: string) {
   } catch {
     return { success: false };
   }
+}
+
+/** Authenticate once and retrieve the complete notification badge snapshot. */
+export async function getNotificationSnapshot(userId: string) {
+  const actor = await requireSameUser(userId);
+  return withRetry(() => readNotificationSnapshot(prisma, actor.uid));
 }

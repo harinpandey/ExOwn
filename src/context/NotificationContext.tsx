@@ -1,10 +1,9 @@
 "use client";
 
-import { createContext, useCallback, useContext, useState, ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useState, ReactNode } from "react";
 import { useAuth } from "@/context/AuthContext";
 import {
-  getUnreadCount,
-  getUserNotifications,
+  getNotificationSnapshot,
   markAsRead,
   markAsUnread,
   markAllAsRead,
@@ -64,19 +63,14 @@ function NotificationProviderState({ children }: { children: ReactNode }) {
     }
 
     try {
-      const { getTotalUnreadCount } = await import("@/actions/chat");
-      const [notifs, systemCount, chatCount] = await Promise.all([
-        getUserNotifications(uid),
-        getUnreadCount(uid),
-        getTotalUnreadCount(uid),
-      ]);
+      const snapshot = await getNotificationSnapshot(uid);
 
       // An empty database means no notifications, not a reason to show
       // fabricated sample messages in a real student's account.
       if (!isCurrent()) return;
-      const next = Array.isArray(notifs) ? notifs : [];
+      const next = snapshot.notifications;
       setNotifications(current => JSON.stringify(current) === JSON.stringify(next) ? current : next);
-      setUnreadCount(systemCount + chatCount);
+      setUnreadCount(snapshot.unreadCount);
     } catch (error) {
       console.error("[NotificationContext] Failed to refresh notifications:", error);
     } finally {
@@ -85,87 +79,35 @@ function NotificationProviderState({ children }: { children: ReactNode }) {
   }, [uid, authLoading]);
   const refreshNotifications = useVisiblePolling(loadNotifications, 60000, !authLoading);
 
-  const markRead = async (id: string) => {
-    const target = notifications.find((item) => item.id === id);
-    if (!user || !target || target.isRead) return;
+  // The server snapshot, rather than arithmetic on the latest 50 records,
+  // remains authoritative after mutations (including overlapping polls).
+  const markRead = useCallback(async (id: string) => {
+    if (uid && (await markAsRead(id)).success) await refreshNotifications();
+  }, [uid, refreshNotifications]);
 
-    const result = await markAsRead(id);
-    if (!result.success) return;
+  const markUnread = useCallback(async (id: string) => {
+    if (uid && (await markAsUnread(id)).success) await refreshNotifications();
+  }, [uid, refreshNotifications]);
 
-    setNotifications((current) =>
-      current.map((item) => item.id === id ? { ...item, isRead: true } : item)
-    );
-    setUnreadCount((current) => Math.max(0, current - 1));
-  };
+  const markAllRead = useCallback(async () => {
+    if (uid && (await markAllAsRead(uid)).success) await refreshNotifications();
+  }, [uid, refreshNotifications]);
 
-  const markUnread = async (id: string) => {
-    const target = notifications.find((item) => item.id === id);
-    if (!user || !target || !target.isRead) return;
+  const deleteNotif = useCallback(async (id: string) => {
+    if (uid && (await deleteNotification(id)).success) await refreshNotifications();
+  }, [uid, refreshNotifications]);
 
-    const result = await markAsUnread(id);
-    if (!result.success) return;
+  const clearAllNotifs = useCallback(async () => {
+    if (uid && (await clearAllNotifications(uid)).success) await refreshNotifications();
+  }, [uid, refreshNotifications]);
 
-    setNotifications((current) =>
-      current.map((item) => item.id === id ? { ...item, isRead: false } : item)
-    );
-    setUnreadCount((current) => current + 1);
-  };
-
-  const markAllRead = async () => {
-    if (!user) return;
-
-    const unreadNotifications = notifications.filter((item) => !item.isRead).length;
-    if (unreadNotifications === 0) return;
-
-    const result = await markAllAsRead(user.uid);
-    if (!result.success) return;
-
-    setNotifications((current) => current.map((item) => ({ ...item, isRead: true })));
-    // Keep unread chat messages in the global navbar count.
-    setUnreadCount((current) => Math.max(0, current - unreadNotifications));
-  };
-
-  const deleteNotif = async (id: string) => {
-    if (!user) return;
-
-    const target = notifications.find((item) => item.id === id);
-    if (!target) return;
-
-    const result = await deleteNotification(id);
-    if (!result.success) return;
-
-    setNotifications((current) => current.filter((item) => item.id !== id));
-    if (!target.isRead) {
-      setUnreadCount((current) => Math.max(0, current - 1));
-    }
-  };
-
-  const clearAllNotifs = async () => {
-    if (!user) return;
-
-    const unreadNotifications = notifications.filter((item) => !item.isRead).length;
-    const result = await clearAllNotifications(user.uid);
-    if (!result.success) return;
-
-    setNotifications([]);
-    // Clearing notification records must not clear unread chat conversations.
-    setUnreadCount((current) => Math.max(0, current - unreadNotifications));
-  };
+  const value = useMemo(() => ({
+    notifications, unreadCount, refreshNotifications, markRead, markUnread,
+    markAllRead, deleteNotif, clearAllNotifs, loading,
+  }), [notifications, unreadCount, refreshNotifications, markRead, markUnread, markAllRead, deleteNotif, clearAllNotifs, loading]);
 
   return (
-    <NotificationContext.Provider
-      value={{
-        notifications,
-        unreadCount,
-        refreshNotifications,
-        markRead,
-        markUnread,
-        markAllRead,
-        deleteNotif,
-        clearAllNotifs,
-        loading,
-      }}
-    >
+    <NotificationContext.Provider value={value}>
       {children}
     </NotificationContext.Provider>
   );
