@@ -1,7 +1,7 @@
-import crypto from "crypto";
+import { validPaymentSignature } from "@/lib/payment-verification";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { getCurrentUser, requireUser } from "@/lib/auth";
+import { getCurrentDbUser, requireUser } from "@/lib/auth";
 import { cartInclude } from "@/lib/commerce";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { getRazorpay } from "@/lib/razorpay";
@@ -46,14 +46,7 @@ function verifyRazorpayPaymentSignature(orderId: string, paymentId: string, sign
     throw Object.assign(new Error("Razorpay key secret is not configured"), { status: 500 });
   }
 
-  const expected = crypto
-    .createHmac("sha256", secret)
-    .update(`${orderId}|${paymentId}`)
-    .digest("hex");
-
-  const expectedBuffer = Buffer.from(expected);
-  const signatureBuffer = Buffer.from(signature);
-  return expectedBuffer.length === signatureBuffer.length && crypto.timingSafeEqual(expectedBuffer, signatureBuffer);
+  return validPaymentSignature(`${orderId}|${paymentId}`, signature, secret);
 }
 
 async function fetchVerifiedPayment(paymentId: string) {
@@ -82,13 +75,13 @@ export async function GET(req: NextRequest) {
   });
   if (limited) return limited;
 
-  const currentUser = await getCurrentUser();
-  if (!currentUser) {
+  const currentUser = await getCurrentDbUser();
+  if (!currentUser || currentUser.isSuspended) {
     return NextResponse.json({ success: true, data: [] });
   }
 
   const orders = await prisma.order.findMany({
-    where: { userId: currentUser.uid },
+    where: { userId: currentUser.id },
     orderBy: { createdAt: "desc" },
     include: ORDER_INCLUDE,
   });
@@ -130,21 +123,27 @@ export async function POST(req: NextRequest) {
     }
 
     const order = await prisma.$transaction(async (tx) => {
-      const existingPayment = await tx.payment.findUnique({
-        where: { transactionId: razorpayPaymentId },
+      // The current checkout creates its Payment and Order together. A payment
+      // already reserved by another flow must not be converted into a cart order.
+      const matches = await tx.payment.findMany({
+        where: { OR: [{ transactionId: razorpayPaymentId }, { razorpayOrderId }] },
         include: { order: { include: ORDER_INCLUDE } },
+        take: 2,
       });
-
-      if (existingPayment?.order) {
-        if (existingPayment.userId !== currentUser.uid) {
-          throw Object.assign(new Error("Payment belongs to another user"), { status: 403 });
+      if (matches.length) {
+        const existing = matches[0];
+        if (matches.length !== 1 || existing.userId !== currentUser.uid ||
+            existing.transactionId !== razorpayPaymentId || existing.razorpayOrderId !== razorpayOrderId) {
+          throw Object.assign(new Error("Payment belongs to another purchase"), { status: 409 });
         }
-        return existingPayment.order;
+        if (existing.order && existing.paymentStatus === "SUCCESS") return existing.order;
+        throw Object.assign(new Error("Payment already belongs to another commerce flow or is no longer payable"), { status: 409 });
       }
-
-      if (existingPayment?.subscriptionId) {
-        throw Object.assign(new Error("Payment already belongs to another commerce flow"), { status: 409 });
-      }
+      const [subscription, boost] = await Promise.all([
+        tx.subscription.findFirst({ where: { razorpayOrderId }, select: { id: true } }),
+        tx.listingBoost.findFirst({ where: { paymentId: razorpayOrderId }, select: { id: true } }),
+      ]);
+      if (subscription || boost) throw Object.assign(new Error("Payment already belongs to another commerce flow"), { status: 409 });
 
       const cart = await tx.cart.findUnique({
         where: { userId: currentUser.uid },
@@ -172,28 +171,12 @@ export async function POST(req: NextRequest) {
         throw Object.assign(new Error("Payment amount does not match server-side cart total"), { status: 409 });
       }
 
-      const payment = existingPayment ?? await tx.payment.create({
+      const payment = await tx.payment.create({
         data: {
           userId: currentUser.uid,
           amount: serverTotal,
           currency: gatewayPayment.currency || "INR",
           paymentStatus: "SUCCESS",
-          transactionId: razorpayPaymentId,
-          razorpayOrderId,
-          webhookPayload: gatewayPayment as any,
-        },
-      });
-
-      if (payment.userId !== currentUser.uid) {
-        throw Object.assign(new Error("Payment belongs to another user"), { status: 403 });
-      }
-
-      await tx.payment.update({
-        where: { id: payment.id },
-        data: {
-          paymentStatus: "SUCCESS",
-          amount: serverTotal,
-          currency: gatewayPayment.currency || "INR",
           transactionId: razorpayPaymentId,
           razorpayOrderId,
           webhookPayload: gatewayPayment as any,
@@ -218,7 +201,7 @@ export async function POST(req: NextRequest) {
         include: ORDER_INCLUDE,
       });
 
-      for (const item of cart.items) {
+      for (const item of [...cart.items].sort((a, b) => a.productId.localeCompare(b.productId))) {
         const updated = await tx.product.updateMany({
           where: {
             id: item.productId,
@@ -234,12 +217,10 @@ export async function POST(req: NextRequest) {
           throw Object.assign(new Error(`Inventory changed during checkout: ${item.product.title}`), { status: 409 });
         }
 
-        if (item.product.inventory - item.quantity <= 0) {
-          await tx.product.update({
-            where: { id: item.productId },
-            data: { status: "SOLD" },
-          });
-        }
+        await tx.product.updateMany({
+          where: { id: item.productId, status: "LIVE", inventory: 0 },
+          data: { status: "SOLD" },
+        });
       }
 
       await tx.transactionRecord.createMany({
@@ -272,6 +253,6 @@ export async function POST(req: NextRequest) {
   } catch (error: any) {
     const status = Number(error.status) || (error.message === "Unauthorized" ? 401 : 500);
     console.error("[api/orders] Checkout failed", error);
-    return NextResponse.json({ success: false, error: error.message || "Failed to place order" }, { status });
+    return NextResponse.json({ success: false, error: status >= 500 ? "Failed to place order" : error.message || "Failed to place order" }, { status });
   }
 }

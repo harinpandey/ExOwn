@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { validPaymentSignature } from "@/lib/payment-verification";
 import { recordCapturedPayment, recordFailedPayment } from "@/lib/payment-capture";
-import prisma, { withRetry } from "@/lib/prisma";
+import { recordProcessedRefund } from "@/lib/payment-refund";
 import { logEvent } from "@/lib/server-logger";
 import { enforceRateLimit } from "@/lib/rate-limit";
 
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
         await handlePaymentFailed(payload.payment.entity);
         break;
       case "refund.processed":
-        await handleRefundProcessed(payload.refund.entity);
+        await recordProcessedRefund(payload.refund.entity);
         break;
     }
 
@@ -63,17 +63,3 @@ async function handlePaymentFailed(payment: any) {
   await recordFailedPayment(payment.order_id, payment);
 }
 
-async function handleRefundProcessed(refund: any) {
-  const paymentId = refund.payment_id;
-  await withRetry(async () => {
-    const dbPayment = await prisma.payment.update({
-      where: { transactionId: paymentId },
-      data: { paymentStatus: "REFUNDED", webhookPayload: refund }
-    });
-
-    await prisma.order.updateMany({
-      where: { paymentId: dbPayment.id },
-      data: { status: "REFUNDED" },
-    });
-  });
-}

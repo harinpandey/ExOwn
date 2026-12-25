@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { refundClassification } from "../src/lib/payment-verification";
 import { safeInternalRedirect, isPublicListingStatus } from "../src/lib/safe-redirect";
 import { retrySerialization } from "../src/lib/db-operations";
 import { MAX_LISTING_IMAGES, isValidImageFile, isHttpsImageUrl, isCloudinaryUploadUrl, readCloudinaryConfig, cloudinaryDisplayUrl } from "../src/lib/image-upload-policy";
@@ -328,4 +329,14 @@ test("auth redirects permit same-site paths and reject external or recursive tar
 test("unpublished listing statuses are not public", () => {
   for (const status of ["DRAFT", "PENDING", "REJECTED", "ARCHIVED", "EXPIRED", "unknown"]) assert.equal(isPublicListingStatus(status), false);
   for (const status of ["LIVE", "RESERVED", "SOLD"]) assert.equal(isPublicListingStatus(status), true);
+});
+
+test("refund classification rejects mismatched amounts and distinguishes partial from full", () => {
+  const expected = { paymentId: "pay_test", orderId: "order_test", amount: 499, currency: "INR" };
+  const payment = { id: "pay_test", order_id: "order_test", amount: 49900, currency: "INR", amount_refunded: 10000 };
+  assert.equal(refundClassification(payment, expected), "partial");
+  assert.equal(refundClassification({ ...payment, amount_refunded: 49900 }, expected), "full");
+  for (const invalid of [{ amount_refunded: 0 }, { amount_refunded: 50000 }, { currency: "USD" }, { order_id: "wrong" }, { amount: 1 }]) {
+    assert.equal(refundClassification({ ...payment, ...invalid }, expected), "invalid");
+  }
 });
