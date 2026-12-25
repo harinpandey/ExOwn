@@ -39,6 +39,9 @@ jobs:
           DATABASE_URL: postgresql://user:password@localhost:5432/exown?schema=public
           DIRECT_URL: postgresql://user:password@localhost:5432/exown?schema=public
 
+      - name: Stability regression tests
+        run: npm run test:stability
+
       - name: Lint
         run: npm run lint
 
