@@ -118,6 +118,24 @@ class BrowserRegression(unittest.TestCase):
             self.assertEqual(parse_qs(urlsplit(page.url).query).get("redirect"), ["/sell"])
             self.assert_no_overflow(page)
 
+    def test_08_delayed_moment_does_not_block_posting(self):
+        for width, height in ((320, 600), (390, 844), (768, 700)):
+            with self.subTest(width=width, height=height):
+                with self.page(f"moment-post-{width}", width=width, height=height) as page:
+                    self.visit(page, "/")
+                    moment = page.locator(".exown-moment-card")
+                    expect(moment).to_be_visible(timeout=15000)
+                    trigger = page.get_by_role("button", name="Post something", exact=True)
+                    # Verify real pointer hit-testing while the delayed overlay is visible.
+                    trigger.click(trial=True, timeout=3000)
+                    expect(moment).to_be_visible()
+                    trigger.click(timeout=3000)
+                    dialog = page.get_by_role("dialog", name="Post something")
+                    expect(dialog).to_be_visible()
+                    page.keyboard.press("Escape")
+                    expect(dialog).to_be_hidden()
+                    expect(trigger).to_be_focused()
+
     def test_03_search_sort_and_empty_state(self):
         with self.page("search-sort", width=390) as page:
             self.visit(page, "/search?campus=lpu&q=notebook&page=invalid")

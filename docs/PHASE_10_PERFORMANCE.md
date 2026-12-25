@@ -19,3 +19,8 @@ Baseline: Phase 9 plus Ubuntu 24.04 runner fix (d7be44f8eafb94e6dea8a862a6946203
 
 ## Release check follow-up
 Corrected Phase 9 CI run 51811912959 successfully installed Chromium and executed all seven browser groups. Six passed; rental, quote and report dialog cases failed strict keyboard-focus containment. Added explicit forward/reverse Tab wrapping in the shared native dialog and expanded regression assertions to test both directions. Await fresh combined CI before merging. Existing runtime provider checks and index rollout remain separate gates.
+
+## Second release check
+Run 51812608759: all seven browser regression groups passed, including forward/reverse dialog focus. Vercel preview, unit tests, PostgreSQL integration and production build passed. The 40-cycle benchmark failed because a delayed ExOwn Moment card intercepted the mobile posting button; moved the card above the reserved mobile navigation/posting area with a scrollable viewport cap and lower stacking order, and added a delayed-overlay interaction regression at 320, 390 and 768px. No forced click or disabled overlay in the benchmark. Await new CI.
+
+Measured on disposable PostgreSQL in that run: full history 10,000 rows, median 54.73ms, 3,130,895 serialized bytes; bounded 51 rows, median 2.60ms, 15,976 serialized bytes. Browser navigation measurements completed, repeated-dialog heap results did not complete. Not production measurements.

@@ -1009,3 +1009,12 @@ html:has(dialog.exown-dialog[open]) { overflow: hidden; }
   .exown-chat-layout { min-height: 560px; }
   .exown-chat-layout > header { position: relative; }
 }
+
+/* Keep delayed Moments clear of the floating post button (76px + 48px) and bottom nav. */
+.exown-moment-card {
+  bottom: calc(140px + env(safe-area-inset-bottom, 0px));
+  max-height: calc(100dvh - 156px - env(safe-area-inset-bottom, 0px) - env(safe-area-inset-top, 0px));
+}
+@media (min-width: 1024px) {
+  .exown-moment-card { bottom: 1.5rem; max-height: calc(100dvh - 3rem); }
+}
