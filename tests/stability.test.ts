@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { safeInternalRedirect, isPublicListingStatus } from "../src/lib/safe-redirect";
 import { retrySerialization } from "../src/lib/db-operations";
 import { MAX_LISTING_IMAGES, isValidImageFile, isHttpsImageUrl, isCloudinaryUploadUrl, readCloudinaryConfig, cloudinaryDisplayUrl } from "../src/lib/image-upload-policy";
 import { uploadImageBatch } from "../src/lib/image-upload";
@@ -314,4 +315,17 @@ test("serialization retry is limited to confirmed rolled-back conflicts", async 
     throw new Error("connection lost after write");
   }), /connection lost/);
   assert.equal(attempts, 1);
+});
+
+test("auth redirects permit same-site paths and reject external or recursive targets", () => {
+  assert.equal(safeInternalRedirect("/search?q=books%20and%20notes"), "/search?q=books%20and%20notes");
+  assert.equal(safeInternalRedirect("/sell?type=RENT"), "/sell?type=RENT");
+  for (const value of ["https://other.test", "//other.test", "/\\other.test", "/%2fother.test", "/%252fother.test", "javascript:alert(1)", "/login", "/a/../login", "/%6cogin", "/login/child", "/%00bad"]) {
+    assert.equal(safeInternalRedirect(value, ["/login"]), "/", value);
+  }
+});
+
+test("unpublished listing statuses are not public", () => {
+  for (const status of ["DRAFT", "PENDING", "REJECTED", "ARCHIVED", "EXPIRED", "unknown"]) assert.equal(isPublicListingStatus(status), false);
+  for (const status of ["LIVE", "RESERVED", "SOLD"]) assert.equal(isPublicListingStatus(status), true);
 });

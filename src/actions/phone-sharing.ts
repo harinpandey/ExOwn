@@ -8,6 +8,7 @@ import { revalidatePath } from "next/cache";
 export async function setPhoneShare(productId: string, buyerId: string, allow: boolean) {
   try {
     const actor = await requireUser();
+    if (typeof allow !== "boolean") return { success: false, error: "Invalid phone sharing choice." };
     const product = await prisma.product.findUnique({
       where: { id: productId },
       select: { id: true, sellerId: true, title: true },
@@ -71,9 +72,9 @@ export async function getPhoneShareState(productId: string, partnerId: string) {
 
     const grant = await prisma.phoneShare.findUnique({
       where: { productId_buyerId: { productId, buyerId } },
-      select: { revokedAt: true },
+      select: { sellerId: true, revokedAt: true },
     });
-    const shared = !!grant && !grant.revokedAt;
+    const shared = !!grant && grant.sellerId === product.sellerId && !grant.revokedAt;
     return {
       success: true,
       isSeller,

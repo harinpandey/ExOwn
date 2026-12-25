@@ -4,6 +4,7 @@ import prisma, { withRetry } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { logActivity } from "@/lib/logger";
 import { requireAdmin } from "@/lib/auth";
+import { invalidateCachePrefix } from "@/lib/cache";
 
 export async function isCurrentUserAdmin(): Promise<boolean> {
   try {
@@ -298,6 +299,9 @@ export async function updateProductStatus(productId: string, status: any, reason
       metadata: { status, reason },
     });
 
+    invalidateCachePrefix("products:");
+    invalidateCachePrefix("search:");
+    invalidateCachePrefix("home:");
     revalidatePath("/admin/listings");
     return { success: true };
   } catch {
@@ -356,7 +360,7 @@ export async function resolveReport(reportId: string, status: any) {
   }
 }
 
-export async function calculateUserFraudScore(userId: string) {
+async function calculateUserFraudScore(userId: string) {
   const reports = await prisma.report.count({
     where: { reportedId: userId, status: "ACTION_TAKEN" },
   });
@@ -371,12 +375,12 @@ export async function calculateUserFraudScore(userId: string) {
     where: { id: userId },
     data: {
       fraudScore,
-      isSuspended: fraudScore >= 100,
+      ...(fraudScore >= 100 ? { isSuspended: true } : {}),
     },
   });
 }
 
-export async function calculateListingFraudScore(productId: string) {
+async function calculateListingFraudScore(productId: string) {
   const reports = await prisma.report.count({
     where: { productId, status: "ACTION_TAKEN" },
   });

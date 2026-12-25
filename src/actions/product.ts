@@ -2,7 +2,8 @@
 
 import prisma, { withRetry } from "@/lib/prisma";
 import { logActivity } from "@/lib/logger";
-import { getCurrentUser, requireSameUser, requireUser } from "@/lib/auth";
+import { getCurrentDbUser, requireSameUser, requireUser } from "@/lib/auth";
+import { isPublicListingStatus } from "@/lib/safe-redirect";
 import { getCached, invalidateCachePrefix } from "@/lib/cache";
 import { sanitizeString, validateLength, validateRange } from "@/lib/validation";
 import { isPublicPickupLocation } from "@/lib/locationValidation";
@@ -502,7 +503,7 @@ export async function getMovingOutProducts(campus?: string) {
 
 export async function getProductById(id: string) {
   try {
-    return await withRetry(() => prisma.product.findUnique({
+    const product = await withRetry(() => prisma.product.findUnique({
       where: { id },
       include: {
         seller: {
@@ -540,6 +541,9 @@ export async function getProductById(id: string) {
         serviceDetail: true,
       }
     }));
+    if (!product || isPublicListingStatus(product.status)) return product;
+    const viewer = await getCurrentDbUser();
+    return viewer && !viewer.isSuspended && (viewer.id === product.sellerId || viewer.role === "ADMIN") ? product : null;
   } catch (error) {
     console.error("[Action:getProductById] Error:", error);
     return null;
@@ -584,8 +588,8 @@ export async function revealSellerPhoneNumber(productId: string) {
 }
 export async function getUserListings(userId: string) {
   try {
-    const currentUser = await getCurrentUser();
-    const isOwner = currentUser?.uid === userId;
+    const currentUser = await getCurrentDbUser();
+    const isOwner = currentUser?.id === userId && !currentUser.isSuspended;
 
     return await withRetry(() => prisma.product.findMany({
       where: {
@@ -791,7 +795,8 @@ export async function createProduct(data: {
 
 export async function updateProduct(productId: string, userId: string, data: Partial<any>) {
   try {
-    await requireSameUser(userId);
+    const actor = await requireSameUser(userId);
+    userId = actor.uid;
 
     // 1. Verify Ownership
     const product = await prisma.product.findUnique({
@@ -957,7 +962,8 @@ export async function updateProduct(productId: string, userId: string, data: Par
 
 export async function archiveProduct(productId: string, userId: string) {
   try {
-    await requireSameUser(userId);
+    const actor = await requireSameUser(userId);
+    userId = actor.uid;
 
     // 1. Verify Ownership
     const product = await prisma.product.findUnique({
@@ -998,9 +1004,12 @@ export async function archiveProduct(productId: string, userId: string) {
 
 export async function getProductsByIds(ids: string[]) {
   try {
+    if (!Array.isArray(ids) || ids.length > 50 || ids.some(id => typeof id !== "string" || !id || id.length > 200)) return [];
+    const viewer = await getCurrentDbUser();
     return await withRetry(() => prisma.product.findMany({
       where: {
-        id: { in: ids }
+        id: { in: ids },
+        OR: [{ status: { in: ["LIVE", "RESERVED", "SOLD"] } }, ...(viewer && !viewer.isSuspended ? [{ sellerId: viewer.id }] : [])],
       },
       include: {
         seller: {
@@ -1038,7 +1047,8 @@ export async function incrementProductViews(id: string) {
 }
 export async function markProductAsSold(productId: string, userId: string) {
   try {
-    await requireSameUser(userId);
+    const actor = await requireSameUser(userId);
+    userId = actor.uid;
 
     // 1. Verify Ownership
     const product = await prisma.product.findUnique({

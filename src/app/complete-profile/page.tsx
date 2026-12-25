@@ -1,5 +1,7 @@
 "use client";
 
+import { safeInternalRedirect } from "@/lib/safe-redirect";
+
 import { useImageUploads } from "@/hooks/useImageUploads";
 import { isValidImageFile } from "@/lib/image-upload-policy";
 
@@ -31,7 +33,7 @@ function CompleteProfileContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const rawRedirect = searchParams.get("redirect") || "/";
-  const redirectTarget = rawRedirect.startsWith("/complete-profile") ? "/" : rawRedirect;
+  const redirectTarget = safeInternalRedirect(rawRedirect, ["/complete-profile", "/login"]);
   
   const [step, setStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
