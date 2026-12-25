@@ -10,28 +10,34 @@ export async function getConversations(userId: string) {
     const actor = await requireSameUser(userId);
     const canonicalUserId = actor.uid;
 
-    const messages = await withRetry(() => prisma.message.findMany({
-      where: {
-        OR: [
-          { senderId: canonicalUserId },
-          { receiverId: canonicalUserId }
-        ]
-      },
-      orderBy: {
-        createdAt: "desc"
-      },
-      include: {
-        sender: { select: { id: true, name: true, image: true } },
-        receiver: { select: { id: true, name: true, image: true } }
-      }
-    }));
+    // Return one latest message and an unread count per partner from PostgreSQL.
+    // The tagged query parameterizes the authenticated user ID.
+    const messages = await withRetry(() => prisma.$queryRaw<Array<{
+      partnerId: string; content: string; createdAt: Date; unreadCount: number;
+      name: string | null; image: string | null;
+    }>>`
+      WITH relevant AS (
+        SELECT m.*, CASE WHEN m."senderId" = ${canonicalUserId}
+          THEN m."receiverId" ELSE m."senderId" END AS "partnerId"
+        FROM "Message" m
+        WHERE m."senderId" = ${canonicalUserId} OR m."receiverId" = ${canonicalUserId}
+      ), ranked AS (
+        SELECT "partnerId", "content", "createdAt",
+          ROW_NUMBER() OVER (PARTITION BY "partnerId" ORDER BY "createdAt" DESC, "id" DESC) AS rn,
+          (COUNT(*) FILTER (WHERE "receiverId" = ${canonicalUserId} AND NOT "isRead")
+            OVER (PARTITION BY "partnerId"))::int AS "unreadCount"
+        FROM relevant
+      )
+      SELECT r."partnerId", r."content", r."createdAt", r."unreadCount", u."name", u."image"
+      FROM ranked r JOIN "User" u ON u."id" = r."partnerId"
+      WHERE r.rn = 1
+      ORDER BY r."createdAt" DESC, r."partnerId"
+    `);
 
-
-    // Group by conversation partner to create a unique list of conversations
     const conversationsMap = new Map();
 
     messages.forEach(msg => {
-      const partner = msg.senderId === canonicalUserId ? msg.receiver : msg.sender;
+      const partner = { id: msg.partnerId, name: msg.name, image: msg.image };
       let displayLastMessage = msg.content;
       if (msg.content.startsWith("EXOWN_CHAT_MEDIA:")) {
         try {
@@ -52,19 +58,12 @@ export async function getConversations(userId: string) {
         // normal text
       }
 
-      if (!conversationsMap.has(partner.id)) {
-        conversationsMap.set(partner.id, {
-          partner,
-          lastMessage: displayLastMessage,
-          lastMessageTime: msg.createdAt,
-          unreadCount: msg.receiverId === canonicalUserId && !msg.isRead ? 1 : 0
-        });
-      } else {
-        const existing = conversationsMap.get(partner.id);
-        if (msg.receiverId === canonicalUserId && !msg.isRead) {
-          existing.unreadCount += 1;
-        }
-      }
+      conversationsMap.set(partner.id, {
+        partner,
+        lastMessage: displayLastMessage,
+        lastMessageTime: msg.createdAt,
+        unreadCount: msg.unreadCount,
+      });
 
     });
 
@@ -121,20 +120,26 @@ export async function getChatHistory(userId: string, partnerId: string) {
       }
     }));
 
-    // Mark messages from partner as read
-    await withRetry(() => prisma.message.updateMany({
-      where: {
-        senderId: partnerId,
-        receiverId: canonicalUserId,
-        isRead: false
-      },
-      data: {
-        isRead: true
+    // Only acknowledge messages actually fetched, and skip writes on idle polls.
+    const unreadIds = messages.filter(message =>
+      message.senderId === partnerId && message.receiverId === canonicalUserId && !message.isRead
+    ).map(message => message.id);
+    if (unreadIds.length > 0) {
+      // Batch to stay below PostgreSQL's bind parameter limit for long histories.
+      for (let offset = 0; offset < unreadIds.length; offset += 1000) {
+        await withRetry(() => prisma.message.updateMany({
+          where: {
+            id: { in: unreadIds.slice(offset, offset + 1000) },
+            senderId: partnerId,
+            receiverId: canonicalUserId,
+            isRead: false,
+          },
+          data: { isRead: true },
+        }));
       }
-    }));
-
-
-    return messages;
+    }
+    const acknowledged = new Set(unreadIds);
+    return messages.map(message => acknowledged.has(message.id) ? { ...message, isRead: true } : message);
   } catch (error) {
     console.error("Error fetching chat history:", error);
     throw new Error("Unable to load chat history. Please try again.");

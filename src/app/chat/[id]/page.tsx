@@ -23,6 +23,7 @@ import {
 import { format } from "date-fns";
 import { useAuth } from "@/context/AuthContext";
 import { getConversationContext } from "@/actions/chat";
+import { useVisiblePolling } from "@/hooks/useVisiblePolling";
 import { updateOfferStatus } from "@/actions/offer";
 import ReportButton from "@/components/ui/ReportButton";
 import { toast } from "react-hot-toast";
@@ -151,34 +152,35 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
     }
   }, [user, authLoading, router, partnerId, initialProductId]);
 
-  const fetchChatData = useCallback(async () => {
-    if (!user) return;
+  const uid = user?.uid;
+  const fetchChatData = useCallback(async (isCurrent: () => boolean) => {
+    if (!uid) return;
     try {
       const { chatService } = await import("@/lib/chat-utils");
 
       const [history, context] = await Promise.all([
-        chatService.fetchMessages(user.uid, partnerId),
-        getConversationContext(user.uid, partnerId, initialProductId)
+        chatService.fetchMessages(uid, partnerId),
+        getConversationContext(uid, partnerId, initialProductId)
       ]);
 
-      setMessages(history);
+      if (!isCurrent()) return;
+      setMessages((current) => current.length === history.length && current.every((message, index) => {
+        const next = history[index];
+        return message.id === next.id && message.content === next.content && message.imageUrl === next.imageUrl && message.isRead === next.isRead;
+      }) ? current : history);
       if (context) {
-        setContextData(context as ConversationData);
+        setContextData((current) => JSON.stringify(current) === JSON.stringify(context) ? current : context as ConversationData);
       }
       setChatFetchError(null);
     } catch (err) {
       console.error("Chat fetch error:", err);
-      setChatFetchError("Unable to load messages. Check your connection and retry.");
+      if (isCurrent()) setChatFetchError("Unable to load messages. Check your connection and retry.");
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
-  }, [user, partnerId, initialProductId]);
+  }, [uid, partnerId, initialProductId]);
 
-  useEffect(() => {
-    fetchChatData();
-    const interval = setInterval(fetchChatData, 3000);
-    return () => clearInterval(interval);
-  }, [fetchChatData]);
+  const refreshChat = useVisiblePolling(fetchChatData, 3000, Boolean(uid));
 
   // Keep scrolling contained to the message pane. The chat polls every 3s, so
   // the messages array is refreshed even when nothing new has arrived. Only
@@ -277,7 +279,7 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
       selectedAttachments.forEach((item) => URL.revokeObjectURL(item.previewUrl));
       setAttachments([]);
       setNewMessage("");
-      await fetchChatData();
+      await refreshChat();
     } catch (err) {
       console.error("Failed to send message with attachments:", err);
       toast.error(err instanceof Error ? err.message : "Failed to send message. Please try again.");
@@ -293,7 +295,7 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
       const res = await updateOfferStatus(offerId, user.uid, status);
       if (res.success) {
         toast.success(status === "ACCEPTED" ? "Offer accepted! Meetup guidance updated." : "Offer declined.");
-        await fetchChatData();
+        await refreshChat();
       } else {
         toast.error(res.error || "Could not update offer status.");
       }
@@ -373,7 +375,7 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
 
           <div className="flex items-center gap-2">
             {product && (
-              <PhoneShareControl productId={product.id} partnerId={partnerId} isSeller={isSeller} />
+              <PhoneShareControl key={JSON.stringify([product.id, partnerId, isSeller])} productId={product.id} partnerId={partnerId} isSeller={isSeller} />
             )}
 
             {/* Action Menu (Report listing/seller, Safety) */}
@@ -472,7 +474,7 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
                     productId={product.id}
                     partnerId={partnerId}
                     currentUserId={user.uid}
-                    onSessionStarted={fetchChatData}
+                    onSessionStarted={refreshChat}
                   />
                 )}
                 <Link
@@ -591,7 +593,7 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
             <span>{chatFetchError}</span>
             <button
               type="button"
-              onClick={() => void fetchChatData()}
+              onClick={() => void refreshChat()}
               className="font-bold underline underline-offset-2 whitespace-nowrap"
             >
               Retry
@@ -706,6 +708,7 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
 
 export default function ChatRoomPage({ params }: { params: Promise<{ id: string }> }) {
   const { id: partnerId } = use(params);
+  const { user } = useAuth();
 
   return (
     <Suspense
@@ -715,7 +718,7 @@ export default function ChatRoomPage({ params }: { params: Promise<{ id: string 
         </div>
       }
     >
-      <ChatRoomContent partnerId={partnerId} />
+      <ChatRoomContent key={JSON.stringify([user?.uid, partnerId])} partnerId={partnerId} />
     </Suspense>
   );
 }

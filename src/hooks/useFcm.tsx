@@ -11,9 +11,13 @@ export function useFcm() {
   const { user } = useAuth();
   const [fcmToken, setFcmToken] = useState<string | null>(null);
 
+  const uid = user?.uid;
   useEffect(() => {
-    if (!user || typeof window === "undefined" || !("Notification" in window)) return;
+    setFcmToken(null);
+    if (!uid || typeof window === "undefined" || !("Notification" in window)) return;
 
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
     const initializeFcm = async () => {
       try {
         if (!app) return;
@@ -21,21 +25,23 @@ export function useFcm() {
         
         // Request permission
         const permission = await Notification.requestPermission();
-        if (permission !== "granted") return;
+        if (!active || permission !== "granted") return;
 
         // Get token
         const token = await getToken(messaging, {
           vapidKey: process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY // You'll need to add this to .env
         });
 
+        if (!active) return;
         if (token) {
           setFcmToken(token);
-          await saveFcmToken(user.uid, token);
+          await saveFcmToken(uid, token);
         }
+        if (!active) return;
 
         // Handle foreground messages
-        onMessage(messaging, (payload) => {
-          console.log("Foreground message received:", payload);
+        unsubscribe = onMessage(messaging, (payload) => {
+          if (!active) return;
           toast.custom((t) => (
             <div className={`${t.visible ? 'animate-enter' : 'animate-leave'} max-w-md w-full bg-white dark:bg-gray-900 shadow-2xl rounded-[2rem] pointer-events-auto flex ring-1 ring-black ring-opacity-5 p-6 border border-primary/20`}>
               <div className="flex-1 w-0">
@@ -65,8 +71,12 @@ export function useFcm() {
       }
     };
 
-    initializeFcm();
-  }, [user]);
+    void initializeFcm();
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
+  }, [uid]);
 
   return { fcmToken };
 }
