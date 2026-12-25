@@ -8,6 +8,7 @@ import { sanitizeString, validateLength, validateRange } from "@/lib/validation"
 import { isPublicPickupLocation } from "@/lib/locationValidation";
 import { parseSearchIntent } from "@/lib/search-intent";
 import { resolveCampusId } from "@/lib/campus";
+import { boundedInteger, searchText, searchPrice } from "@/lib/search-params";
 
 
 const LISTING_TYPES = new Set(["SELL", "RENT", "SERVICE"]);
@@ -25,7 +26,7 @@ export async function getTrendingProducts(campus?: string) {
         inventory: { gt: 0 },
         campusId,
       },
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ views: "desc" }, { createdAt: "desc" }, { id: "desc" }],
       take: 8,
       include: {
         seller: {
@@ -169,7 +170,12 @@ export async function searchProducts(opts: {
   pageSize?: number;
 }) {
   try {
-    const { query, tokens, condition, listingType, minPrice, maxPrice, sortBy, campusId, exchange, movingOut, detailFilters } = opts;
+    const { tokens, condition, listingType, sortBy, campusId, exchange, movingOut } = opts;
+    const query = searchText(opts.query);
+    const minPrice = searchPrice(opts.minPrice);
+    const maxPrice = searchPrice(opts.maxPrice);
+    if ((condition && !CONDITIONS.has(condition)) || (listingType && !LISTING_TYPES.has(listingType))) return [];
+    const detailFilters = Object.fromEntries(Object.entries(opts.detailFilters || {}).filter(([field, value]) => /^[a-zA-Z0-9_-]{1,64}$/.test(field) && (typeof value === "boolean" || typeof value === "string")).sort(([a], [b]) => a.localeCompare(b)).slice(0, 20).map(([field, value]) => [field, typeof value === "string" ? searchText(value) : value]));
     const categorySlug =
       opts.categorySlug && ["bikes-transport", "cars"].includes(opts.categorySlug)
         ? "vehicles"
@@ -183,17 +189,14 @@ export async function searchProducts(opts: {
     const subcategorySlug = opts.subcategorySlug
       ? legacySubcategoryAliases[opts.subcategorySlug] || opts.subcategorySlug
       : undefined;
-    const page = Math.max(1, opts.page || 1);
-    const pageSize = Math.min(Math.max(opts.pageSize || 24, 1), 50);
+    const page = boundedInteger(opts.page, 1, 1000);
+    const pageSize = boundedInteger(opts.pageSize, 24, 50);
     const andFilters: any[] = [];
 
     // Token-based matching: each meaningful keyword must be represented
     // in title, description, brand, or category
-    const searchTokens = tokens && tokens.length > 0
-      ? tokens
-      : query
-      ? parseSearchIntent(query).tokens
-      : [];
+    const searchTokens = [...new Set((Array.isArray(tokens) && tokens.length > 0 ? tokens : parseSearchIntent(query).tokens)
+      .filter(token => typeof token === "string").map(token => searchText(token, 64).toLowerCase()).filter(Boolean))].slice(0, 12);
 
     if (searchTokens.length > 0) {
       searchTokens.forEach((token) => {
@@ -283,9 +286,10 @@ export async function searchProducts(opts: {
     }
 
     const isRelevanceSearch = !sortBy && (query || searchTokens.length > 0);
-    const candidateLimit = isRelevanceSearch ? Math.min(100, Math.max(page * pageSize * 2, pageSize * 2)) : pageSize;
+    // Use a stable candidate set so relevance pages cannot overlap simply because page changed.
+    const candidateLimit = isRelevanceSearch ? 100 : pageSize;
 
-    const cacheKey = `search:${JSON.stringify({ query, tokens: searchTokens, categorySlug, subcategorySlug, condition, listingType, minPrice, maxPrice, sortBy, campusId, exchange, movingOut, detailFilters, page, pageSize })}`;
+    const cacheKey = `search:${JSON.stringify({ query, tokens: searchTokens, categorySlug, subcategorySlug, condition, listingType, minPrice, maxPrice, sortBy, campusId, exchange, movingOut, detailFilters, page: isRelevanceSearch ? undefined : page, pageSize })}`;
     const products = await getCached(cacheKey, 30, () => withRetry(() => prisma.product.findMany({
       where: {
         status: "LIVE",
@@ -301,7 +305,11 @@ export async function searchProducts(opts: {
           ? { price: "asc" as const }
           : sortBy === "price_desc"
           ? { price: "desc" as const }
-          : { createdAt: "desc" as const }
+          : sortBy === "trending" || sortBy === "popular"
+          ? { views: "desc" as const }
+          : { createdAt: "desc" as const },
+        { createdAt: "desc" as const },
+        { id: "desc" as const },
       ],
       ...(isRelevanceSearch ? { take: candidateLimit } : { skip: (page - 1) * pageSize, take: pageSize }),
       select: {
@@ -384,7 +392,7 @@ export async function searchProducts(opts: {
 
       scored.sort((a, b) => {
         if (b.score !== a.score) return b.score - a.score;
-        return new Date(b.prod.createdAt).getTime() - new Date(a.prod.createdAt).getTime();
+        return new Date(b.prod.createdAt).getTime() - new Date(a.prod.createdAt).getTime() || b.prod.id.localeCompare(a.prod.id);
       });
 
       const sortedProducts = scored.map((item) => item.prod);

@@ -2,6 +2,7 @@
 
 import prisma from "@/lib/prisma";
 import { CAMPUS_DIRECTORY } from "@/config/campuses";
+import { getCached, invalidateCachePrefix } from "@/lib/cache";
 
 /**
  * Add missing featured campus location rows without deleting or
@@ -35,7 +36,12 @@ async function ensureCampusDirectory() {
 }
 export async function getCountries() {
   try {
-    await ensureCampusDirectory();
+    await getCached("campus:directory-seeded", 300, async () => {
+      await ensureCampusDirectory();
+      invalidateCachePrefix("campus:resolved:");
+      invalidateCachePrefix("campus:directory:");
+      return true;
+    });
     return await prisma.country.findMany({
       orderBy: { name: "asc" }
     });
@@ -107,10 +113,10 @@ export async function requestCampusAddition(_data: {
 export async function resolveCampus(identifier?: string | null) {
   if (!identifier || typeof identifier !== "string") return null;
   const trimmed = identifier.trim();
-  if (!trimmed) return null;
+  if (!trimmed || trimmed.length > 200) return null;
 
   try {
-    return await prisma.campus.findFirst({
+    return await getCached(`campus:resolved:${trimmed}`, 60, () => prisma.campus.findFirst({
       where: {
         OR: [
           { id: trimmed },
@@ -123,7 +129,7 @@ export async function resolveCampus(identifier?: string | null) {
         name: true,
         slug: true
       }
-    });
+    }));
   } catch (error) {
     console.error("[Action:resolveCampus] Error:", error);
     return null;

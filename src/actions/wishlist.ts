@@ -103,3 +103,15 @@ export async function isInWishlist(userId: string, productId: string) {
     return false;
   }
 }
+
+/** Resolve card status in one authenticated, bounded query. */
+export async function getWishlistStatuses(userId: string, productIds: string[]) {
+  const actor = await requireSameUser(userId);
+  if (!Array.isArray(productIds) || productIds.length > 100 ||
+      productIds.some(id => typeof id !== "string" || !id || id.length > 200)) throw new Error("Invalid product IDs");
+  const rows = await withRetry(() => prisma.wishlist.findMany({
+    where: { userId: actor.uid, productId: { in: [...new Set(productIds)] } },
+    select: { productId: true },
+  }));
+  return rows.map(row => row.productId);
+}

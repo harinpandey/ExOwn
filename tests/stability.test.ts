@@ -1,5 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createBoundedCache } from "../src/lib/bounded-cache";
+import { boundedInteger, normalizeSearchParams, searchPrice } from "../src/lib/search-params";
+import { createWishlistBatcher } from "../src/lib/wishlist-batch";
 import { createHmac } from "node:crypto";
 import { CHAT_PAGE_SIZE, cursorForMessage, parseChatCursor, splitChatPage, mergeChatPage } from "../src/lib/chat-pagination";
 import { verifiedEmail, isVerifiedConfiguredAdmin } from "../src/lib/auth-policy";
@@ -138,4 +141,66 @@ test("chat cursor validates both stable ordering fields", () => {
   assert.throws(() => parseChatCursor({ id: "message-1", createdAt: "invalid" }));
   assert.throws(() => parseChatCursor({ id: "", createdAt: date.toISOString() }));
   assert.throws(() => parseChatCursor(null));
+});
+
+test("cache deduplicates concurrent loads, expires and evicts old entries", async () => {
+  let now = 0;
+  let runs = 0;
+  const cache = createBoundedCache(2, 4, () => now);
+  const load = async () => ++runs;
+  assert.deepEqual(await Promise.all([cache.get("a", 1, load), cache.get("a", 1, load)]), [1, 1]);
+  now = 1001;
+  assert.equal(await cache.get("a", 1, load), 2);
+  await cache.get("b", 1, load);
+  await cache.get("c", 1, load);
+  assert.equal(cache.size(), 2);
+  assert.equal(await cache.get("a", 1, load), 5);
+});
+
+test("invalidated in-flight cache loads cannot restore stale data", async () => {
+  const cache = createBoundedCache();
+  let release!: (value: string) => void;
+  const first = cache.get("search:a", 30, () => new Promise<string>(resolve => { release = resolve; }));
+  await Promise.resolve();
+  cache.invalidate("search:");
+  assert.equal(await cache.get("search:a", 30, async () => "new"), "new");
+  release("old");
+  assert.equal(await first, "old");
+  assert.equal(await cache.get("search:a", 30, async () => "unexpected"), "new");
+});
+
+test("failed cache producers can be retried", async () => {
+  const cache = createBoundedCache();
+  await assert.rejects(cache.get("x", 1, async () => { throw new Error("network"); }));
+  assert.equal(await cache.get("x", 1, async () => 42), 42);
+});
+
+test("search parameter limits handle repeated and malformed values", () => {
+  assert.equal(boundedInteger("not-a-number", 1, 1000), 1);
+  assert.equal(boundedInteger("999999", 1, 1000), 1000);
+  assert.equal(boundedInteger("2.9", 1, 1000), 2);
+  assert.equal(searchPrice("-1"), undefined);
+  assert.equal(searchPrice("Infinity"), undefined);
+  assert.equal(searchPrice("0"), 0);
+  assert.deepEqual(normalizeSearchParams({ q: [" books ", "ignored"], page: "2", unknown: "x", detail_brand: "A" }), { q: "books", page: "2", detail_brand: "A" });
+});
+
+test("wishlist batching deduplicates cards and separates users", async () => {
+  const calls: Array<[string, string[]]> = [];
+  const batch = createWishlistBatcher(async (uid, ids) => {
+    calls.push([uid, ids]);
+    return uid === "one" ? ["a"] : ["b"];
+  });
+  const results = await Promise.all([batch("one", "a"), batch("one", "a"), batch("one", "b"), batch("two", "b")]);
+  assert.deepEqual(results, [true, true, false, true]);
+  assert.deepEqual(calls, [["one", ["a", "b"]], ["two", ["b"]]]);
+});
+
+test("wishlist batching chunks large requests and rejects failed chunks", async () => {
+  const sizes: number[] = [];
+  const batch = createWishlistBatcher(async (_uid, ids) => { sizes.push(ids.length); return ids; });
+  assert.ok((await Promise.all(Array.from({ length: 101 }, (_, i) => batch("one", String(i))))).every(Boolean));
+  assert.deepEqual(sizes, [100, 1]);
+  const broken = createWishlistBatcher(async () => { throw new Error("offline"); });
+  await assert.rejects(broken("one", "a"), /offline/);
 });

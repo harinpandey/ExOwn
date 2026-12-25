@@ -1,18 +1,11 @@
 import "server-only";
-
-type CacheEntry<T> = {
-  value: T;
-  expiresAt: number;
-};
+import { createBoundedCache } from "@/lib/bounded-cache";
 
 declare global {
-  var __exownCache: Map<string, CacheEntry<unknown>> | undefined;
+  var __exownBoundedCache: ReturnType<typeof createBoundedCache> | undefined;
 }
-
-const localCache = globalThis.__exownCache ?? new Map<string, CacheEntry<unknown>>();
-if (process.env.NODE_ENV !== "production") {
-  globalThis.__exownCache = localCache;
-}
+const localCache = globalThis.__exownBoundedCache ?? createBoundedCache();
+globalThis.__exownBoundedCache = localCache;
 
 async function upstashGet<T>(key: string): Promise<T | null> {
   const url = process.env.UPSTASH_REDIS_REST_URL;
@@ -22,6 +15,7 @@ async function upstashGet<T>(key: string): Promise<T | null> {
   const response = await fetch(`${url.replace(/\/$/, "")}/get/${encodeURIComponent(key)}`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
+    signal: AbortSignal.timeout(1500),
   });
 
   if (!response.ok) return null;
@@ -44,43 +38,36 @@ async function upstashSet(key: string, value: unknown, ttlSeconds: number) {
     },
     body: JSON.stringify([["SET", key, JSON.stringify(value), "EX", ttlSeconds]]),
     cache: "no-store",
+    signal: AbortSignal.timeout(1500),
   });
 }
 
 export async function getCached<T>(key: string, ttlSeconds: number, producer: () => Promise<T>): Promise<T> {
-  const now = Date.now();
-  const local = localCache.get(key) as CacheEntry<T> | undefined;
-
-  if (local && local.expiresAt > now) {
-    return local.value;
-  }
-
-  try {
-    const redisValue = await upstashGet<T>(key);
-    if (redisValue !== null) {
-      localCache.set(key, { value: redisValue, expiresAt: now + ttlSeconds * 1000 });
-      return redisValue;
+  // Existing invalidators are synchronous and process-local. Do not resurrect
+  // invalidated marketplace rows from a stale Redis entry. Cross-instance
+  // freshness remains bounded by each caller's TTL.
+  const mutable = /^(products:|search:|home:|campus:)/.test(key);
+  return localCache.get(key, ttlSeconds, async () => {
+    if (!mutable) {
+      try {
+        const redisValue = await upstashGet<T>(key);
+        if (redisValue !== null) return redisValue;
+      } catch (error) {
+        console.error("[cache] Redis read failed", error);
+      }
     }
-  } catch (error) {
-    console.error("[cache] Redis read failed", error);
-  }
-
-  const value = await producer();
-  localCache.set(key, { value, expiresAt: now + ttlSeconds * 1000 });
-
-  try {
-    await upstashSet(key, value, ttlSeconds);
-  } catch (error) {
-    console.error("[cache] Redis write failed", error);
-  }
-
-  return value;
+    const value = await producer();
+    if (!mutable) {
+      try {
+        await upstashSet(key, value, ttlSeconds);
+      } catch (error) {
+        console.error("[cache] Redis write failed", error);
+      }
+    }
+    return value;
+  });
 }
 
 export function invalidateCachePrefix(prefix: string) {
-  for (const key of localCache.keys()) {
-    if (key.startsWith(prefix)) {
-      localCache.delete(key);
-    }
-  }
+  localCache.invalidate(prefix);
 }
