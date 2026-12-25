@@ -1,0 +1,68 @@
+.world {
+  padding: clamp(18px, 3vw, 44px) clamp(12px, 4vw, 60px);
+  background: var(--background);
+  color: var(--foreground);
+}
+.shell {
+  max-width: 1400px; margin: auto; display: grid;
+  grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr);
+  gap: clamp(20px, 5vw, 74px); align-items: center;
+}
+.copy { min-width: 0; padding: 14px 0; }
+.eyebrow {
+  display: flex; align-items: center; gap: 9px; font-size: 11px;
+  font-weight: 650; letter-spacing: .06em; color: var(--foreground);
+}
+.eyebrow span { width: 8px; height: 8px; border-radius: 50%; background: #b38b51; }
+.copy h1 { margin: 17px 0 12px; font-size: clamp(44px, 6.3vw, 96px); font-weight: 750; letter-spacing: -.085em; line-height: .99; }
+.copy h1 em { color: #99743d; font-style: normal; }
+:global(.dark) .copy h1 em { color: #dfbf83; }
+.intro { font-size: clamp(14px, 1.3vw, 17px); max-width: 38ch; line-height: 1.6; opacity: .8; }
+.selection { margin-top: 22px; padding: 18px 0 0; border-top: 1px solid color-mix(in srgb, var(--foreground) 15%, transparent); }
+.selectionLabel { text-transform: uppercase; font-size: 10px; letter-spacing: .12em; opacity: .7; }
+.selection h2 { font-size: 23px; font-weight: 700; margin-top: 5px; letter-spacing: -.03em; }
+.selection > p:not(.selectionLabel) { font-size: 14px; line-height: 1.5; max-width: 44ch; min-height: 42px; opacity: .85; }
+.primary, .secondary { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 650; font-size: 13px; }
+.primary { padding: 11px 16px; margin-top: 9px; border-radius: 10px; background: var(--accent); color: var(--accent-contrast); }
+.secondary { margin-top: 7px; margin-left: 12px; color: var(--foreground); }
+.scene {
+  --tilt-x: 0deg; --tilt-y: 0deg;
+  min-width: 0; border-radius: 27px; padding: clamp(13px, 2.3vw, 30px);
+  background: radial-gradient(ellipse at 38% 12%, #fcf4e5, #ded0ba 78%);
+  box-shadow: inset 0 1px 1px #fff9, 0 12px 32px #30271c12;
+  color: #28251f; border: 1px solid #cbbda7;
+  perspective: 950px;
+}
+:global(.dark) .scene { background: radial-gradient(ellipse at 38% 12%, #51473a, #28231d 82%); color: #f5e7d0; border-color: #655644; }
+.sceneHeader { display: flex; justify-content: space-between; gap: 8px; font-size: 10px; font-weight: 700; letter-spacing: .09em; margin-bottom: 14px; }
+.tiles { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(7px,1.25vw,16px); transform: rotateX(var(--tilt-y)) rotateY(var(--tilt-x)); transition: transform 160ms ease-out; }
+.tile {
+  min-width: 0; position: relative; text-align: left; isolation: isolate;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  border-radius: 16px; border: 1px solid #b7a78d;
+  padding: 9px 9px 12px; cursor: pointer; background: #f6eddf;
+  color: #28251f; box-shadow: 0 5px 0 #b8a88e, 0 11px 14px #66533d18;
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+.tile[aria-pressed="true"] { border-color: #725122; background: #fff9ed; box-shadow: 0 5px 0 #b28c51, 0 12px 18px #66533d30; }
+.tile:focus-visible, .primary:focus-visible, .secondary:focus-visible { outline: 3px solid #9d7333; outline-offset: 4px; }
+.tileNumber { font-size: 10px; color: #6b5941; font-weight: 650; }
+.model { width: 100%; display: block; height: auto; max-height: 145px; overflow: visible; }
+.tileName { font-size: clamp(10px, 1.1vw, 15px); font-weight: 750; line-height: 1.2; padding-right: 13px; overflow-wrap: anywhere; }
+.tileArrow { position: absolute; bottom: 10px; right: 7px; }
+.hint { margin-top: 17px; text-align: center; font-size: 11px; opacity: .8; }
+@media (hover:hover) and (pointer:fine) { .tile:hover { transform: translateY(-5px); box-shadow: 0 8px 0 #b8a88e, 0 15px 18px #66533d25; } }
+@media (max-width: 850px) {
+  .shell { grid-template-columns: 1fr; gap: 16px; }
+  .copy { display: contents; }
+  .eyebrow { grid-row: 1; }
+  .copy h1 { grid-row: 2; margin: 0; font-size: clamp(45px, 8.2vw, 76px); }
+  .copy h1 br { display: none; }
+  .intro { grid-row: 3; margin-top: -6px; }
+  .scene { grid-row: 4; }
+  .selection { grid-row: 5; margin-top: 0; }
+  .secondary { grid-row: 6; margin: -10px 0 0; }
+  .tileName { font-size: clamp(11px, 2.4vw, 16px); }
+}
+@media (max-width: 350px) { .scene { padding: 10px; } .tile { padding: 6px 5px 9px; border-radius: 11px; } .tileArrow { display:none; } .tileName { padding-right: 0; } }
+@media (prefers-reduced-motion: reduce) { .tiles, .tile { transition: none; transform: none; } }
