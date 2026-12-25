@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useCallback, useContext, useState, ReactNode } from "react";
 import { useAuth } from "@/context/AuthContext";
 import {
   getUnreadCount,
@@ -12,6 +12,7 @@ import {
   clearAllNotifications,
 } from "@/actions/notification";
 import { useFcm } from "@/hooks/useFcm";
+import { useVisiblePolling } from "@/hooks/useVisiblePolling";
 
 export interface NotificationItem {
   id: string;
@@ -39,41 +40,50 @@ const NotificationContext = createContext<NotificationContextType | undefined>(u
 
 export function NotificationProvider({ children }: { children: ReactNode }) {
   const { user, loading: authLoading } = useAuth();
+  return <NotificationProviderState key={authLoading ? "loading" : user?.uid ?? "anonymous"}>{children}</NotificationProviderState>;
+}
+
+function NotificationProviderState({ children }: { children: ReactNode }) {
+  const { user, loading: authLoading } = useAuth();
+  const uid = user?.uid;
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
   useFcm();
 
-  const refreshNotifications = useCallback(async () => {
+  const loadNotifications = useCallback(async (isCurrent: () => boolean) => {
     // Wait until AuthProvider has established the server session.
     if (authLoading) return;
 
-    if (!user) {
+    if (!uid) {
+      if (!isCurrent()) return;
       setNotifications([]);
       setUnreadCount(0);
       setLoading(false);
       return;
     }
 
-    setLoading(true);
     try {
       const { getTotalUnreadCount } = await import("@/actions/chat");
       const [notifs, systemCount, chatCount] = await Promise.all([
-        getUserNotifications(user.uid),
-        getUnreadCount(user.uid),
-        getTotalUnreadCount(user.uid),
+        getUserNotifications(uid),
+        getUnreadCount(uid),
+        getTotalUnreadCount(uid),
       ]);
 
       // An empty database means no notifications, not a reason to show
       // fabricated sample messages in a real student's account.
-      setNotifications(Array.isArray(notifs) ? notifs : []);
+      if (!isCurrent()) return;
+      const next = Array.isArray(notifs) ? notifs : [];
+      setNotifications(current => JSON.stringify(current) === JSON.stringify(next) ? current : next);
       setUnreadCount(systemCount + chatCount);
     } catch (error) {
       console.error("[NotificationContext] Failed to refresh notifications:", error);
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
-  }, [user, authLoading]);
+  }, [uid, authLoading]);
+  const refreshNotifications = useVisiblePolling(loadNotifications, 60000, !authLoading);
 
   const markRead = async (id: string) => {
     const target = notifications.find((item) => item.id === id);
@@ -141,18 +151,6 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     // Clearing notification records must not clear unread chat conversations.
     setUnreadCount((current) => Math.max(0, current - unreadNotifications));
   };
-
-  useEffect(() => {
-    if (authLoading) return;
-
-    void refreshNotifications();
-    if (user) {
-      const interval = window.setInterval(() => {
-        void refreshNotifications();
-      }, 60000);
-      return () => window.clearInterval(interval);
-    }
-  }, [user, authLoading, refreshNotifications]);
 
   return (
     <NotificationContext.Provider

@@ -3,6 +3,8 @@
 import prisma, { withRetry } from "@/lib/prisma";
 import { requireSameUser } from "@/lib/auth";
 import { sanitizeString } from "@/lib/validation";
+import type { Prisma } from "@prisma/client";
+import { CHAT_PAGE_SIZE, parseChatCursor, splitChatPage, type ChatCursor, type ChatPageDirection } from "@/lib/chat-pagination";
 
 
 export async function getConversations(userId: string) {
@@ -10,28 +12,34 @@ export async function getConversations(userId: string) {
     const actor = await requireSameUser(userId);
     const canonicalUserId = actor.uid;
 
-    const messages = await withRetry(() => prisma.message.findMany({
-      where: {
-        OR: [
-          { senderId: canonicalUserId },
-          { receiverId: canonicalUserId }
-        ]
-      },
-      orderBy: {
-        createdAt: "desc"
-      },
-      include: {
-        sender: { select: { id: true, name: true, image: true } },
-        receiver: { select: { id: true, name: true, image: true } }
-      }
-    }));
+    // Return one latest message and an unread count per partner from PostgreSQL.
+    // The tagged query parameterizes the authenticated user ID.
+    const messages = await withRetry(() => prisma.$queryRaw<Array<{
+      partnerId: string; content: string; createdAt: Date; unreadCount: number;
+      name: string | null; image: string | null;
+    }>>`
+      WITH relevant AS (
+        SELECT m.*, CASE WHEN m."senderId" = ${canonicalUserId}
+          THEN m."receiverId" ELSE m."senderId" END AS "partnerId"
+        FROM "Message" m
+        WHERE m."senderId" = ${canonicalUserId} OR m."receiverId" = ${canonicalUserId}
+      ), ranked AS (
+        SELECT "partnerId", "content", "createdAt",
+          ROW_NUMBER() OVER (PARTITION BY "partnerId" ORDER BY "createdAt" DESC, "id" DESC) AS rn,
+          (COUNT(*) FILTER (WHERE "receiverId" = ${canonicalUserId} AND NOT "isRead")
+            OVER (PARTITION BY "partnerId"))::int AS "unreadCount"
+        FROM relevant
+      )
+      SELECT r."partnerId", r."content", r."createdAt", r."unreadCount", u."name", u."image"
+      FROM ranked r JOIN "User" u ON u."id" = r."partnerId"
+      WHERE r.rn = 1
+      ORDER BY r."createdAt" DESC, r."partnerId"
+    `);
 
-
-    // Group by conversation partner to create a unique list of conversations
     const conversationsMap = new Map();
 
     messages.forEach(msg => {
-      const partner = msg.senderId === canonicalUserId ? msg.receiver : msg.sender;
+      const partner = { id: msg.partnerId, name: msg.name, image: msg.image };
       let displayLastMessage = msg.content;
       if (msg.content.startsWith("EXOWN_CHAT_MEDIA:")) {
         try {
@@ -52,19 +60,12 @@ export async function getConversations(userId: string) {
         // normal text
       }
 
-      if (!conversationsMap.has(partner.id)) {
-        conversationsMap.set(partner.id, {
-          partner,
-          lastMessage: displayLastMessage,
-          lastMessageTime: msg.createdAt,
-          unreadCount: msg.receiverId === canonicalUserId && !msg.isRead ? 1 : 0
-        });
-      } else {
-        const existing = conversationsMap.get(partner.id);
-        if (msg.receiverId === canonicalUserId && !msg.isRead) {
-          existing.unreadCount += 1;
-        }
-      }
+      conversationsMap.set(partner.id, {
+        partner,
+        lastMessage: displayLastMessage,
+        lastMessageTime: msg.createdAt,
+        unreadCount: msg.unreadCount,
+      });
 
     });
 
@@ -104,6 +105,42 @@ export async function getConversations(userId: string) {
   }
 }
 
+/** Bounded keyset pagination. Cursors never override the authenticated participant filter. */
+export async function getChatPage(userId: string, partnerId: string, direction: ChatPageDirection = "latest", cursor?: ChatCursor) {
+  const actor = await requireSameUser(userId);
+  if (direction !== "latest" && direction !== "before" && direction !== "after") throw new Error("Invalid message page");
+  const boundary = direction === "latest" ? null : parseChatCursor(cursor);
+  const pair: Prisma.MessageWhereInput = {
+    OR: [
+      { senderId: actor.uid, receiverId: partnerId },
+      { senderId: partnerId, receiverId: actor.uid },
+    ],
+  };
+  const comparison: Prisma.MessageWhereInput | null = !boundary ? null : direction === "after"
+    ? { OR: [{ createdAt: { gt: boundary.createdAt } }, { createdAt: boundary.createdAt, id: { gt: boundary.id } }] }
+    : { OR: [{ createdAt: { lt: boundary.createdAt } }, { createdAt: boundary.createdAt, id: { lt: boundary.id } }] };
+  const sort = direction === "after" ? "asc" : "desc";
+  const rows = await withRetry(() => prisma.message.findMany({
+    where: comparison ? { AND: [pair, comparison] } : pair,
+    orderBy: [{ createdAt: sort }, { id: sort }],
+    take: CHAT_PAGE_SIZE + 1,
+  }));
+  const { messages, hasMore } = splitChatPage(rows, direction);
+  const unreadIds = messages.filter(message =>
+    message.senderId === partnerId && message.receiverId === actor.uid && !message.isRead
+  ).map(message => message.id);
+  if (unreadIds.length) {
+    await withRetry(() => prisma.message.updateMany({
+      where: { id: { in: unreadIds }, senderId: partnerId, receiverId: actor.uid, isRead: false },
+      data: { isRead: true },
+    }));
+  }
+  const acknowledged = new Set(unreadIds);
+  return { messages: messages.map(message => acknowledged.has(message.id) ? { ...message, isRead: true } : message), hasMore };
+}
+
+// Kept for compatibility with the legacy chat-service interface.
+// The chat room uses getChatPage instead.
 export async function getChatHistory(userId: string, partnerId: string) {
   try {
     const actor = await requireSameUser(userId);
@@ -121,20 +158,26 @@ export async function getChatHistory(userId: string, partnerId: string) {
       }
     }));
 
-    // Mark messages from partner as read
-    await withRetry(() => prisma.message.updateMany({
-      where: {
-        senderId: partnerId,
-        receiverId: canonicalUserId,
-        isRead: false
-      },
-      data: {
-        isRead: true
+    // Only acknowledge messages actually fetched, and skip writes on idle polls.
+    const unreadIds = messages.filter(message =>
+      message.senderId === partnerId && message.receiverId === canonicalUserId && !message.isRead
+    ).map(message => message.id);
+    if (unreadIds.length > 0) {
+      // Batch to stay below PostgreSQL's bind parameter limit for long histories.
+      for (let offset = 0; offset < unreadIds.length; offset += 1000) {
+        await withRetry(() => prisma.message.updateMany({
+          where: {
+            id: { in: unreadIds.slice(offset, offset + 1000) },
+            senderId: partnerId,
+            receiverId: canonicalUserId,
+            isRead: false,
+          },
+          data: { isRead: true },
+        }));
       }
-    }));
-
-
-    return messages;
+    }
+    const acknowledged = new Set(unreadIds);
+    return messages.map(message => acknowledged.has(message.id) ? { ...message, isRead: true } : message);
   } catch (error) {
     console.error("Error fetching chat history:", error);
     throw new Error("Unable to load chat history. Please try again.");

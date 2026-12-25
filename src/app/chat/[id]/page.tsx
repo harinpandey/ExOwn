@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, use, useCallback, Suspense } from "react";
+import { useState, useRef, useEffect, useLayoutEffect, use, useCallback, Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -22,7 +22,11 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { useAuth } from "@/context/AuthContext";
-import { getConversationContext } from "@/actions/chat";
+import { getConversationContext, getChatPage } from "@/actions/chat";
+import { cursorForMessage, mergeChatPage } from "@/lib/chat-pagination";
+
+type ChatMessage = Awaited<ReturnType<typeof getChatPage>>["messages"][number];
+import { useVisiblePolling } from "@/hooks/useVisiblePolling";
 import { updateOfferStatus } from "@/actions/offer";
 import ReportButton from "@/components/ui/ReportButton";
 import { toast } from "react-hot-toast";
@@ -111,7 +115,13 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
   const searchParams = useSearchParams();
   const initialProductId = searchParams.get("product") || undefined;
 
-  const [messages, setMessages] = useState<any[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const messagesRef = useRef<ChatMessage[]>([]);
+  const [hasOlder, setHasOlder] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const olderRequest = useRef(false);
+  const mounted = useRef(false);
+  const olderAnchor = useRef<{ id: string; top: number } | null>(null);
   const [contextData, setContextData] = useState<ConversationData | null>(null);
   const [loading, setLoading] = useState(true);
   const [chatFetchError, setChatFetchError] = useState<string | null>(null);
@@ -130,8 +140,12 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
   const hasInitializedMessageScrollRef = useRef(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => () => {
-    attachmentsRef.current.forEach((item) => URL.revokeObjectURL(item.previewUrl));
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      attachmentsRef.current.forEach((item) => URL.revokeObjectURL(item.previewUrl));
+    };
   }, []);
 
   // Close options menu on outside click
@@ -151,39 +165,73 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
     }
   }, [user, authLoading, router, partnerId, initialProductId]);
 
-  const fetchChatData = useCallback(async () => {
-    if (!user) return;
+  const uid = user?.uid;
+  const fetchChatData = useCallback(async (isCurrent: () => boolean) => {
+    if (!uid) return;
     try {
-      const { chatService } = await import("@/lib/chat-utils");
-
-      const [history, context] = await Promise.all([
-        chatService.fetchMessages(user.uid, partnerId),
-        getConversationContext(user.uid, partnerId, initialProductId)
+      const current = messagesRef.current;
+      const last = current[current.length - 1];
+      const [page, context] = await Promise.all([
+        getChatPage(uid, partnerId, last ? "after" : "latest", last ? cursorForMessage(last) : undefined),
+        getConversationContext(uid, partnerId, initialProductId)
       ]);
 
-      setMessages(history);
+      if (!isCurrent()) return;
+      const next = mergeChatPage(messagesRef.current, page.messages, "after");
+      messagesRef.current = next;
+      setMessages(next);
+      if (!last) setHasOlder(page.hasMore);
       if (context) {
-        setContextData(context as ConversationData);
+        setContextData((current) => JSON.stringify(current) === JSON.stringify(context) ? current : context as ConversationData);
       }
       setChatFetchError(null);
     } catch (err) {
       console.error("Chat fetch error:", err);
-      setChatFetchError("Unable to load messages. Check your connection and retry.");
+      if (isCurrent()) setChatFetchError("Unable to load messages. Check your connection and retry.");
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
-  }, [user, partnerId, initialProductId]);
+  }, [uid, partnerId, initialProductId]);
 
-  useEffect(() => {
-    fetchChatData();
-    const interval = setInterval(fetchChatData, 3000);
-    return () => clearInterval(interval);
-  }, [fetchChatData]);
+  const refreshChat = useVisiblePolling(fetchChatData, 3000, Boolean(uid));
 
-  // Keep scrolling contained to the message pane. The chat polls every 3s, so
-  // the messages array is refreshed even when nothing new has arrived. Only
-  // follow an actually new last message, and do not pull readers away from
-  // older messages they are currently viewing.
+  const loadOlderMessages = async () => {
+    const first = messagesRef.current[0];
+    if (!uid || !first || !hasOlder || olderRequest.current) return;
+    olderRequest.current = true;
+    setLoadingOlder(true);
+    try {
+      const page = await getChatPage(uid, partnerId, "before", cursorForMessage(first));
+      if (!mounted.current) return;
+      const container = messagesContainerRef.current;
+      const anchor = Array.from(container?.querySelectorAll<HTMLElement>("[data-message-id]") ?? [])
+        .find(element => element.dataset.messageId === first.id);
+      const next = mergeChatPage(messagesRef.current, page.messages, "before");
+      if (next !== messagesRef.current && anchor) {
+        olderAnchor.current = { id: first.id, top: anchor.getBoundingClientRect().top };
+      }
+      messagesRef.current = next;
+      setMessages(next);
+      setHasOlder(page.hasMore);
+    } catch {
+      if (mounted.current) toast.error("Unable to load older messages. Please try again.");
+    } finally {
+      olderRequest.current = false;
+      if (mounted.current) setLoadingOlder(false);
+    }
+  };
+
+  useLayoutEffect(() => {
+    const saved = olderAnchor.current;
+    const container = messagesContainerRef.current;
+    if (!saved || !container) return;
+    const anchor = Array.from(container.querySelectorAll<HTMLElement>("[data-message-id]"))
+      .find(element => element.dataset.messageId === saved.id);
+    if (anchor) container.scrollTop += anchor.getBoundingClientRect().top - saved.top;
+    olderAnchor.current = null;
+  }, [messages]);
+
+  // Follow new messages without pulling readers away from older messages.
   useEffect(() => {
     if (loading) return;
 
@@ -277,7 +325,7 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
       selectedAttachments.forEach((item) => URL.revokeObjectURL(item.previewUrl));
       setAttachments([]);
       setNewMessage("");
-      await fetchChatData();
+      await refreshChat();
     } catch (err) {
       console.error("Failed to send message with attachments:", err);
       toast.error(err instanceof Error ? err.message : "Failed to send message. Please try again.");
@@ -293,7 +341,7 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
       const res = await updateOfferStatus(offerId, user.uid, status);
       if (res.success) {
         toast.success(status === "ACCEPTED" ? "Offer accepted! Meetup guidance updated." : "Offer declined.");
-        await fetchChatData();
+        await refreshChat();
       } else {
         toast.error(res.error || "Could not update offer status.");
       }
@@ -373,7 +421,7 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
 
           <div className="flex items-center gap-2">
             {product && (
-              <PhoneShareControl productId={product.id} partnerId={partnerId} isSeller={isSeller} />
+              <PhoneShareControl key={JSON.stringify([product.id, partnerId, isSeller])} productId={product.id} partnerId={partnerId} isSeller={isSeller} />
             )}
 
             {/* Action Menu (Report listing/seller, Safety) */}
@@ -472,7 +520,7 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
                     productId={product.id}
                     partnerId={partnerId}
                     currentUserId={user.uid}
-                    onSessionStarted={fetchChatData}
+                    onSessionStarted={refreshChat}
                   />
                 )}
                 <Link
@@ -591,7 +639,7 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
             <span>{chatFetchError}</span>
             <button
               type="button"
-              onClick={() => void fetchChatData()}
+              onClick={() => void refreshChat()}
               className="font-bold underline underline-offset-2 whitespace-nowrap"
             >
               Retry
@@ -599,6 +647,13 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
           </div>
         )}
         <div ref={messagesContainerRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 md:p-6 space-y-4 bg-[#f8fafc] dark:bg-[#09090b]">
+          {hasOlder && (
+            <div className="flex justify-center">
+              <button type="button" onClick={() => void loadOlderMessages()} disabled={loadingOlder} className="rounded-full border border-[#DDE6E0] px-4 py-1.5 text-xs font-semibold text-primary disabled:opacity-50">
+                {loadingOlder ? "Loading older messages…" : "Load older messages"}
+              </button>
+            </div>
+          )}
           {messages.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center p-8 space-y-3">
               <div className="w-12 h-12 bg-[#E1D3C5] dark:bg-[#25413D] rounded-full flex items-center justify-center text-gray-400">
@@ -620,7 +675,7 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
               if (liveLocData) {
                 const isLiveLocFeatureEnabled = process.env.NEXT_PUBLIC_ENABLE_LIVE_LOCATION === "true";
                 return (
-                  <div key={msg.id} className={`flex ${isMe ? "justify-end" : "justify-start"} my-1.5`}>
+                  <div key={msg.id} data-message-id={msg.id} className={`flex ${isMe ? "justify-end" : "justify-start"} my-1.5`}>
                     <div className="max-w-[92%] sm:max-w-[80%]">
                       {isLiveLocFeatureEnabled ? (
                         <BuyerLiveLocationCard
@@ -650,7 +705,7 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
               }
 
               return (
-                <div key={msg.id} className={`flex ${isMe ? "justify-end" : "justify-start"}`}>
+                <div key={msg.id} data-message-id={msg.id} className={`flex ${isMe ? "justify-end" : "justify-start"}`}>
                   <div className={`max-w-[78%] sm:max-w-[65%] rounded-2xl px-4 py-2.5 ${
                     isMe
                       ? "bg-primary text-white rounded-br-sm shadow-sm"
@@ -706,6 +761,7 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
 
 export default function ChatRoomPage({ params }: { params: Promise<{ id: string }> }) {
   const { id: partnerId } = use(params);
+  const { user } = useAuth();
 
   return (
     <Suspense
@@ -715,7 +771,7 @@ export default function ChatRoomPage({ params }: { params: Promise<{ id: string 
         </div>
       }
     >
-      <ChatRoomContent partnerId={partnerId} />
+      <ChatRoomContent key={JSON.stringify([user?.uid, partnerId])} partnerId={partnerId} />
     </Suspense>
   );
 }

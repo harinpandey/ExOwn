@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { useVisiblePolling } from "@/hooks/useVisiblePolling";
 import { Phone, PhoneOff, ShieldCheck } from "lucide-react";
 import { getPhoneShareState, setPhoneShare } from "@/actions/phone-sharing";
 import { toast } from "react-hot-toast";
@@ -15,32 +16,40 @@ export default function PhoneShareControl({ productId, partnerId, isSeller }: {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const refresh = useCallback(async () => {
-    const state = await getPhoneShareState(productId, partnerId);
-    if (state.success) {
-      setShared(state.shared);
-      setPhone(state.phone);
+  const loadState = useCallback(async (isCurrent: () => boolean) => {
+    try {
+      const state = await getPhoneShareState(productId, partnerId);
+      if (!isCurrent()) return;
+      setShared(state.success && state.shared);
+      setPhone(state.success && state.shared ? state.phone : null);
+    } catch {
+      if (isCurrent()) {
+        setShared(false);
+        setPhone(null);
+      }
+    } finally {
+      if (isCurrent()) setLoading(false);
     }
-    setLoading(false);
   }, [productId, partnerId]);
 
-  useEffect(() => {
-    void refresh();
-    const interval = window.setInterval(() => void refresh(), 5000);
-    return () => window.clearInterval(interval);
-  }, [refresh]);
+  const refresh = useVisiblePolling(loadState, 5000);
 
   const toggle = async () => {
     if (saving) return;
     setSaving(true);
-    const result = await setPhoneShare(productId, partnerId, !shared);
-    if (result.success) {
-      toast.success(result.shared ? "Phone number access shared with this buyer." : "Phone number access revoked.");
+    try {
+      const result = await setPhoneShare(productId, partnerId, !shared);
+      if (result.success) {
+        toast.success(result.shared ? "Phone number access shared with this buyer." : "Phone number access revoked.");
+      } else {
+        toast.error(result.error || "Could not update phone access.");
+      }
       await refresh();
-    } else {
-      toast.error(result.error || "Could not update phone access.");
+    } catch {
+      toast.error("Could not update phone access. Please try again.");
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   };
 
   if (loading) return null;

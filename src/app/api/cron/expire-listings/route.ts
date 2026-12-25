@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { createNotification } from "@/actions/notification";
+import { isAuthorizedCron } from "@/lib/cron-auth";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
-    const authHeader = req.headers.get("x-cron-secret");
-    if (authHeader !== process.env.CRON_SECRET) {
+    if (!isAuthorizedCron(req.headers, process.env.CRON_SECRET)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -44,7 +46,7 @@ export async function GET(req: NextRequest) {
         type: "SYSTEM",
         title: "Listing Expired",
         content: `Your listing "${product.title}" has expired. Renew it to keep it visible.`,
-        link: `/dashboard?tab=listings&id=${product.id}`
+        link: `/profile?tab=listings&id=${product.id}`
       });
 
       return product.id;

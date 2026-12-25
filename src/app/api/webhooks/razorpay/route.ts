@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import crypto from "crypto";
+import { validPaymentSignature } from "@/lib/payment-verification";
+import { recordCapturedPayment, recordFailedPayment } from "@/lib/payment-capture";
 import prisma, { withRetry } from "@/lib/prisma";
 import { logEvent } from "@/lib/server-logger";
 import { enforceRateLimit } from "@/lib/rate-limit";
@@ -25,13 +26,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Missing signature" }, { status: 400 });
     }
 
-    const expectedSignature = crypto
-      .createHmac("sha256", secret)
-      .update(body)
-      .digest("hex");
-
-    if (signature !== expectedSignature) {
-      logEvent("RAZORPAY_WEBHOOK_ERROR", "Invalid signature", { signature, expectedSignature });
+    if (!validPaymentSignature(body, signature, secret)) {
+      logEvent("RAZORPAY_WEBHOOK_ERROR", "Invalid signature");
       return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
     }
 
@@ -55,64 +51,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ received: true });
   } catch (err: any) {
     console.error("Webhook Error:", err);
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
 
 async function handlePaymentCaptured(payment: any) {
-  const orderId = payment.order_id;
-  const paymentId = payment.id;
-
-  await withRetry(() => prisma.$transaction(async (tx) => {
-    // 1. Update Payment Record
-    const dbPayment = await tx.payment.update({
-      where: { razorpayOrderId: orderId },
-      data: {
-        paymentStatus: "SUCCESS",
-        transactionId: paymentId,
-        webhookPayload: payment,
-      }
-    });
-
-    // 2. Activate Subscription if applicable
-    await tx.subscription.updateMany({
-      where: { razorpayOrderId: orderId },
-      data: {
-        status: "ACTIVE",
-        paymentId: paymentId,
-        startDate: new Date(),
-        expiryDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-      }
-    });
-
-    // 3. Activate Boost if applicable
-    await tx.listingBoost.updateMany({
-      where: { paymentId: orderId },
-      data: { status: "ACTIVE" }
-    });
-
-    await tx.order.updateMany({
-      where: { paymentId: dbPayment.id },
-      data: { status: "PAID" },
-    });
-    
-    logEvent("RAZORPAY_WEBHOOK_SUCCESS", `Order ${orderId} successfully processed.`);
-  }));
+  await recordCapturedPayment(payment.order_id, payment.id, payment, undefined, payment);
 }
 
 async function handlePaymentFailed(payment: any) {
-  const orderId = payment.order_id;
-  await withRetry(async () => {
-    const dbPayment = await prisma.payment.update({
-      where: { razorpayOrderId: orderId },
-      data: { paymentStatus: "FAILED", webhookPayload: payment }
-    });
-
-    await prisma.order.updateMany({
-      where: { paymentId: dbPayment.id },
-      data: { status: "FAILED" },
-    });
-  });
+  await recordFailedPayment(payment.order_id, payment);
 }
 
 async function handleRefundProcessed(refund: any) {
