@@ -277,3 +277,25 @@ test("upload timeout aborts the network request", async () => {
   })) as typeof fetch;
   await assert.rejects(uploadImageBatch([testFile("a.png")], "ExOwn_products", { sign: fakeSignature, request, timeoutMs: 10 }), /timed out/);
 });
+
+test("a text-only message batch does not request a Cloudinary signature", async () => {
+  let signs = 0;
+  const urls = await uploadImageBatch([], "ExOwn_chat_attachments", {
+    sign: async () => { signs++; return fakeSignature(); },
+    request: fetch,
+  });
+  assert.deepEqual(urls, []);
+  assert.equal(signs, 0);
+});
+
+test("a successful HTTP response cannot substitute another Cloudinary account", async () => {
+  const completed = new WeakMap<File, string>();
+  const file = testFile("a.png");
+  const request = (async () => Response.json({
+    secure_url: "https://res.cloudinary.com/different/image/upload/v1/a.png",
+  })) as typeof fetch;
+  await assert.rejects(uploadImageBatch([file], "ExOwn_products", {
+    sign: fakeSignature, request, completed,
+  }), /could not be uploaded/);
+  assert.equal(completed.has(file), false);
+});
