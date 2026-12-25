@@ -39,7 +39,7 @@ function getClientKey(req: Request) {
 let lastSweep = 0;
 function memoryLimit(key: string, limit: number, windowSeconds: number): RateLimitResult {
   const now = Date.now();
-  if (now - lastSweep >= 60000 || buckets.size >= 10000) {
+  if (now - lastSweep >= 60000 || (buckets.size >= 10000 && now - lastSweep >= 1000)) {
     for (const [bucketKey, bucket] of buckets) if (bucket.reset <= now) buckets.delete(bucketKey);
     lastSweep = now;
   }

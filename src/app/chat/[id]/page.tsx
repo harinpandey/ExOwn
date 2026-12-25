@@ -34,6 +34,7 @@ import SellerLiveLocationControl from "@/components/chat/SellerLiveLocationContr
 import PhoneShareControl from "@/components/chat/PhoneShareControl";
 import BuyerLiveLocationCard from "@/components/chat/BuyerLiveLocationCard";
 import { useImageUploads } from "@/hooks/useImageUploads";
+import { useImagePreviews } from "@/hooks/useImagePreviews";
 import { isValidImageFile } from "@/lib/image-upload-policy";
 
 interface LiveLocationMessageData {
@@ -129,8 +130,7 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
   const [newMessage, setNewMessage] = useState("");
   const [attachments, setAttachments] = useState<{ file: File; previewUrl: string }[]>([]);
   const attachmentInputRef = useRef<HTMLInputElement>(null);
-  const attachmentsRef = useRef(attachments);
-  attachmentsRef.current = attachments;
+  const { createPreview, releasePreview } = useImagePreviews();
   const [isSending, setIsSending] = useState(false);
   const sendLock = useRef(false);
   const uploadImages = useImageUploads("ExOwn_chat_attachments", user?.uid);
@@ -147,7 +147,7 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
     mounted.current = true;
     return () => {
       mounted.current = false;
-      attachmentsRef.current.forEach((item) => URL.revokeObjectURL(item.previewUrl));
+
     };
   }, []);
 
@@ -271,29 +271,23 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
     if (sendLock.current) return;
     const accepted: { file: File; previewUrl: string }[] = [];
     for (const file of selected) {
-      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-        toast.error(`${file.name}: choose a JPG, PNG, or WEBP image.`);
-        continue;
-      }
       if (!isValidImageFile(file, 8)) {
-        toast.error(`${file.name}: image must be 8 MB or smaller.`);
+        toast.error(`${file.name}: choose a non-empty JPG, PNG or WEBP image up to 8 MB.`);
         continue;
       }
-      accepted.push({ file, previewUrl: URL.createObjectURL(file) });
-    }
-    setAttachments((current) => {
-      const combined = [...current, ...accepted];
-      if (combined.length > 5) {
-        combined.slice(5).forEach((item) => URL.revokeObjectURL(item.previewUrl));
+      if (attachments.length + accepted.length >= 5) {
         toast.error("You can attach up to 5 images per message.");
+        break;
       }
-      return combined.slice(0, 5);
-    });
+      accepted.push({ file, previewUrl: createPreview(file) });
+    }
+    setAttachments(current => [...current, ...accepted]);
   };
 
   const removeAttachment = (previewUrl: string) => {
-    URL.revokeObjectURL(previewUrl);
-    setAttachments((current) => current.filter((item) => item.previewUrl !== previewUrl));
+    if (sendLock.current) return;
+    releasePreview(previewUrl);
+    setAttachments(current => current.filter(item => item.previewUrl !== previewUrl));
   };
 
   const handleSend = async (e: React.FormEvent) => {
@@ -311,7 +305,7 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
         toast.error(result?.error || "Message could not be sent. Please try again.");
         return;
       }
-      selectedAttachments.forEach((item) => URL.revokeObjectURL(item.previewUrl));
+      selectedAttachments.forEach(item => releasePreview(item.previewUrl));
       setAttachments([]);
       setNewMessage("");
       await refreshChat();

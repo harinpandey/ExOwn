@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { getCached, invalidateCachePrefix } from "@/lib/cache";
 import { searchText } from "@/lib/search-params";
+import { MAX_LISTING_IMAGES, isHttpsImageUrl } from "@/lib/image-upload-policy";
 
 export const dynamic = "force-dynamic";
 
@@ -245,8 +246,8 @@ export async function POST(req: NextRequest) {
     if (
       !Array.isArray(body.images) ||
       body.images.length === 0 ||
-      body.images.length > 10 ||
-      body.images.some((image: unknown) => typeof image !== "string" || !/^https:\/\//i.test(image))
+      body.images.length > MAX_LISTING_IMAGES ||
+      body.images.some((image: unknown) => !isHttpsImageUrl(image))
     ) {
       return NextResponse.json({ success: false, error: "At least one product image is required" }, { status: 400 });
     }
