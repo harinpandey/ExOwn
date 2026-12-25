@@ -215,7 +215,7 @@ export default function Navbar() {
         </form>}
 
         {/* Actions & Dropdowns */}
-        <div className="flex min-w-0 max-w-full shrink flex-wrap items-center justify-end gap-1.5 sm:ml-auto sm:gap-2">
+        <div className="relative flex min-w-0 max-w-full shrink flex-wrap items-center justify-end gap-1.5 sm:ml-auto sm:gap-2">
           {/* Chat Link */}
           {user && (
             <Link
@@ -242,7 +242,7 @@ export default function Navbar() {
           )}
 
           {/* Notifications Dropdown Popup */}
-          <div className="relative" ref={notifRef}>
+          <div className="sm:relative" ref={notifRef}>
             <button
               type="button"
               onClick={() => {

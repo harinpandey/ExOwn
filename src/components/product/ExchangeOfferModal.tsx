@@ -1,5 +1,7 @@
 "use client";
 
+import AccessibleDialog from "@/components/ui/AccessibleDialog";
+
 import { useImageUploads } from "@/hooks/useImageUploads";
 import { isValidImageFile } from "@/lib/image-upload-policy";
 import { useImagePreviews } from "@/hooks/useImagePreviews";
@@ -115,16 +117,15 @@ export default function ExchangeOfferModal({ product, isOpen, onClose }: Exchang
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-xl" onClick={() => { if (!isSubmitting) onClose(); }} />
+    <AccessibleDialog label="Propose exchange" onClose={onClose} busy={isSubmitting}>
       
       <motion.div 
         initial={{ scale: 0.9, opacity: 0, y: 20 }}
         animate={{ scale: 1, opacity: 1, y: 0 }}
-        className="relative bg-white dark:bg-gray-900 w-full max-w-4xl max-h-[90vh] overflow-hidden rounded-[3rem] shadow-2xl flex flex-col"
+        className="relative bg-white dark:bg-gray-900 w-full max-w-4xl max-h-[calc(100dvh-2rem)] min-h-0 overflow-hidden rounded-[3rem] shadow-2xl flex flex-col"
       >
         {/* Header */}
-        <div className="p-8 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between bg-primary/5">
+        <div className="shrink-0 p-3 sm:p-8 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between bg-primary/5">
           <div className="flex items-center gap-4">
             <div className="p-4 bg-primary text-white rounded-2xl">
               <RefreshCw size={24} className="animate-spin-slow" />
@@ -145,7 +146,7 @@ export default function ExchangeOfferModal({ product, isOpen, onClose }: Exchang
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-8 md:p-12 space-y-12">
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-8 md:p-12 space-y-6 md:space-y-12">
           {/* Section 1: Your Item Details */}
           <div className="space-y-8">
             <div className="flex items-center gap-3">
@@ -157,7 +158,7 @@ export default function ExchangeOfferModal({ product, isOpen, onClose }: Exchang
               <div className="space-y-4">
                 <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">Product Title</label>
                 <input 
-                  type="text"
+                  type="text" aria-label="Product title"
                   required
                   maxLength={100}
                   value={offeredTitle}
@@ -171,7 +172,7 @@ export default function ExchangeOfferModal({ product, isOpen, onClose }: Exchang
                 <div className="relative group">
                   <span className="absolute left-6 top-1/2 -translate-y-1/2 font-black text-gray-300 group-focus-within:text-primary transition-colors">₹</span>
                   <input 
-                    type="number"
+                    type="number" aria-label="Cash difference in rupees"
                     min="0"
                     max="1000000"
                     step="1"
@@ -186,7 +187,7 @@ export default function ExchangeOfferModal({ product, isOpen, onClose }: Exchang
 
             <div className="space-y-4">
               <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">Item Condition & Details</label>
-              <textarea 
+              <textarea aria-label="Item condition and details"
                 rows={4}
                 required
                 maxLength={1000}
@@ -214,17 +215,17 @@ export default function ExchangeOfferModal({ product, isOpen, onClose }: Exchang
                     disabled={isSubmitting}
                     aria-label={`Remove photo ${index + 1}`}
                     onClick={() => removeImage(index)}
-                    className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
+                    className="absolute inset-0 bg-black/40 opacity-100 sm:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity flex items-center justify-center"
                   >
                     <Trash2 size={24} className="text-white" />
                   </button>
                 </div>
               ))}
               {images.length < 5 && (
-                <label className="aspect-square rounded-2xl border-4 border-dashed border-gray-200 dark:border-gray-800 flex flex-col items-center justify-center cursor-pointer hover:border-primary/40 hover:bg-primary/5 transition-all group">
+                <label className="aspect-square rounded-2xl border-4 border-dashed border-gray-200 dark:border-gray-800 flex flex-col items-center justify-center cursor-pointer focus-within:ring-2 focus-within:ring-primary hover:border-primary/40 hover:bg-primary/5 transition-all group">
                    <Upload size={32} className="text-gray-300 group-hover:text-primary transition-colors" />
                    <span className="text-[8px] font-black uppercase tracking-[0.2em] text-gray-400 mt-2">Add Photo</span>
-                   <input type="file" className="hidden" accept="image/jpeg,image/png,image/webp" multiple disabled={isSubmitting} onChange={handleImageChange} />
+                   <input type="file" className="sr-only" aria-label="Add exchange photos" accept="image/jpeg,image/png,image/webp" multiple disabled={isSubmitting} onChange={handleImageChange} />
                 </label>
               )}
             </div>
@@ -243,7 +244,7 @@ export default function ExchangeOfferModal({ product, isOpen, onClose }: Exchang
         </div>
 
         {/* Footer */}
-        <div className="p-8 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between bg-gray-50 dark:bg-gray-900">
+        <div className="shrink-0 p-3 sm:p-8 border-t border-gray-100 dark:border-gray-800 flex flex-wrap items-center justify-between gap-2 bg-gray-50 dark:bg-gray-900">
            <div className="flex items-center gap-2 text-gray-400">
              <Info size={16} />
              <span className="text-[10px] font-black uppercase tracking-widest">Offers expire in 7 days</span>
@@ -251,12 +252,12 @@ export default function ExchangeOfferModal({ product, isOpen, onClose }: Exchang
            <button 
              onClick={handleSubmit}
              disabled={isSubmitting}
-             className="px-10 py-5 bg-primary text-white rounded-2xl font-black text-xl hover:scale-105 active:scale-95 transition-all shadow-2xl shadow-primary/30 flex items-center gap-4 italic"
+             className="px-4 py-3 sm:px-10 sm:py-5 bg-primary text-white rounded-2xl font-black text-xl hover:scale-105 active:scale-95 transition-all shadow-2xl shadow-primary/30 flex items-center gap-4 italic"
            >
              {isSubmitting ? "Processing..." : "Send Proposal"} <Rocket size={24} />
            </button>
         </div>
       </motion.div>
-    </div>
+    </AccessibleDialog>
   );
 }

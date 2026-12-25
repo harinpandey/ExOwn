@@ -1,5 +1,7 @@
 "use client";
 
+import AccessibleDialog from "@/components/ui/AccessibleDialog";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Calendar, ShieldCheck, X } from "lucide-react";
@@ -60,8 +62,8 @@ export default function RentNowModal({ product, isOpen, onClose }: { product: an
   const totalAmount = product.price * days;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="bg-white dark:bg-gray-900 w-full max-w-lg rounded-[2.5rem] p-8 shadow-2xl relative animate-in fade-in zoom-in duration-300">
+    <AccessibleDialog label="Rental request" onClose={onClose} busy={loading} className="exown-dialog-narrow">
+      <div className="bg-white dark:bg-gray-900 w-full max-w-lg rounded-[2.5rem] p-4 sm:p-8 shadow-2xl relative animate-in fade-in zoom-in duration-300">
         <button type="button" onClick={onClose} disabled={loading} aria-label="Close rental request" className="absolute top-6 right-6 p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors disabled:opacity-50">
           <X size={24} />
         </button>
@@ -70,13 +72,13 @@ export default function RentNowModal({ product, isOpen, onClose }: { product: an
         <p className="text-gray-500 mb-8 font-medium">Verify dates and security deposit before booking.</p>
 
         <div className="space-y-6">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-black uppercase tracking-widest text-gray-400 mb-2">Start Date</label>
               <div className="relative">
                 <Calendar className="absolute left-4 top-3.5 text-primary" size={18} />
                 <input 
-                  type="date" 
+                  type="date" aria-label="Start date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
                   min={format(new Date(), "yyyy-MM-dd")}
@@ -89,7 +91,7 @@ export default function RentNowModal({ product, isOpen, onClose }: { product: an
               <div className="relative">
                 <Calendar className="absolute left-4 top-3.5 text-primary" size={18} />
                 <input 
-                  type="date" 
+                  type="date" aria-label="End date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
                   min={startDate}
@@ -123,6 +125,6 @@ export default function RentNowModal({ product, isOpen, onClose }: { product: an
           </button>
         </div>
       </div>
-    </div>
+    </AccessibleDialog>
   );
 }

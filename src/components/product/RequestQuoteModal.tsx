@@ -1,5 +1,7 @@
 "use client";
 
+import AccessibleDialog from "@/components/ui/AccessibleDialog";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { MessageSquare, X, Send } from "lucide-react";
@@ -50,8 +52,8 @@ export default function RequestQuoteModal({ product, isOpen, onClose }: { produc
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="bg-white dark:bg-gray-900 w-full max-w-lg rounded-[2.5rem] p-8 shadow-2xl relative animate-in fade-in zoom-in duration-300">
+    <AccessibleDialog label="Request quote" onClose={onClose} busy={loading} className="exown-dialog-narrow">
+      <div className="bg-white dark:bg-gray-900 w-full max-w-lg rounded-[2.5rem] p-4 sm:p-8 shadow-2xl relative animate-in fade-in zoom-in duration-300">
         <button type="button" onClick={onClose} disabled={loading} aria-label="Close quote request" className="absolute top-6 right-6 p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors disabled:opacity-50">
           <X size={24} />
         </button>
@@ -66,7 +68,7 @@ export default function RequestQuoteModal({ product, isOpen, onClose }: { produc
         <div className="space-y-6">
           <div>
             <label className="block text-xs font-black uppercase tracking-widest text-gray-400 mb-2">Message to Provider</label>
-            <textarea 
+            <textarea aria-label="Message to provider"
               rows={4}
               required
               maxLength={1000}
@@ -86,6 +88,6 @@ export default function RequestQuoteModal({ product, isOpen, onClose }: { produc
           </button>
         </div>
       </div>
-    </div>
+    </AccessibleDialog>
   );
 }

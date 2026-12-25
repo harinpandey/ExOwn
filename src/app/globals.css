@@ -1001,3 +1001,11 @@ html:has(dialog.exown-dialog[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .exown-dialog *, .exown-layout .motion-dropdown { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+.exown-dialog.exown-dialog-narrow { max-width: 32rem; }
+.exown-dialog.exown-dialog-menu { max-width: 32rem; padding: 1rem; }
+.exown-chat-layout > main { flex: 1 1 auto; }
+@media (max-height: 600px) {
+  .exown-chat-layout { min-height: 560px; }
+  .exown-chat-layout > header { position: relative; }
+}

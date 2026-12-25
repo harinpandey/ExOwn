@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import AccessibleDialog from "@/components/ui/AccessibleDialog";
@@ -24,6 +24,13 @@ export default function MobileNav() {
   const pathname = usePathname();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const { user, isProfileComplete } = useAuth();
+  useEffect(() => { setIsCreateOpen(false); }, [pathname]);
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 1024px)");
+    const close = () => { if (media.matches) setIsCreateOpen(false); };
+    media.addEventListener("change", close);
+    return () => media.removeEventListener("change", close);
+  }, []);
 
   const getSellHref = (type?: "RENT" | "EXCHANGE" | "SERVICE" | "TICKET") => {
     const destination = type === "TICKET"
@@ -59,7 +66,7 @@ export default function MobileNav() {
   return (
     <>
       {isCreateOpen && (
-        <AccessibleDialog label="Post something" onClose={() => setIsCreateOpen(false)} className="max-w-lg p-4">
+        <AccessibleDialog label="Post something" onClose={() => setIsCreateOpen(false)} className="exown-dialog-menu">
               <div className="mb-3 flex items-center justify-between px-1">
                 <div>
                   <p className="text-sm font-bold text-[#183B38]">Post Something</p>
