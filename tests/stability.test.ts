@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
+import { CHAT_PAGE_SIZE, cursorForMessage, parseChatCursor, splitChatPage, mergeChatPage } from "../src/lib/chat-pagination";
 import { verifiedEmail, isVerifiedConfiguredAdmin } from "../src/lib/auth-policy";
 import { validPaymentSignature, matchesCapturedPayment, canRecordCapture } from "../src/lib/payment-verification";
 import { createRefreshQueue } from "../src/lib/refresh-queue";
@@ -104,4 +105,37 @@ test("terminal or mismatched transactions cannot be captured again", () => {
   assert.equal(canRecordCapture("SUCCESS", "pay_test", "pay_test"), false);
   assert.equal(canRecordCapture("REFUNDED", "pay_test", "pay_test"), false);
   assert.equal(canRecordCapture("PENDING", "different", "pay_test"), false);
+});
+
+test("chat pages are bounded and preserve chronological order in both directions", () => {
+  const ascending = Array.from({ length: CHAT_PAGE_SIZE + 1 }, (_, i) => i);
+  const descending = [...ascending].reverse();
+  const latest = splitChatPage(descending, "latest");
+  assert.equal(latest.hasMore, true);
+  assert.deepEqual(latest.messages, ascending.slice(1));
+  const older = splitChatPage([3, 2, 1], "before");
+  assert.deepEqual(older.messages, [1, 2, 3]);
+  assert.equal(older.hasMore, false);
+  const newer = splitChatPage(ascending, "after");
+  assert.deepEqual(newer.messages, ascending.slice(0, CHAT_PAGE_SIZE));
+  assert.equal(newer.hasMore, true);
+});
+
+test("incremental chat pages deduplicate and empty polls preserve references", () => {
+  const current = [{ id: "b" }, { id: "c" }];
+  assert.equal(mergeChatPage(current, [], "after"), current);
+  assert.equal(mergeChatPage(current, [{ id: "c" }], "after"), current);
+  const older = mergeChatPage(current, [{ id: "a" }, { id: "b" }], "before");
+  assert.deepEqual(older.map(message => message.id), ["a", "b", "c"]);
+  const newer = mergeChatPage(older, [{ id: "c" }, { id: "d" }, { id: "d" }], "after");
+  assert.deepEqual(newer.map(message => message.id), ["a", "b", "c", "d"]);
+});
+
+test("chat cursor validates both stable ordering fields", () => {
+  const date = new Date("2026-01-01T00:00:00Z");
+  const cursor = cursorForMessage({ id: "message-1", createdAt: date });
+  assert.deepEqual(parseChatCursor(cursor), { id: "message-1", createdAt: date });
+  assert.throws(() => parseChatCursor({ id: "message-1", createdAt: "invalid" }));
+  assert.throws(() => parseChatCursor({ id: "", createdAt: date.toISOString() }));
+  assert.throws(() => parseChatCursor(null));
 });

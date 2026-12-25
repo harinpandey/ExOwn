@@ -3,6 +3,8 @@
 import prisma, { withRetry } from "@/lib/prisma";
 import { requireSameUser } from "@/lib/auth";
 import { sanitizeString } from "@/lib/validation";
+import type { Prisma } from "@prisma/client";
+import { CHAT_PAGE_SIZE, parseChatCursor, splitChatPage, type ChatCursor, type ChatPageDirection } from "@/lib/chat-pagination";
 
 
 export async function getConversations(userId: string) {
@@ -103,6 +105,42 @@ export async function getConversations(userId: string) {
   }
 }
 
+/** Bounded keyset pagination. Cursors never override the authenticated participant filter. */
+export async function getChatPage(userId: string, partnerId: string, direction: ChatPageDirection = "latest", cursor?: ChatCursor) {
+  const actor = await requireSameUser(userId);
+  if (direction !== "latest" && direction !== "before" && direction !== "after") throw new Error("Invalid message page");
+  const boundary = direction === "latest" ? null : parseChatCursor(cursor);
+  const pair: Prisma.MessageWhereInput = {
+    OR: [
+      { senderId: actor.uid, receiverId: partnerId },
+      { senderId: partnerId, receiverId: actor.uid },
+    ],
+  };
+  const comparison: Prisma.MessageWhereInput | null = !boundary ? null : direction === "after"
+    ? { OR: [{ createdAt: { gt: boundary.createdAt } }, { createdAt: boundary.createdAt, id: { gt: boundary.id } }] }
+    : { OR: [{ createdAt: { lt: boundary.createdAt } }, { createdAt: boundary.createdAt, id: { lt: boundary.id } }] };
+  const sort = direction === "after" ? "asc" : "desc";
+  const rows = await withRetry(() => prisma.message.findMany({
+    where: comparison ? { AND: [pair, comparison] } : pair,
+    orderBy: [{ createdAt: sort }, { id: sort }],
+    take: CHAT_PAGE_SIZE + 1,
+  }));
+  const { messages, hasMore } = splitChatPage(rows, direction);
+  const unreadIds = messages.filter(message =>
+    message.senderId === partnerId && message.receiverId === actor.uid && !message.isRead
+  ).map(message => message.id);
+  if (unreadIds.length) {
+    await withRetry(() => prisma.message.updateMany({
+      where: { id: { in: unreadIds }, senderId: partnerId, receiverId: actor.uid, isRead: false },
+      data: { isRead: true },
+    }));
+  }
+  const acknowledged = new Set(unreadIds);
+  return { messages: messages.map(message => acknowledged.has(message.id) ? { ...message, isRead: true } : message), hasMore };
+}
+
+// Kept for compatibility with the legacy chat-service interface.
+// The chat room uses getChatPage instead.
 export async function getChatHistory(userId: string, partnerId: string) {
   try {
     const actor = await requireSameUser(userId);

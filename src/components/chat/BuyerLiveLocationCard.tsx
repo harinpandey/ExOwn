@@ -43,29 +43,33 @@ export default function BuyerLiveLocationCard({
 
   // Countdown timer for UX
   useEffect(() => {
+    if (!isFeatureEnabled || sessionState === "STOPPED" || sessionState === "EXPIRED") return;
     const updateCountdown = () => {
-      const diffSeconds = Math.max(0, Math.floor((expiryDate.getTime() - Date.now()) / 1000));
-      setRemainingSeconds(diffSeconds);
-      if (diffSeconds <= 0 && sessionState !== "STOPPED") {
+      const remainingMs = expiryDate.getTime() - Date.now();
+      if (!Number.isFinite(remainingMs) || remainingMs <= 0) {
+        setRemainingSeconds(0);
         setSessionState("EXPIRED");
-        if (subscriptionHandleRef.current) {
-          subscriptionHandleRef.current.unsubscribe();
-          subscriptionHandleRef.current = null;
-        }
+        subscriptionHandleRef.current?.unsubscribe();
+        subscriptionHandleRef.current = null;
+        return false;
       }
+      setRemainingSeconds(Math.ceil(remainingMs / 1000));
+      return true;
     };
 
-    updateCountdown();
-    const timer = setInterval(updateCountdown, 1000);
+    if (!updateCountdown()) return;
+    const timer = setInterval(() => {
+      if (!updateCountdown()) clearInterval(timer);
+    }, 1000);
     return () => clearInterval(timer);
-  }, [expiryDate, sessionState]);
+  }, [expiryDate, sessionState, isFeatureEnabled]);
 
   // Subscribe to Phase 5D listener
   useEffect(() => {
     if (!isFeatureEnabled || !sessionId) return;
 
     // Check if session has already expired before subscribing
-    if (Date.now() >= expiryDate.getTime()) {
+    if (!Number.isFinite(expiryDate.getTime()) || Date.now() >= expiryDate.getTime()) {
       setSessionState("EXPIRED");
       return;
     }
