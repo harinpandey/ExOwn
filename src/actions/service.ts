@@ -1,7 +1,7 @@
 "use server";
 
 import prisma, { withRetry } from "@/lib/prisma";
-import { createNotification } from "./notification";
+import { createNotification } from "@/lib/notifications-server";
 import { logActivity } from "@/lib/logger";
 import { requireSameUser } from "@/lib/auth";
 import { sanitizeString, validateLength } from "@/lib/validation";

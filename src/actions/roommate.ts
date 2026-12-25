@@ -3,7 +3,7 @@
 import type { ReportReason } from "@prisma/client";
 import prisma, { withRetry } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
-import { createNotification } from "./notification";
+import { createNotification } from "@/lib/notifications-server";
 import { resolveCampusId } from "@/lib/campus";
 
 export interface RoommateFilterParams {

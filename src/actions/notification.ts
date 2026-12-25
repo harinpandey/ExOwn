@@ -4,44 +4,6 @@ import prisma, { withRetry } from "@/lib/prisma";
 import { requireSameUser } from "@/lib/auth";
 import { readNotificationSnapshot } from "@/lib/db-operations";
 
-export async function createNotification(data: {
-  userId: string;
-  type:
-    | "MESSAGE"
-    | "OFFER"
-    | "SYSTEM"
-    | "RENTAL_REQUEST"
-    | "RENTAL_APPROVED"
-    | "RENTAL_REMINDER"
-    | "SERVICE_QUOTE"
-    | "PAYMENT_SUCCESS"
-    | "SUBSCRIPTION_EXPIRY"
-    | "TRANSACTION_UPDATE"
-    | "VERIFICATION_STATUS"
-    | "HOUSING_INQUIRY"
-    | "ROOMMATE_MATCH";
-  title: string;
-  content: string;
-  link?: string;
-}) {
-  try {
-    return await withRetry(() =>
-      prisma.notification.create({
-        data: {
-          userId: data.userId,
-          type: data.type,
-          title: data.title,
-          content: data.content,
-          link: data.link,
-        },
-      })
-    );
-  } catch (error) {
-    console.error("Failed to create notification:", error);
-    return null;
-  }
-}
-
 export async function getUserNotifications(userId: string) {
   try {
     const actor = await requireSameUser(userId);

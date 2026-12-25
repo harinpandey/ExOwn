@@ -932,7 +932,7 @@ export async function updateProduct(productId: string, userId: string, data: Par
         });
 
         if (wishlistedUsers.length > 0) {
-          const { createNotification } = await import("./notification");
+          const { createNotification } = await import("@/lib/notifications-server");
           for (const item of wishlistedUsers) {
             await createNotification({
               userId: item.userId,
@@ -1074,7 +1074,7 @@ export async function markProductAsSold(productId: string, userId: string) {
       });
 
       if (wishlistedUsers.length > 0) {
-        const { createNotification } = await import("./notification");
+        const { createNotification } = await import("@/lib/notifications-server");
         for (const item of wishlistedUsers) {
           await createNotification({
             userId: item.userId,

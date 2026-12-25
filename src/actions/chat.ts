@@ -226,7 +226,7 @@ export async function sendMessage(senderId: string, receiverId: string, content:
 
     // Create Notification
     try {
-      const { createNotification } = await import("./notification");
+      const { createNotification } = await import("@/lib/notifications-server");
       await createNotification({
         userId: receiverId,
         type: "MESSAGE",
@@ -475,7 +475,7 @@ export async function sendLiveLocationSessionStartedMessage(
     );
 
     try {
-      const { createNotification } = await import("./notification");
+      const { createNotification } = await import("@/lib/notifications-server");
       await createNotification({
         userId: partnerId,
         type: "MESSAGE",
