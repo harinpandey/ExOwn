@@ -62,26 +62,26 @@ export default function PhoneShareControl({ productId, partnerId, isSeller }: {
         disabled={saving}
         title={shared ? "Revoke this buyer's phone access" : "Share your phone number with this buyer"}
         aria-label={shared ? "Revoke phone access" : "Share phone number"}
-        className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-60 ${
+        className={`inline-flex min-h-11 min-w-11 justify-center items-center gap-1.5 rounded-full border px-2 sm:px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-60 ${
           shared
             ? "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300"
             : "border-[#DDE6E0] bg-[#F7F9F8] text-[#1E5646] hover:bg-[#EAF2EF] dark:border-white/10 dark:bg-zinc-800/50 dark:text-emerald-300"
         }`}
       >
         {shared ? <PhoneOff size={14} /> : <Phone size={14} />}
-        {saving ? "Updating…" : shared ? "Shared · Revoke" : "Share phone"}
+        <span className="sr-only sm:not-sr-only">{saving ? "Updating…" : shared ? "Shared · Revoke" : "Share phone"}</span>
       </button>
     );
   }
 
   return shared && phone ? (
-    <a href={"tel:" + phone} className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800">
-      <Phone size={14} /> Call seller
+    <a href={"tel:" + phone} aria-label="Call seller" className="inline-flex min-h-11 min-w-11 justify-center items-center gap-1.5 rounded-full bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800">
+      <Phone size={14} /> <span className="sr-only sm:not-sr-only">Call seller</span>
     </a>
   ) : (
     <span className="inline-flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400" title="Your phone number remains private until the seller shares it">
       <ShieldCheck size={14} className="text-primary" />
-      Waiting for seller to share phone
+      <span className="sr-only sm:not-sr-only">Waiting for seller to share phone</span>
     </span>
   );
 }

@@ -111,9 +111,24 @@ export default function Navbar() {
         setIsNotificationsOpen(false);
       }
     };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (profileRef.current?.contains(document.activeElement)) profileRef.current.querySelector("button")?.focus();
+      if (loginPopupRef.current?.contains(document.activeElement)) loginPopupRef.current.querySelector("button")?.focus();
+      if (notifRef.current?.contains(document.activeElement)) notifRef.current.querySelector("button")?.focus();
+      setIsProfileOpen(false); setIsLoginPopupOpen(false); setIsNotificationsOpen(false);
+    };
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
   }, []);
+
+  useEffect(() => {
+    setIsProfileOpen(false); setIsLoginPopupOpen(false); setIsNotificationsOpen(false);
+  }, [pathname]);
 
   const isLpuNews = pathname === "/lpu-news" || pathname.startsWith("/lpu-news/");
   const isRentExperience = pathname === "/rent" || (pathname === "/search" && activeListingType === "RENT");
@@ -157,7 +172,7 @@ export default function Navbar() {
 
           <ExperienceSwitcher />
 
-          <label className="relative ml-auto flex min-w-0 shrink max-w-[34%] cursor-pointer items-center gap-1.5 rounded-xl border border-[#17645F] bg-[#17645F] px-2.5 py-2 text-left text-white transition hover:bg-[#124F4B] sm:max-w-[25%] sm:gap-2.5 sm:px-3">
+          <label className="relative ml-auto focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-primary flex min-w-0 shrink max-w-[34%] cursor-pointer items-center gap-1.5 rounded-xl border border-[#17645F] bg-[#17645F] px-2.5 py-2 text-left text-white transition hover:bg-[#124F4B] sm:max-w-[25%] sm:gap-2.5 sm:px-3">
             <MapPin size={19} className="shrink-0 text-white" aria-hidden="true" />
             <span className="min-w-0">
               <span className="block text-[9px] font-bold uppercase tracking-[0.14em] text-white/75">Your campus</span>
@@ -191,7 +206,7 @@ export default function Navbar() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={isLpuNews ? "Search LPU news, notices, placements, events..." : isTicketExperience ? "Search tickets, routes, dates, events..." : isRentExperience ? "Search rentals: laptops, cycles, furniture..." : "Search anything: products, books, rooms, services..."}
-              aria-label="Search ExOwn listings"
+              aria-label={isLpuNews ? "Search LPU news" : isTicketExperience ? "Search tickets" : "Search ExOwn listings"}
               className="h-12 w-full rounded-xl border border-[#E4DCD3] bg-[#F7F1E9] pl-12 pr-28 text-sm font-medium text-[#183B38] outline-none transition placeholder:text-[#82918B] focus:border-[#17645F] focus:ring-2 focus:ring-[#17645F]/10 sm:text-base"
             />
             <button type="submit" className="absolute right-1.5 top-1.5 h-9 rounded-lg bg-[#FF6845] px-5 text-xs font-bold text-[#102A28] transition hover:bg-[#E95736] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17645F] active:scale-95">
@@ -236,7 +251,7 @@ export default function Navbar() {
               }}
               className="tap-target relative h-11 w-11 shrink-0 rounded-xl border border-[#D9CBBE] bg-[#E6DACE] text-[#183B38] transition hover:border-[#17645F] hover:bg-[#DCCFC2] hover:text-[#124F4B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17645F] dark:border-[#34504C] dark:bg-[#1D3835] dark:text-[#F3EEE8] dark:hover:border-[#56817A] dark:hover:bg-[#25413D]"
               aria-label={unreadCount > 0 ? `Open notifications, ${unreadCount} unread` : "Open notifications"}
-              aria-pressed={isNotificationsOpen}
+              aria-expanded={isNotificationsOpen}
               title="Notifications"
             >
               <Bell size={21} strokeWidth={2.25} aria-hidden="true" />
@@ -253,7 +268,7 @@ export default function Navbar() {
                   initial={{ opacity: 0, y: 8, scale: 0.98 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 8, scale: 0.98 }}
-                  className="absolute right-0 top-full mt-3 w-80 rounded-2xl border border-[#E4DCD3] bg-[#EFE5DA] p-4 shadow-2xl dark:border-white/10 dark:bg-[#10141b]"
+                  className="absolute right-0 top-full mt-3 w-80 max-w-[calc(100vw-2rem)] max-h-[60dvh] overflow-y-auto rounded-2xl border border-[#E4DCD3] bg-[#EFE5DA] p-4 shadow-2xl dark:border-white/10 dark:bg-[#10141b]"
                 >
                   <div className="mb-3 flex items-center justify-between border-b border-gray-100 pb-2 dark:border-white/10">
                     <div className="flex items-center gap-2">
@@ -369,6 +384,7 @@ export default function Navbar() {
                 }}
                 className="flex min-h-11 items-center gap-1.5 rounded-xl border border-[#D9CBBE] bg-[#E6DACE] p-1.5 text-[#183B38] transition hover:border-[#17645F] hover:bg-[#DCCFC2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17645F] dark:border-[#34504C] dark:bg-[#1D3835] dark:text-[#F3EEE8] dark:hover:bg-[#25413D]"
                 aria-label="Open profile menu"
+                aria-expanded={isProfileOpen}
               >
                 <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg bg-gray-200 dark:bg-[#EFE5DA]/10">
                   {user.photoURL ? (
@@ -386,7 +402,7 @@ export default function Navbar() {
                     initial={{ opacity: 0, y: 8, scale: 0.98 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 8, scale: 0.98 }}
-                    className="absolute right-0 top-full mt-3 w-72 rounded-2xl border border-[#E4DCD3] bg-[#EFE5DA] p-3 shadow-2xl dark:border-white/10 dark:bg-[#10141b]"
+                    className="absolute right-0 top-full mt-3 w-72 max-w-[calc(100vw-2rem)] max-h-[60dvh] overflow-y-auto rounded-2xl border border-[#E4DCD3] bg-[#EFE5DA] p-3 shadow-2xl dark:border-white/10 dark:bg-[#10141b]"
                   >
                     <div className="mb-2 flex items-center gap-3 rounded-xl bg-[#E6DACE] p-3 dark:bg-[#EFE5DA]/[0.04]">
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-200 dark:bg-[#EFE5DA]/10">
@@ -431,7 +447,7 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={() => setIsLoginPopupOpen((v) => !v)}
-                onMouseEnter={() => setIsLoginPopupOpen(true)}
+                aria-expanded={isLoginPopupOpen}
                 className="marketplace-button flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold active:scale-95"
               >
                 <User size={15} />
@@ -445,8 +461,7 @@ export default function Navbar() {
                     initial={{ opacity: 0, y: 8, scale: 0.98 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 8, scale: 0.98 }}
-                    onMouseLeave={() => setIsLoginPopupOpen(false)}
-                    className="absolute right-0 top-full mt-3 w-72 rounded-2xl border border-[#E4DCD3] bg-[#EFE5DA] p-4 shadow-2xl dark:border-white/10 dark:bg-[#10141b]"
+                    className="absolute right-0 top-full mt-3 w-72 max-w-[calc(100vw-2rem)] max-h-[60dvh] overflow-y-auto rounded-2xl border border-[#E4DCD3] bg-[#EFE5DA] p-4 shadow-2xl dark:border-white/10 dark:bg-[#10141b]"
                   >
                     <div className="mb-3 flex items-center justify-between border-b border-gray-100 pb-3 dark:border-white/10">
                       <span className="text-xs font-bold text-gray-600 dark:text-white/60">New to ExOwn?</span>
