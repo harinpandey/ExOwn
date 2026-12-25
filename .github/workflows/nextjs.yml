@@ -13,6 +13,7 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-24.04 # Playwright 1.51 supports this runner
+    timeout-minutes: 30
     env:
       DATABASE_URL: postgresql://exown_ci:exown_ci@127.0.0.1:5432/exown_ci?schema=public
       DIRECT_URL: postgresql://exown_ci:exown_ci@127.0.0.1:5432/exown_ci?schema=public
@@ -80,6 +81,7 @@ jobs:
         run: npm run lint
 
       - name: Prepare isolated section schemas and browser fixtures
+        id: fixture_setup
         run: |
           npx prisma db push --skip-generate --schema=prisma/lpu-news/schema.prisma
           npx prisma db push --skip-generate --schema=prisma/tickets/schema.prisma
@@ -100,7 +102,7 @@ jobs:
           python -m pip install playwright==1.51.0
           python -m playwright install --with-deps chromium
 
-      - name: Browser regression tests
+      - name: Browser regression and performance tests
         run: |
           mkdir -p test-artifacts
           npm run start -- --hostname 127.0.0.1 --port 3100 > test-artifacts/server.log 2>&1 &
@@ -112,10 +114,20 @@ jobs:
             if [ "$attempt" -eq 90 ]; then cat test-artifacts/server.log; exit 1; fi
             sleep 1
           done
-          python tests/browser_regression.py
+          regression_status=0
+          benchmark_status=0
+          python tests/browser_regression.py || regression_status=$?
+          python tests/browser_performance.py || benchmark_status=$?
+          if [ "$regression_status" -ne 0 ] || [ "$benchmark_status" -ne 0 ]; then exit 1; fi
         env:
           EXOWN_BROWSER_TEST: "1"
           EXOWN_BROWSER_BASE_URL: http://127.0.0.1:3100
+
+      - name: Database performance baseline
+        if: always() && steps.fixture_setup.outcome == 'success'
+        run: npx tsx tests/database-performance.ts
+        env:
+          EXOWN_BROWSER_TEST: "1"
 
       - name: Upload browser diagnostics
         if: always()
