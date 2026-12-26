@@ -20,7 +20,7 @@ export function createStudioRenderer(host, onLost) {
   renderer.domElement.style.width="100%";renderer.domElement.style.height="100%";renderer.domElement.style.display="block";host.appendChild(renderer.domElement);
   let model=null,id="",state=null,frame=0,disposed=false,capturing=false;
   const lost=e=>{e.preventDefault();onLost();};renderer.domElement.addEventListener("webglcontextlost",lost);
-  function resize(){const r=host.getBoundingClientRect();if(r.width<=0||r.height<=0)return;const dpr=Math.min(window.devicePixelRatio||1,2,Math.sqrt(1400000/(r.width*r.height)));const w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+  function resize(){const r=host.getBoundingClientRect();if(r.width<=0||r.height<=0)return;const dpr=Math.min(window.devicePixelRatio||1,2,Math.sqrt(1400000/(r.width*r.height)));const w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));if(renderer.domElement.width!==w||renderer.domElement.height!==h)renderer.setSize(w,h,false);if(camera.aspect!==w/h){camera.aspect=w/h;camera.updateProjectionMatrix();}}
   function paint(){if(disposed||capturing||!state)return;resize();renderer.render(scene,camera);}
   function schedule(){if(frame||disposed||capturing)return;frame=requestAnimationFrame(()=>{frame=0;paint();});}
   const observer=new ResizeObserver(schedule);observer.observe(host);
@@ -35,9 +35,10 @@ export function createStudioRenderer(host, onLost) {
     if(disposed||capturing||!state)throw Error("Viewer unavailable");
     capturing=true;if(frame){cancelAnimationFrame(frame);frame=0;}
     const output=document.createElement("canvas");output.width=width;output.height=height;
-    const ctx=output.getContext("2d");if(!ctx){capturing=false;throw Error("Image memory unavailable");}
+    const ctx=output.getContext("2d");if(!ctx){output.width=output.height=1;capturing=false;schedule();throw Error("Image memory unavailable");}
     const gl=renderer.getContext(),limit=Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),gl.getParameter(gl.MAX_TEXTURE_SIZE),1920);
-    const tileW=Math.max(1,Math.min(limit,1920)),tileH=Math.max(1,Math.min(limit,1080));
+    if(limit<256){output.width=output.height=1;capturing=false;throw Error("Graphics device cannot render this image.");}
+    const tileW=Math.min(limit,1920),tileH=Math.min(limit,1080);
     const check=()=>{if(signal.aborted||disposed)throw new DOMException("Render cancelled","AbortError");};
     try{
       camera.aspect=width/height;camera.updateProjectionMatrix();

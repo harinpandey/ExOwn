@@ -33,7 +33,7 @@ export function buildModel(id) {
     if(ink){ctx.fillStyle="#fff0db";ctx.font="bold 100px sans-serif";ctx.textAlign="center";ctx.fillText(ink,512,520);}
     const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;textures.set(key,t);return t;
   }
-  function textured(kind,base,rough=.8){const m=new T.MeshStandardMaterial({map:texture(kind,base),roughness:rough,metalness:0});materials.set(kind+base,m);return m;}
+  function textured(kind,base,rough=.8){const map=texture(kind,base);const m=new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:kind==="cloth"?.018:kind==="wood"?.009:.004,roughness:rough,metalness:0});materials.set(kind+base,m);return m;}
   const wood=textured("wood","#b98257"),cloth=textured("cloth","#8c2937"),pages=textured("paper","#f5e9d1"),cardboard=textured("paper","#c29361");
   function label(text,bg="#741e2d",fg="#fff1dc",detail="EXOWN / STUDENT LIFE") {
     const c=document.createElement("canvas");c.width=1024;c.height=512;const ctx=c.getContext("2d");
@@ -47,7 +47,7 @@ export function buildModel(id) {
     plane(1.1,.47,0,-.08,d/2+.043,label("ExOwn","#781e2d"),g);
     const a=group(0,h/2,-d/2,g),b=group(0,h/2,d/2,g);box(w,.045,d/2,0,0,d/4,color,a);box(w,.045,d/2,0,0,-d/4,color,b);
     for(let i=0;i<3;i++){box(1.14,.14,.75,0,-.4+i*.15,0,[burg,ivory,dark][i],g);box(1.09,.105,.7,0,-.4+i*.15,.03,pages,g);}
-    return {g,apply:on=>{a.rotation.x=on?1.9:0;b.rotation.x=on?-1.9:0;}};
+    return {g,apply:on=>{a.rotation.x=on?-1.9:0;b.rotation.x=on?1.9:0;}};
   }
   function book(parent,x,y,z,cover=burg,w=1.42,d=1.0){
     const g=group(x,y,z,parent);box(w,.045,d,0,-.10,0,cover,g);box(w-.05,.17,d-.08,0,0,0,pages,g);box(.065,.22,d,-w/2,0,0,cover,g);
@@ -119,7 +119,7 @@ export function buildModel(id) {
     for(const x of [-.78,.78])for(const z of [-.33,.33]){const m=cyl(.19,.19,.12,x,-.43,z,dark);m.rotation.x=Math.PI/2;}
     const door=group(0,.01,.41);box(.31,.60,.04,0,0,0,metal,door,.02);box(.26,.28,.025,0,.11,.03,black,door,.02);plane(.45,.11,.80,-.10,.422,label("EXOWN","#731e2c"),root);apply=on=>{door.position.x=on?.32:0;};
   }else if(id==="news"){
-    const g=group();box(1.49,.065,1.92,0,0,0,pages,g);const fold=group(-.745,.04,0,g);box(1.49,.025,1.92,.745,0,0,paper,fold);topLabel(1.43,1.83,.745,.014,0,label("LPU NEWS","#f7e8cb","#792735","CAMPUS EDITION / ILLUSTRATION"),fold);for(let i=0;i<8;i++){const m=box(.58,.008,.018,.36,.016,.24+i*.065,dark,fold,.001);m.scale.x=1-(i%3)*.12;}apply=on=>{fold.rotation.z=on?1.1:0;};
+    const g=group();box(1.49,.065,1.92,0,0,0,pages,g);const fold=group(-.745,.04,0,g);box(1.49,.025,1.92,.745,0,0,paper,fold);topLabel(1.43,1.83,.745,.014,0,label("LPU NEWS","#f7e8cb","#792735","CAMPUS EDITION / ILLUSTRATION"),fold);for(let i=0;i<8;i++){const m=box(.58,.008,.018,.36,.016,.24+i*.065,dark,fold,.001);m.scale.x=1-(i%3)*.12;}apply=on=>{fold.rotation.z=on?Math.PI:0;};
   }else if(id==="toolkit"){
     const g=group();box(1.7,.54,1.02,0,-.30,0,burg,g,.08);box(1.50,.025,.84,0,-.018,0,black,g);for(let i=0;i<4;i++){rod([-.60+i*.4,.04,-.32],[-.60+i*.4,.04,.32],.055,i%2?gold:metal,g);sphere(.11,-.60+i*.4,.04,-.32,metal,g);}
     const lid=group(0,-.02,-.51,g);box(1.7,.12,1.02,0,0,.51,red,lid,.06);rod([-.27,.16,.51],[.27,.16,.51],.06,black,lid);apply=on=>{lid.rotation.x=on?-2:0;};
@@ -130,7 +130,9 @@ export function buildModel(id) {
   }else if(id==="compare"){const g=group();box(1.9,.08,.63,0,.12,0,wood,g);cyl(.12,.18,1.0,0,-.40,0,metal);cyl(.48,.48,.08,0,-.88,0,burg);phone(g,-.56,.61,0,.52).apply(true);phone(g,.56,.61,0,.52).apply(false);apply=on=>{g.rotation.z=on?.22:0;};}
   else if(id==="shirt"){const g=group();const fabric=textured("cloth","#a53642");box(1.25,.19,.95,0,-.12,0,fabric,g,.08);box(1.24,.12,.94,0,.04,0,fabric,g,.07);const sleeve=group(-.57,.1,-.11,g);box(.54,.12,.61,-.26,0,0,fabric,sleeve,.07);const other=group(.57,.1,-.11,g);box(.54,.12,.61,.26,0,0,fabric,other,.07);let collar=torus(.23,.035,0,.112,-.27,ivory,g);collar.rotation.x=-Math.PI/2;apply=on=>{sleeve.rotation.z=on?0:Math.PI;other.rotation.z=on?0:-Math.PI;};}
   else {apply=movingBox().apply;}
-  root.updateMatrixWorld(true);
-  const bounds=new T.Box3().setFromObject(root);const center=bounds.getCenter(new T.Vector3());const size=bounds.getSize(new T.Vector3());const fitted=new T.Group();root.position.sub(center);fitted.add(root);fitted.scale.setScalar(2.65/Math.max(size.x,size.y,size.z,1));
+  // Fit the union of both articulated states, so opening a lid or unfolding paper cannot clip the object.
+  apply(false);root.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(root);
+  apply(true);root.updateMatrixWorld(true);bounds.union(new T.Box3().setFromObject(root));
+  const center=bounds.getCenter(new T.Vector3());const size=bounds.getSize(new T.Vector3());const fitted=new T.Group();root.position.sub(center);fitted.add(root);fitted.scale.setScalar(2.65/Math.max(size.x,size.y,size.z,1));
   return {group:fitted,apply,dispose(){root.traverse(o=>{if(o.isMesh)o.geometry.dispose();});materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}};
 }

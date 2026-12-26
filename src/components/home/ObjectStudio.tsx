@@ -114,6 +114,8 @@ export default function ObjectStudio({ collection = "home" }: {collection?:Objec
   useEffect(()=>{live.current=true;return ()=>{live.current=false;captureAbort.current?.abort();if(captureRef.current)URL.revokeObjectURL(captureRef.current);};},[]);
   async function renderStill(width:number,height:number){
     if(!renderer||captureAbort.current)return;
+    const memory=(navigator as Navigator & {deviceMemory?:number}).deviceMemory;
+    if(width>3840&&memory!==undefined&&memory<=2){setCaptureError("8K needs more available memory on this device. Try 4K detail instead.");return;}
     clearCapture();setCaptureError("");setCapturing(true);
     const controller=new AbortController();captureAbort.current=controller;
     try{const blob=await renderer.capture(width,height,controller.signal);if(!live.current||controller.signal.aborted)return;const url=URL.createObjectURL(blob);captureRef.current=url;setCaptureUrl(url);setCaptureSize(width+" × "+height);}

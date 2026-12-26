@@ -17,7 +17,7 @@ export default function LiveArtwork({ collection, children, paused }: {collectio
     const media=window.matchMedia("(min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
     const nav=navigator as Navigator & {connection?:{saveData?:boolean};deviceMemory?:number};
     if(!media.matches||nav.connection?.saveData||(nav.deviceMemory!==undefined&&nav.deviceMemory<4))return;
-    const observer=new IntersectionObserver(entries=>setVisible(entries.some(entry=>entry.isIntersecting)),{threshold:.4});
+    const observer=new IntersectionObserver(entries=>setVisible(media.matches&&entries.some(entry=>entry.isIntersecting&&entry.intersectionRatio>=.4)),{threshold:.4});
     observer.observe(el);
     const change=()=>{if(!media.matches)setVisible(false);};
     media.addEventListener("change",change);

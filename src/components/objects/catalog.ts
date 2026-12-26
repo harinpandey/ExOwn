@@ -52,7 +52,7 @@ export function collectionForRoute(path:string, query = ""): ObjectCollection {
   if(path.startsWith("/requests")) return "requests";
   if(path.startsWith("/safety")||path.startsWith("/terms")||path.startsWith("/privacy")||path.startsWith("/faq")||path.startsWith("/admin")) return "safety";
   if(path.startsWith("/profile")||path.startsWith("/settings")||path.startsWith("/login")||path.startsWith("/complete-profile")) return "account";
-  if(path.startsWith("/sell") || path.startsWith("/product/edit")) return "home";
+  if(path.startsWith("/sell") || path.startsWith("/product/edit")) { const type=(p.get("type")||p.get("listingType")||"").toUpperCase(); return type==="RENT"?"rentals":type==="SERVICE"?"services":type==="EXCHANGE"?"exchange":"home"; }
   if(p.get("exchange")==="true") return "exchange";
   if(p.get("listingType")==="SERVICE") return "services";
   const slug=p.get("category") || path.split("/")[2];
