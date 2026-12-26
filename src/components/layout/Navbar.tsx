@@ -162,12 +162,12 @@ export default function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-[#E4DCD3] bg-[var(--background)] text-[var(--foreground)]">
+    <header data-cinematic-home={pathname === "/" ? "true" : undefined} className="sticky top-0 z-50 w-full border-b border-[#E4DCD3] bg-[var(--background)] text-[var(--foreground)]">
       <div className="container mx-auto px-4">
         {/* Brand, service switcher and campus selector share one row */}
         <div className="flex min-w-0 items-center gap-2 border-b border-[#E4DCD3] py-2.5 sm:gap-3 lg:gap-5">
           <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="ExOwn home">
-            <img src="/exown-logo.png" alt="ExOwn" className="h-9 w-auto sm:h-10" />
+            {pathname === "/" ? <span className="cinematic-nav-brand"><span aria-hidden="true">∞</span> ExOwn</span> : <img src="/exown-logo.png" alt="ExOwn" className="h-9 w-auto sm:h-10" />}
           </Link>
 
           <ExperienceSwitcher />
@@ -198,7 +198,7 @@ export default function Navbar() {
 
         {/* Single wide global search and essential actions */}
         <div className="flex min-w-0 flex-col gap-3 py-3 sm:flex-row sm:flex-wrap sm:items-center">
-        {!isLivingExperience && <form onSubmit={handleSearch} className="relative flex min-w-0 w-full flex-1">
+        {!isLivingExperience && <form onSubmit={handleSearch} className="cinematic-nav-search relative flex min-w-0 w-full flex-1">
             <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 dark:text-white/45" />
             <input
               data-global-search="true"
@@ -357,7 +357,7 @@ export default function Navbar() {
                         ? (!user ? "/login?redirect=/roommates" : "/roommates")
                         : (!user ? "/login?redirect=/sell" : "/sell")
             }
-            className="marketplace-button hidden items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold active:scale-95 sm:flex"
+            className="cinematic-nav-sell marketplace-button hidden items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold active:scale-95 sm:flex"
           >
             {isTicketExperience ? <Ticket size={16} /> : <Plus size={16} />}
             {isTicketExperience

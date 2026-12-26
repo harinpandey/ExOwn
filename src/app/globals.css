@@ -1018,3 +1018,17 @@ html:has(dialog.exown-dialog[open]) { overflow: hidden; }
 @media (min-width: 1024px) {
   .exown-moment-card { bottom: 1.5rem; max-height: calc(100dvh - 3rem); }
 }
+
+/* Cinematic campaign styling is scoped to the homepage header. Existing service
+   links, campus selector, notification, profile and auth controls remain intact. */
+header[data-cinematic-home="true"] { background:#200205 !important; color:#fff8ec; border-color:#613039 !important; }
+header[data-cinematic-home="true"] > .container > div:first-child { border-color:#613039 !important; }
+.cinematic-nav-brand { display:inline-flex; align-items:center; gap:6px; font-size:clamp(21px,2vw,32px); color:#fff8ec; font-weight:800; letter-spacing:-.055em; white-space:nowrap; }
+.cinematic-nav-brand > span { font-size:1.45em; line-height:.85; }
+header[data-cinematic-home="true"] .cinematic-nav-search input { background:#381218 !important; border-color:#83575c !important; color:#fff8ec !important; }
+header[data-cinematic-home="true"] .cinematic-nav-search input::placeholder { color:#e6d1d0 !important; }
+header[data-cinematic-home="true"] .cinematic-nav-search > svg { color:#f3dfdd !important; }
+header[data-cinematic-home="true"] .cinematic-nav-search > button,
+header[data-cinematic-home="true"] .cinematic-nav-sell { background:#d9250b !important; color:#fffaf1 !important; }
+header[data-cinematic-home="true"] .cinematic-nav-search > button:hover,
+header[data-cinematic-home="true"] .cinematic-nav-sell:hover { background:#bd1d08 !important; }

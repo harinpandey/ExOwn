@@ -32,7 +32,8 @@ async function main() {
       description: "Synthetic browser regression fixture", pickupLocation: "Test campus",
       images: ["/exown-icon.png"], inventory: 1, status: "LIVE" as const };
     const products = [
-      { id: "browser-book-a", title: "Browser fixture notebook Alpha", price: 100, listingType: "SELL" as const },
+      { id: "browser-book-a", title: "Browser fixture notebook Alpha", price: 100, listingType: "SELL" as const, isUrgent: true },
+      { id: "browser-clearance-chair", title: "Browser fixture clearance chair", price: 1200, listingType: "SELL" as const, isUrgent: true },
       { id: "browser-book-b", title: "Browser fixture notebook Beta", price: 200, listingType: "SELL" as const },
       { id: "browser-rental", title: "Browser fixture rental", price: 50, listingType: "RENT" as const },
       { id: "browser-service", title: "Browser fixture service", price: 80, listingType: "SERVICE" as const },
