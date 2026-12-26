@@ -1,0 +1,7 @@
+# Cinematic Moving-Out design preview
+
+Based on the user-exported “ExOwn — Moving out at LPU.html” and the previously uploaded 1536×1024 design image. The HTML includes inline CSS and JS, but references missing art.png, story.css and story.js.download. The hero photo is a 640×340 compressed AVIF crop of the supplied image, including original artwork markers aligned with the interactive buttons. The book stack is a reconstructed CSS 3D model inspired by the saved DOM; the missing original rotation implementation could not be recovered. No new remote dependencies.
+
+The main hero and real moving-out shelf now precede the previous category rail, campaigns and news. Keep the existing functional navbar, auth, search, saved items, listing creation, payment and seller controls. The homepage-only palette follows the export. Four hotspots open accessible topic previews and route to current campus search; they do not invent specific listings, prices or sellers. Under ₹500 queries the actual urgent listing dataset. The export's Pickup today filter and fake quote/price are omitted because no verified corresponding field/quote exists. Real ProductCard retains its current functionality and appearance. Textbook scene is illustrative, rotates via pointer drag or keyboard, and links to real book search.
+
+Four new browser viewport cases cover artwork decode, all hotspots, filter links and rotation. Pending CI and visual review; no production design deployment. Existing miniature PR #57 is separate and superseded in design direction only.

@@ -136,6 +136,43 @@ class BrowserRegression(unittest.TestCase):
                     expect(dialog).to_be_hidden()
                     expect(trigger).to_be_focused()
 
+    def test_09_cinematic_home_interactions(self):
+        for width in (320, 390, 768, 1440):
+            with self.subTest(width=width):
+                with self.page(f"cinematic-{width}", width=width) as page:
+                    self.visit(page, "/")
+                    hero = page.locator('section[aria-labelledby="moving-out-title"]')
+                    expect(hero.get_by_role("heading", name=re.compile("Moving.*out", re.I))).to_be_visible()
+                    art = hero.locator("img")
+                    expect(art).to_be_visible()
+                    art.evaluate("el => el.decode()")
+                    self.assertGreater(art.evaluate("el => el.naturalWidth"), 0)
+                    for label, query in (("Desk lamp", "desk%20lamp"), ("Tennis racket", "tennis%20racket"), ("Yoga mat", "yoga%20mat"), ("Money plant", "plant")):
+                        spot = hero.get_by_role("button", name=label, exact=True)
+                        spot.click()
+                        dialog = page.get_by_role("dialog", name=label)
+                        expect(dialog).to_be_visible()
+                        expect(dialog.get_by_role("link", name="Explore listings")).to_have_attribute("href", re.compile("/search\\?q=" + query))
+                        page.keyboard.press("Escape")
+                        expect(dialog).to_be_hidden()
+                        expect(spot).to_be_focused()
+                    deals = page.locator('section[aria-labelledby="moving-deals-heading"]')
+                    deals.get_by_role("button", name="Under ₹500").click()
+                    expect(deals.get_by_role("button", name="Under ₹500")).to_have_attribute("aria-pressed", "true")
+                    expect(deals.get_by_role("link", name="View all deals")).to_have_attribute("href", "/search?movingOut=true&maxPrice=499.99")
+                    slider = page.get_by_role("slider", name="Rotate textbook stack")
+                    slider.focus()
+                    original = int(slider.get_attribute("aria-valuenow"))
+                    page.keyboard.press("ArrowRight")
+                    expect(slider).to_have_attribute("aria-valuenow", str(original + 10))
+                    box = slider.bounding_box()
+                    page.mouse.move(box["x"] + box["width"]/2, box["y"] + box["height"]/2)
+                    page.mouse.down()
+                    page.mouse.move(box["x"] + box["width"]/2 + 40, box["y"] + box["height"]/2, steps=5)
+                    page.mouse.up()
+                    self.assertNotEqual(int(slider.get_attribute("aria-valuenow")), original + 10)
+                    self.assert_no_overflow(page)
+
     def test_03_search_sort_and_empty_state(self):
         with self.page("search-sort", width=390) as page:
             self.visit(page, "/search?campus=lpu&q=notebook&page=invalid")

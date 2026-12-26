@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 
 import VisualCategoryRail from "@/components/home/VisualCategoryRail";
+import CinematicHero from "@/components/home/CinematicHero";
+import TextbookStory from "@/components/home/TextbookStory";
 import LpuNewsPreview from "@/components/home/LpuNewsPreview";
 import TrendingDeals from "@/components/home/TrendingDeals";
 import MovingOutDeals from "@/components/home/MovingOutDeals";
@@ -50,6 +52,9 @@ export default function Home() {
   return (
     <div className="exown-home exown-shell pb-16">
       {/* 1. Visual Category Rail (Merchandising Top Bar) */}
+      <CinematicHero />
+      <MovingOutDeals />
+      <TextbookStory />
       <VisualCategoryRail />
 
       {/* 3. Full-width image-led campus advertising */}
@@ -73,20 +78,6 @@ export default function Home() {
       >
         <Suspense fallback={<SectionSkeleton count={5} />}>
           <TrendingDeals />
-        </Suspense>
-      </ProductShelf>
-
-      {/* 5. Moving Out Clearance Shelf (Signature ExOwn Campus Experience) */}
-      <ProductShelf
-        eyebrow="Graduating Seniors"
-        icon={<Zap size={14} className="text-[#FF6845]" />}
-        title="Moving Out Deals"
-        description="Seniors and relocating students clearing their rooms with instant hostel pickup."
-        href="/search?movingOut=true"
-        action="Explore Deals"
-      >
-        <Suspense fallback={<SectionSkeleton count={5} />}>
-          <MovingOutDeals />
         </Suspense>
       </ProductShelf>
 
