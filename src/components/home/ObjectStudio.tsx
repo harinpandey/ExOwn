@@ -1,17 +1,14 @@
 "use client";
 
-import { memo, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Box, LampDesk, Laptop, Minus, Plus, RotateCcw } from "lucide-react";
+import { ArrowUpRight, Box, Minus, Plus, RotateCcw } from "lucide-react";
+import { collectionObjects, objectLink, type ObjectId, type ObjectCollection } from "@/components/objects/catalog";
+import RealObjectStage from "@/components/objects/RealObjectStage";
+import type { StudioRenderer } from "@/components/objects/studio-renderer";
 import { useLocation } from "@/context/LocationContext";
 import styles from "./ObjectStudio.module.css";
 
-const objects = [
-  { id: "box", label: "Moving box", icon: Box, query: "hostel essentials", actionOn: "Close the box", actionOff: "Open the box", description: "Pack up one semester. Pass on what you no longer need." },
-  { id: "laptop", label: "Laptop", icon: Laptop, query: "laptop", actionOn: "Close the laptop", actionOff: "Open the laptop", description: "Lift the screen and explore student tech listings." },
-  { id: "lamp", label: "Desk lamp", icon: LampDesk, query: "desk lamp", actionOn: "Switch lamp off", actionOff: "Switch lamp on", description: "Light up the study desk, then discover related listings." },
-] as const;
-type ObjectId = typeof objects[number]["id"];
 type Pose = { yaw: number; pitch: number };
 const initialPose: Pose = { yaw: -28, pitch: -16 };
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
@@ -74,6 +71,7 @@ const Model = memo(function Model({ id, active }: { id: ObjectId; active: boolea
       <Cylinder r={42} h={12} y={15} color="#a9251d" bottom={<div className={active ? styles.bulbOn : styles.bulbOff} />} />
     </div>
   </>;
+  if (id !== "box") return <Solid w={160} h={106} d={32} color="#9f4949" front={<div className={styles.boxBrand}>{id.replace(/-/g," ")}</div>} />;
   return <>
     <Solid w={150} h={5} d={112} y={47} color="#b98650" />
     <Solid w={150} h={94} d={4} z={54} color="#bc8c58" front={<div className={styles.boxBrand}><span>∞</span> ExOwn</div>} />
@@ -92,18 +90,39 @@ const Model = memo(function Model({ id, active }: { id: ObjectId; active: boolea
   </>;
 });
 
-export default function ObjectStudio() {
+export default function ObjectStudio({ collection = "home" }: {collection?:ObjectCollection}) {
   const { selectedCampus } = useLocation();
-  const [id, setId] = useState<ObjectId>("box");
-  const [active, setActive] = useState(true);
+  const objects=collectionObjects(collection);
+  const [id, setId] = useState<ObjectId>(objects[0].id);
+  const [active, setActive] = useState(Boolean(objects[0].startsActive));
   const [pose, setPose] = useState<Pose>(initialPose);
   const [zoom, setZoom] = useState(1);
   const [dragging, setDragging] = useState(false);
   const drag = useRef<{ id: number; x: number; y: number; pose: Pose } | null>(null);
-  const item = objects.find(object => object.id === id)!;
+  const item = objects.find(object => object.id === id) || objects[0];
+  const [renderer,setRenderer]=useState<StudioRenderer|null>(null);
+  const [captureUrl,setCaptureUrl]=useState("");
+  const [captureSize,setCaptureSize]=useState("");
+  const [capturing,setCapturing]=useState(false);
+  const [captureError,setCaptureError]=useState("");
+  const captureAbort=useRef<AbortController|null>(null);
+  const captureRef=useRef("");
+  const live=useRef(true);
+  const attachRenderer=useCallback((value:StudioRenderer|null)=>setRenderer(value),[]);
+  const renderState=useMemo(()=>({id,active,yaw:pose.yaw,pitch:pose.pitch,zoom}),[id,active,pose.yaw,pose.pitch,zoom]);
+  const clearCapture=useCallback(()=>{if(captureRef.current)URL.revokeObjectURL(captureRef.current);captureRef.current="";setCaptureUrl("");},[]);
+  useEffect(()=>{live.current=true;return ()=>{live.current=false;captureAbort.current?.abort();if(captureRef.current)URL.revokeObjectURL(captureRef.current);};},[]);
+  async function renderStill(width:number,height:number){
+    if(!renderer||captureAbort.current)return;
+    clearCapture();setCaptureError("");setCapturing(true);
+    const controller=new AbortController();captureAbort.current=controller;
+    try{const blob=await renderer.capture(width,height,controller.signal);if(!live.current||controller.signal.aborted)return;const url=URL.createObjectURL(blob);captureRef.current=url;setCaptureUrl(url);setCaptureSize(width+" × "+height);}
+    catch(error){if(live.current&&!controller.signal.aborted)setCaptureError(error instanceof Error?error.message:"Could not render this image.");}
+    finally{captureAbort.current=null;if(live.current)setCapturing(false);}
+  }
 
   function start(event: PointerEvent<HTMLDivElement>) {
-    if (event.button !== 0 || drag.current) return;
+    if (event.button !== 0 || drag.current || capturing || captureUrl) return;
     event.currentTarget.focus({ preventScroll: true });
     drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, pose };
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -126,26 +145,27 @@ export default function ObjectStudio() {
   function reset() {
     setPose(initialPose);
     setZoom(1);
-    setActive(id !== "lamp");
+    setActive(Boolean(item.startsActive));
   }
   function select(next: ObjectId) {
     if (next === id) return;
     setId(next);
     setPose(initialPose);
     setZoom(1);
-    setActive(next !== "lamp");
+    clearCapture();
+    setActive(Boolean(objects.find(object=>object.id===next)?.startsActive));
   }
   return (
     <section id="object-studio" className={styles.studio} aria-labelledby="object-studio-heading">
       <div className={styles.editorial}>
         <p className={styles.kicker}>ExOwn / Interactive objects</p>
         <h2 id="object-studio-heading">Explore in 3D.</h2>
-        <p>Rotate and interact with student essentials.</p>
+        <p>Rotate, zoom and interact with detailed campus objects.</p>
         <div className={styles.options} role="group" aria-label="Choose a 3D object">
-          {objects.map(object => { const Icon = object.icon; return <button key={object.id} type="button" aria-pressed={id === object.id} onClick={() => select(object.id)}><Icon size={18} aria-hidden="true" />{object.label}</button>; })}
+          {objects.map(object => <button key={object.id} type="button" disabled={capturing} aria-pressed={id === object.id} onClick={() => select(object.id)}><Box size={16} aria-hidden="true" />{object.label}</button>)}
         </div>
         <p className={styles.description}>{item.description}</p>
-        <Link className={styles.browse} href={`/search?q=${encodeURIComponent(item.query)}&campus=${encodeURIComponent(selectedCampus)}`}>Browse related listings <ArrowUpRight size={18} aria-hidden="true" /></Link>
+        <Link className={styles.browse} href={objectLink(item,selectedCampus)}>Browse related listings <ArrowUpRight size={18} aria-hidden="true" /></Link>
         <p className={styles.note}>Illustrative 3D models, not individual live listings.</p>
       </div>
       <div className={styles.viewer}>
@@ -155,20 +175,18 @@ export default function ObjectStudio() {
           onPointerDown={start} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop}
           onLostPointerCapture={() => { drag.current = null; setDragging(false); }}
           onKeyDown={event => {
+            if(capturing||captureUrl)return;
             if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home"].includes(event.key)) return;
             event.preventDefault();
             if (event.key === "Home") reset();
             else adjust(event.key === "ArrowLeft" ? -12 : event.key === "ArrowRight" ? 12 : 0, event.key === "ArrowUp" ? -8 : event.key === "ArrowDown" ? 8 : 0);
           }}>
-          <div className={styles.shadow} aria-hidden="true" />
-          <div className={styles.modelScale} aria-hidden="true">
-            <div className={styles.world} data-dragging={dragging} style={{ transform: `scale(${zoom}) rotateX(${pose.pitch}deg) rotateY(${pose.yaw}deg)` }}>
-              <Model id={id} active={active} />
-            </div>
-          </div>
+          <RealObjectStage state={renderState} onRenderer={attachRenderer} fallback={<><div className={styles.shadow} aria-hidden="true" /><div className={styles.modelScale} aria-hidden="true"><div className={styles.world} data-dragging={dragging} style={{ transform: `scale(${zoom}) rotateX(${pose.pitch}deg) rotateY(${pose.yaw}deg)` }}><Model id={id} active={active} /></div></div></>} />
+          {captureUrl&&<img className={styles.captureImage} src={captureUrl} alt={item.label+" high-resolution render"} data-resolution={captureSize}/>}
+          {capturing&&<div className={styles.captureProgress} role="status">Rendering detailed still…</div>}
         </div>
         <p id="object-studio-instructions" className={styles.instructions}>Drag to rotate · Arrow keys change the angle · Home resets</p>
-        <div className={styles.controls}>
+        <fieldset disabled={capturing||Boolean(captureUrl)} className={styles.controls}>
           <button type="button" className={styles.action} aria-pressed={active} onClick={() => setActive(value => !value)}>{active ? item.actionOn : item.actionOff}</button>
           <div className={styles.angle} role="group" aria-label="Rotation controls">
             <button type="button" aria-label="Rotate left" onClick={() => adjust(-20, 0)}>↶</button>
@@ -179,6 +197,11 @@ export default function ObjectStudio() {
             <button type="button" aria-label="Zoom in" disabled={zoom >= 1.25} onClick={() => setZoom(value => Math.min(1.25, Math.round((value + .125) * 1000) / 1000))}><Plus size={16} /></button>
           </div>
           <button type="button" className={styles.reset} onClick={reset} aria-label="Reset object view"><RotateCcw size={16} aria-hidden="true" /></button>
+        </fieldset>
+        <div className={styles.detailControls}>
+          {capturing?<button type="button" onClick={()=>captureAbort.current?.abort()}>Cancel render</button>:captureUrl?<><button type="button" onClick={clearCapture}>Return to 3D</button><a href={captureUrl} target="_blank" rel="noreferrer">Open {captureSize} image</a></>:<><button type="button" disabled={!renderer} onClick={()=>renderStill(3840,2160)}>4K detail</button><button type="button" disabled={!renderer} onClick={()=>renderStill(7680,4320)}>8K detail</button></>}
+          {captureError&&<p role="alert">{captureError}</p>}
+          <p>{renderer?"High-resolution stills are generated on demand. 8K may require substantial device memory.":"Simplified 3D fallback · high-resolution render unavailable."}</p>
         </div>
       </div>
     </section>

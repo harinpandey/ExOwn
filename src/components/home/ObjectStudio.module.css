@@ -65,3 +65,7 @@
 .stage {touch-action:none;}
 @media(max-width:800px) {.studio {padding-top:48px;gap:14px;} .editorial h2 {margin:9px 0;} .options {margin:12px 0 8px;} .description {font-size:13px!important;margin-bottom:8px;} .stage {height:220px;} .note {margin-top:6px;}}
 @media(max-width:390px) {.stage {height:205px;} .modelScale {transform:scale(.78);} .options button {padding:7px 8px;font-size:12px;}}
+
+/* GPU canvas renders only while this dialog is open. */
+.studio .options{max-height:155px;overflow-y:auto;overscroll-behavior:contain;padding:3px;}.studio .controls{min-width:0;border:0;padding:0;}.controls:disabled{opacity:.55;}.captureImage{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#401019;}.captureProgress{position:absolute;inset:0;display:grid;place-items:center;background:#24050bd9;color:#fff0df;font-size:14px;}.detailControls{margin-top:12px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;}.detailControls button,.detailControls a{border:1px solid #a66e64;background:#39090e;color:#fff0df;min-height:44px;padding:9px 12px;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;font-size:12px;font-weight:750;}.detailControls button:disabled{opacity:.45;}.detailControls p{width:100%;font-size:11px;text-align:center;color:#eac8b6;line-height:1.4;}.detailControls button:hover:not(:disabled),.detailControls a:hover{border-color:#ffe5c8;}.detailControls p[role=alert]{color:#ffd099;}
+@media(max-width:800px){.studio .options{max-height:110px;}.detailControls{margin-top:8px;}.stage{height:235px;}}
