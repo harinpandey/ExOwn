@@ -312,9 +312,9 @@ function LoginContent() {
   };
 
   return (
-    <main className="min-h-[calc(100vh-72px)] bg-[#F3F6F5] dark:bg-[#0B1511] px-4 py-8 sm:py-12 flex items-center justify-center">
-      <section className="w-full max-w-5xl overflow-hidden rounded-2xl border border-[#E1E8E4] dark:border-[#26352E] bg-white dark:bg-[#111D17] shadow-sm grid md:grid-cols-[0.88fr_1.12fr]">
-        <aside className="relative min-h-[230px] md:min-h-[590px] overflow-hidden bg-[#1E5646] text-white p-7 sm:p-10 flex flex-col">
+    <div className="exown-auth-page px-4 py-6 sm:py-12 flex items-center justify-center">
+      <section className="exown-auth-card w-full max-w-5xl overflow-hidden rounded-2xl border border-[#E1E8E4] dark:border-[#26352E] bg-white dark:bg-[#111D17] shadow-sm grid md:grid-cols-[0.88fr_1.12fr]">
+        <aside className="exown-auth-story relative min-h-[230px] md:min-h-[590px] overflow-hidden bg-[#1E5646] text-white p-7 sm:p-10 flex flex-col">
           <Link href="/" className="inline-flex items-center gap-2.5 w-fit" aria-label="ExOwn home">
             <img src="/exown-logo.png" alt="ExOwn" className="h-10 w-auto max-w-[170px] object-contain" />
           </Link>
@@ -344,7 +344,7 @@ function LoginContent() {
           <p className="mt-6 text-xs text-white/60">A marketplace made for student life.</p>
         </aside>
 
-        <div className="flex flex-col justify-center px-6 py-8 sm:px-10 md:px-14 md:py-12">
+        <div className="exown-auth-form flex flex-col justify-center px-5 py-7 sm:px-10 md:px-14 md:py-12">
           <div className="mb-7">
             <p className="text-sm font-semibold text-[#1E5646] dark:text-[#A9CDBB]">Welcome back</p>
             <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-[#13221D] dark:text-[#F1F5F2]">Sign in to ExOwn</h2>
@@ -457,7 +457,7 @@ function LoginContent() {
           </div>
         </div>
       </section>
-    </main>
+    </div>
   );
 }
 

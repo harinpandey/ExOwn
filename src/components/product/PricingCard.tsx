@@ -157,7 +157,7 @@ export default function PricingCard({ product, isOwner: serverIsOwner }: Pricing
     "Campus location not provided";
 
   return (
-    <div className="rounded-2xl border border-[#E4DCD3] bg-[#EFE5DA] p-5 shadow-sm sm:p-7 dark:border-white/10 dark:bg-[#1B302D]">
+    <div className="exown-pricing-card rounded-2xl border border-border-subtle bg-surface p-5 shadow-sm sm:p-7">
       {/* 1. Header Badges: At most one type badge + optional availability */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4DCD3] pb-4 dark:border-white/10">
         <div className="flex flex-wrap items-center gap-2">
