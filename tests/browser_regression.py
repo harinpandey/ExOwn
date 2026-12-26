@@ -22,7 +22,7 @@ class BrowserRegression(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.runner = sync_playwright().start()
-        cls.browser = cls.runner.chromium.launch()
+        cls.browser = cls.runner.chromium.launch(args=["--enable-unsafe-swiftshader"])
 
     @classmethod
     def tearDownClass(cls):
@@ -342,6 +342,65 @@ class BrowserRegression(unittest.TestCase):
                         expect(page.locator("#main-content")).to_be_visible()
                         self.assert_no_overflow(page)
                         page.screenshot(path=str(gallery / f"{name}-{width}-{theme}.png"), animations="disabled")
+
+    def test_13_section_specific_gpu_objects(self):
+        routes = (("/search?category=mobiles-gadgets", "phone", "Turn screen off"),
+                  ("/search?exchange=true", "exchange", "Swap parcels"),
+                  ("/rent", "laptop", "Close the laptop"),
+                  ("/housing", "room", "Switch room light off"),
+                  ("/roommates", "roommates", "Switch room light off"),
+                  ("/travel", "ticket", "Close ticket wallet"),
+                  ("/lpu-news", "news", "Fold newspaper"),
+                  ("/search?listingType=SERVICE", "toolkit", "Close toolkit"),
+                  ("/login", "profile", "Reveal sample details"),
+                  ("/requests", "request", "Close notebook"),
+                  ("/compare", "compare", "Tilt the stand"),
+                  ("/safety", "shield", "Hide check mark"))
+        for path, object_id, action in routes:
+            with self.subTest(path=path):
+                with self.page("gpu-" + object_id, width=390, height=844) as page:
+                    self.visit(page, path)
+                    # Normal navigation has no WebGL viewer or 8K allocations.
+                    expect(page.locator("#object-studio")).to_have_count(0)
+                    trigger = page.get_by_role("button", name="Explore this section in 3D", exact=True)
+                    trigger.click()
+                    dialog = page.get_by_role("dialog", name="Explore this section in 3D")
+                    expect(dialog).to_be_visible()
+                    stage = dialog.get_by_role("group", name="Rotate 3D object")
+                    expect(stage).to_have_attribute("data-object", object_id)
+                    expect(stage.locator('[data-renderer="webgl"] canvas')).to_be_visible(timeout=30000)
+                    before = stage.get_attribute("data-active")
+                    dialog.get_by_role("button", name=action, exact=True).click()
+                    expect(stage).to_have_attribute("data-active", "false" if before == "true" else "true")
+                    dialog.get_by_role("button", name="Rotate right", exact=True).click()
+                    expect(stage).to_have_attribute("data-yaw", "-8")
+                    page.keyboard.press("Escape")
+                    expect(dialog).to_be_hidden()
+                    expect(trigger).to_be_focused()
+                    expect(page.locator("#object-studio")).to_have_count(0)
+                    self.assert_no_overflow(page)
+
+    def test_14_native_8k_render(self):
+        with self.page("native-8k", width=1440, height=900) as page:
+            self.visit(page, "/housing")
+            trigger = page.get_by_role("button", name="Explore housing objects in 3D", exact=True)
+            trigger.click()
+            dialog = page.get_by_role("dialog", name="Explore housing objects in 3D")
+            expect(dialog).to_be_visible()
+            expect(dialog.locator('[data-renderer="webgl"] canvas')).to_be_visible(timeout=30000)
+            dialog.get_by_role("button", name="8K detail", exact=True).click()
+            image = dialog.locator('img[data-resolution="7680 × 4320"]')
+            expect(image).to_be_visible(timeout=120000)
+            image.evaluate("el => el.decode()")
+            self.assertEqual(image.evaluate("el => [el.naturalWidth, el.naturalHeight]"), [7680, 4320])
+            page.screenshot(path=str(ARTIFACTS / "native-8k-preview.png"))
+            dialog.get_by_role("button", name="Return to 3D", exact=True).click()
+            expect(image).to_have_count(0)
+            dialog.get_by_role("button", name="8K detail", exact=True).click()
+            dialog.get_by_role("button", name="Cancel render", exact=True).click()
+            expect(dialog.get_by_role("button", name="8K detail", exact=True)).to_be_enabled(timeout=30000)
+            page.keyboard.press("Escape")
+            expect(dialog).to_be_hidden()
 
     def test_07_anonymous_api_and_private_listing(self):
         with self.page("guest-api") as page:

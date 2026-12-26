@@ -117,7 +117,7 @@ export function buildModel(id) {
   }else if(id==="train"){
     box(2.32,.72,.78,0,.05,0,burg,root,.10);box(2.18,.19,.78,0,.48,0,metal,root,.09);box(2.25,.15,.79,0,-.29,0,ivory);for(let i=0;i<5;i++){if(i===2)continue;for(const z of [-.401,.401])box(.30,.32,.022,-.86+i*.43,.13,z,black,root,.03);}
     for(const x of [-.78,.78])for(const z of [-.33,.33]){const m=cyl(.19,.19,.12,x,-.43,z,dark);m.rotation.x=Math.PI/2;}
-    const door=box(.31,.60,.04,0,.01,.41,metal,root,.02);box(.26,.28,.025,0,.12,.44,black,root,.02);plane(.45,.11,.80,-.10,.422,label("EXOWN","#731e2c"),root);apply=on=>{door.position.x=on?.32:0;};
+    const door=group(0,.01,.41);box(.31,.60,.04,0,0,0,metal,door,.02);box(.26,.28,.025,0,.11,.03,black,door,.02);plane(.45,.11,.80,-.10,.422,label("EXOWN","#731e2c"),root);apply=on=>{door.position.x=on?.32:0;};
   }else if(id==="news"){
     const g=group();box(1.49,.065,1.92,0,0,0,pages,g);const fold=group(-.745,.04,0,g);box(1.49,.025,1.92,.745,0,0,paper,fold);topLabel(1.43,1.83,.745,.014,0,label("LPU NEWS","#f7e8cb","#792735","CAMPUS EDITION / ILLUSTRATION"),fold);for(let i=0;i<8;i++){const m=box(.58,.008,.018,.36,.016,.24+i*.065,dark,fold,.001);m.scale.x=1-(i%3)*.12;}apply=on=>{fold.rotation.z=on?1.1:0;};
   }else if(id==="toolkit"){

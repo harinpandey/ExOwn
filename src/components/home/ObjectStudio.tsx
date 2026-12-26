@@ -166,7 +166,7 @@ export default function ObjectStudio({ collection = "home" }: {collection?:Objec
         </div>
         <p className={styles.description}>{item.description}</p>
         <Link className={styles.browse} href={objectLink(item,selectedCampus)}>Browse related listings <ArrowUpRight size={18} aria-hidden="true" /></Link>
-        <p className={styles.note}>Illustrative 3D models, not individual live listings.</p>
+        <p className={styles.note}>Original illustrative 3D models, not scans or individual live listings.</p>
       </div>
       <div className={styles.viewer}>
         <div className={styles.viewerTop}><span>OBJECT VIEWER / 0{objects.findIndex(object => object.id === id) + 1}</span><span>360°</span></div>
@@ -201,7 +201,7 @@ export default function ObjectStudio({ collection = "home" }: {collection?:Objec
         <div className={styles.detailControls}>
           {capturing?<button type="button" onClick={()=>captureAbort.current?.abort()}>Cancel render</button>:captureUrl?<><button type="button" onClick={clearCapture}>Return to 3D</button><a href={captureUrl} target="_blank" rel="noreferrer">Open {captureSize} image</a></>:<><button type="button" disabled={!renderer} onClick={()=>renderStill(3840,2160)}>4K detail</button><button type="button" disabled={!renderer} onClick={()=>renderStill(7680,4320)}>8K detail</button></>}
           {captureError&&<p role="alert">{captureError}</p>}
-          <p>{renderer?"High-resolution stills are generated on demand. 8K may require substantial device memory.":"Simplified 3D fallback · high-resolution render unavailable."}</p>
+          <p>{renderer?"High-resolution stills are generated on demand. 8K may require substantial device memory.":"Simplified preview · high-resolution rendering needs WebGL 2."}</p>
         </div>
       </div>
     </section>
