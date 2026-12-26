@@ -1,5 +1,4 @@
 "use client";
-import ObjectExplorerButton from "@/components/objects/ObjectExplorerButton";
 
 
 import { useEffect, useState } from "react";
@@ -30,7 +29,7 @@ export default function MovingOutDeals() {
   return (
     <section className={styles.deals} aria-labelledby="moving-deals-heading">
       <div className={styles.dealsHeader}>
-        <div className="flex flex-wrap items-center gap-3"><h2 id="moving-deals-heading">Moving-out deals</h2><ObjectExplorerButton collection="home" label="Explore moving-out objects in 3D"/></div>
+        <h2 id="moving-deals-heading">Moving-out deals</h2>
         <div className={styles.filters} role="group" aria-label="Filter moving-out deals">
           <button type="button" className={styles.filter} aria-pressed={!budgetOnly} onClick={() => setBudgetOnly(false)}>All</button>
           <button type="button" className={styles.filter} aria-pressed={budgetOnly} onClick={() => setBudgetOnly(true)}>Under ₹500</button>

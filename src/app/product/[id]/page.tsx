@@ -1,5 +1,3 @@
-import ObjectExplorerButton from "@/components/objects/ObjectExplorerButton";
-import { collectionForRoute } from "@/components/objects/catalog";
 import Link from "next/link";
 import { Shield, ChevronRight, FileText, Layers, RefreshCw } from "lucide-react";
 import ReportButton from "@/components/ui/ReportButton";
@@ -87,7 +85,6 @@ export default async function ProductDetailsPage({ params }: { params: Promise<{
         <div className="lg:col-span-7 space-y-6">
           {/* Gallery Viewport */}
           <ImageGallery images={product.images} title={product.title} />
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-surface p-3"><p className="text-xs text-muted-foreground">Explore an illustrative object from this category, not the actual item for sale.</p><ObjectExplorerButton collection={collectionForRoute("/category/"+(product.category?.slug||""),new URLSearchParams({listingType:product.listingType||""}).toString())} label="Explore this product category in 3D"/></div>
 
           {/* Description Section */}
           <div className="rounded-2xl border border-[#E4DCD3] bg-[#EFE5DA] p-5 sm:p-7 shadow-sm dark:border-white/10 dark:bg-[#1B302D]">

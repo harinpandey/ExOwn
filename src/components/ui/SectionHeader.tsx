@@ -1,5 +1,3 @@
-import ObjectExplorerButton from "@/components/objects/ObjectExplorerButton";
-import { collectionForRoute } from "@/components/objects/catalog";
 import { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
@@ -47,13 +45,13 @@ export default function SectionHeader({
       </div>
 
       {href && (
-        <div className="flex flex-wrap items-center gap-2"><ObjectExplorerButton collection={collectionForRoute(href.split("?")[0],href.split("?")[1]||"")} label={"Explore "+title+" objects in 3D"}/><Link
+        <Link
           href={href}
           className="marketplace-button-outline inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold"
         >
           <span>{action}</span>
           <ArrowRight size={14} />
-        </Link></div>
+        </Link>
       )}
     </div>
   );

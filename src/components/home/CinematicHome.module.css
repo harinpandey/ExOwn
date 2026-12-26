@@ -20,12 +20,12 @@
 .spot:last-of-type .spotLabel { left:0; transform:none; }
 .spot:nth-last-of-type(2) .spotLabel { left:auto; right:0; transform:none; }
 .spot:hover .spotLabel,.spot:focus-visible .spotLabel { display:block; }
-.detail { position: relative; padding: 28px; background: #fdf3e6; color:#38050c; }
+.detail { position: relative; padding: 28px; background: var(--surface); color:var(--foreground); }
 .detail h2 { font-size: 32px; font-weight: 800; letter-spacing: -.04em; margin: 10px 0; }
 .detail p { margin-bottom: 15px; }
 .disclaimer { font-size: 12px; opacity: .78; }
 .close { position:absolute; right:12px; top:12px; min-width:44px; min-height:44px; display:grid; place-items:center; cursor:pointer; }
-.deals { padding: clamp(24px,3vw,48px) 3.25%; background: #fdf3e6; color:#38050c; }
+.deals { padding: clamp(24px,3vw,48px) 3.25%; background: var(--surface); color:var(--foreground); }
 .dealsHeader { display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:26px; }
 .dealsHeader h2 { font-size:clamp(28px,3.45vw,57px); font-weight:800; line-height:1.1; letter-spacing:-.05em; }
 .filters { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }

@@ -1,5 +1,4 @@
 "use client";
-import RouteObjectButton from "@/components/objects/RouteObjectButton";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -24,7 +23,6 @@ export default function ExperienceSwitcher() {
     return () => window.removeEventListener("popstate",sync);
   },[pathname]);
   return <nav className="exown-nav-services" aria-label="ExOwn services">
-    <RouteObjectButton/>
     {destinations.map(item => {
       const Icon=item.icon;
       const active=item.id==="market" ? (pathname==="/" || pathname==="/search"&&!query.exchange&&query.type!=="RENT") : item.id==="exchange" ? pathname==="/search"&&query.exchange : item.id==="rentals" ? pathname==="/rent"||pathname==="/search"&&query.type==="RENT" : pathname===item.href||pathname.startsWith(item.href+"/");

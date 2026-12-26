@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import type { ElementType } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useTheme } from "next-themes";
 import { useAuth } from "@/context/AuthContext";
 import { isCurrentUserAdmin } from "@/actions/admin";
 import {
@@ -17,7 +16,6 @@ import {
   LogOut,
   MapPin,
   MessageSquare,
-  Moon,
   Package,
   Plus,
   Search,
@@ -25,7 +23,6 @@ import {
   ShieldCheck,
   ShoppingBag,
   Ticket,
-  Sun,
   User,
   UserPlus,
 } from "lucide-react";
@@ -49,8 +46,6 @@ export default function Navbar() {
   const { user, logout } = useAuth();
   const { notifications, unreadCount, markRead, markAllRead } = useNotifications();
   const { selectedCampus, setSelectedCampus, campusObj } = useLocation();
-  const { theme, setTheme } = useTheme();
-  const [themeMounted, setThemeMounted] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isLoginPopupOpen, setIsLoginPopupOpen] = useState(false);
@@ -63,10 +58,6 @@ export default function Navbar() {
   const loginPopupRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
   const currentUserId = user?.uid;
-
-  useEffect(() => {
-    setThemeMounted(true);
-  }, []);
 
   useEffect(() => {
     const syncSearchContext = () => {
@@ -222,20 +213,6 @@ export default function Navbar() {
               <MessageSquare size={18} />
               <span className="hidden md:inline">Chat</span>
             </Link>
-          )}
-
-          {/* Theme toggle — restored to its original place before notifications. */}
-          {themeMounted && (
-            <button
-              type="button"
-              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-              className="theme-toggle-button tap-target rounded-xl border p-2 transition"
-              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-              aria-pressed={theme === "dark"}
-              title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            >
-              {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
-            </button>
           )}
 
           {/* Notifications Dropdown Popup */}
@@ -422,7 +399,6 @@ export default function Navbar() {
                       <ProfileLink href="/chat" icon={MessageSquare} label="Messages" />
                       <ProfileLink href="/compare" icon={GitCompare} label="Compare Hub" />
                       <ProfileLink href="/settings" icon={Settings} label="Settings" />
-                      {themeMounted && <button type="button" className="exown-mobile-theme" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>{theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}{theme === "dark" ? "Light mode" : "Dark mode"}</button>}
                       {isAdmin && <ProfileLink href="/admin" icon={ShieldCheck} label="Admin Console" />}
 
                       <div className="my-1.5 h-px bg-gray-100 dark:bg-[#EFE5DA]/10" />
@@ -476,7 +452,6 @@ export default function Navbar() {
                       <ProfileLink href="/login" icon={User} label="My Profile" />
                       <ProfileLink href="/login" icon={ShoppingBag} label="Orders & Requests" />
                       <ProfileLink href="/login" icon={Heart} label="Wishlist" />
-                      {themeMounted && <button type="button" className="exown-mobile-theme" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>{theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}{theme === "dark" ? "Light mode" : "Dark mode"}</button>}
                       <ProfileLink href="/compare" icon={GitCompare} label="Compare Hub" />
                       <ProfileLink href="/safety" icon={ShieldCheck} label="Campus Safety Guidelines" />
                       <ProfileLink href="/faq" icon={HelpCircle} label="24x7 Help Desk" />

@@ -1,4 +1,3 @@
-import ObjectExplorerButton from "@/components/objects/ObjectExplorerButton";
 import Link from "next/link";
 import {
   Car,
@@ -40,7 +39,6 @@ export default function VisualCategoryRail() {
   return (
     <section className="border-b border-[#E4DCD3] bg-[#EFE5DA]" aria-label="Explore campus categories">
       <div className="container mx-auto px-3 sm:px-4">
-        <div className="flex items-center justify-between gap-2 pt-2"><span className="text-xs font-bold text-muted-foreground">Explore categories</span><ObjectExplorerButton collection="market" label="Explore marketplace categories in 3D"/></div>
         <nav className="flex items-stretch gap-2 overflow-x-auto py-2 no-scrollbar sm:justify-between sm:gap-3" aria-label="Product categories">
           {VISUAL_CATEGORIES.map((category, index) => {
             const Icon = category.icon;
@@ -58,7 +56,7 @@ export default function VisualCategoryRail() {
                     : "text-[#526663] hover:bg-[#F3EEE8] hover:text-[#17645F]"
                 )}
               >
-                <Icon size={21} strokeWidth={isForYou ? 2 : 1.8} aria-hidden="true" />
+                <span className="exown-category-object" aria-hidden="true"><Icon size={24} strokeWidth={isForYou ? 2 : 1.8} /></span>
                 <span className="max-w-full truncate text-[10px] font-semibold sm:text-[11px]">
                   {category.label}
                 </span>

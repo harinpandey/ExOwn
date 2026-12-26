@@ -1,5 +1,3 @@
-import ObjectExplorerButton from "@/components/objects/ObjectExplorerButton";
-import { collectionForRoute } from "@/components/objects/catalog";
 import { SlidersHorizontal } from "lucide-react";
 import ProductCard from "@/components/ui/ProductCard";
 import { searchProducts } from "@/actions/product";
@@ -128,7 +126,7 @@ export default async function SearchPage({
 
   return (
     <div className="exown-search-page container mx-auto px-4 py-6 text-foreground">
-      <div className="exown-page-intro flex flex-wrap items-start justify-between gap-3"><div><p className="exown-kicker">ExOwn marketplace</p><h1>{listingType === "RENT" ? "Find rentals" : isExchange ? "Exchange items" : listingType === "SERVICE" ? "Find campus services" : rawQuery ? "Search results" : "Explore the marketplace"}</h1><p>Find items and services from your selected campus.</p></div><ObjectExplorerButton collection={collectionForRoute("/search",new URLSearchParams({listingType:listingType||"",exchange:isExchange?"true":"",category:categorySlug||""}).toString())} label="Explore search category in 3D"/></div>
+      <div className="exown-page-intro flex flex-wrap items-start justify-between gap-3"><div><p className="exown-kicker">ExOwn marketplace</p><h1>{listingType === "RENT" ? "Find rentals" : isExchange ? "Exchange items" : listingType === "SERVICE" ? "Find campus services" : rawQuery ? "Search results" : "Explore the marketplace"}</h1><p>Find items and services from your selected campus.</p></div></div>
       <SearchMomentsTrigger query={effectiveQuery} category={categorySlug} listingType={listingType} />
       <div className="flex flex-col gap-4 md:flex-row md:gap-6">
 

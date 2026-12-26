@@ -1,4 +1,3 @@
-import ObjectExplorerButton from "@/components/objects/ObjectExplorerButton";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, Newspaper } from "lucide-react";
 import { getPublishedLpuNews } from "@/lib/lpu-news";
@@ -29,7 +28,7 @@ export default async function LpuNewsPreview() {
             University updates, events, academics and placement notices.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3"><ObjectExplorerButton collection="news" label="Explore campus newspaper in 3D"/><Link href="/lpu-news" className="inline-flex shrink-0 items-center gap-1 text-xs font-black text-primary hover:underline">All news <ArrowRight size={14}/></Link></div>
+        <div className="flex flex-wrap items-center gap-3"><Link href="/lpu-news" className="inline-flex shrink-0 items-center gap-1 text-xs font-black text-primary hover:underline">All news <ArrowRight size={14}/></Link></div>
       </div>
 
       {result.articles.length > 0 ? (
