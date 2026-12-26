@@ -1,1 +1,5 @@
-.preview{position:relative;display:grid;place-items:center;width:100%;min-width:0;min-height:190px;isolation:isolate;border-radius:14px;overflow:hidden;}.preview>div:first-child{max-width:100%;}@media(max-width:639px){.preview{min-height:115px;}}
+.preview{position:relative;display:grid;place-items:center;width:100%;max-width:360px;min-width:0;min-height:190px;margin:auto;isolation:isolate;border-radius:14px;overflow:hidden;cursor:grab;touch-action:pan-y;user-select:none;background:radial-gradient(ellipse,#63313c44,transparent 75%);}
+.preview:active{cursor:grabbing;}.preview:focus-visible{outline:2px solid var(--accent);outline-offset:4px;}.fallback{width:100%;max-width:100%;pointer-events:none;transition:transform .18s ease;}
+.preview canvas{pointer-events:none;}
+@media(max-width:639px){.preview{max-width:225px;min-height:115px;}.fallback{max-width:200px;}}
+@media(prefers-reduced-motion:reduce){.fallback{transition:none;}}

@@ -1,11 +1,11 @@
-import ObjectExplorerButton from "@/components/objects/ObjectExplorerButton";
+import LiveArtwork from "@/components/objects/LiveArtwork";
 import styles from "./ExperienceArtwork.module.css";
 
 type ExperienceKind = "housing" | "roommates" | "rentals" | "tickets" | "news";
 
 /** A small, self-contained editorial illustration; never represents real inventory. */
 export default function ExperienceArtwork({ kind }: { kind: ExperienceKind }) {
-  return <ObjectExplorerButton collection={kind==="housing"?"housing":kind} variant="artwork" label={"Explore "+kind+" objects in 3D"}><div className={styles.art} aria-hidden="true">
+  return <LiveArtwork key={kind} collection={kind}><div className={styles.art} aria-hidden="true">
     <svg viewBox="0 0 320 210" fill="none" xmlns="http://www.w3.org/2000/svg">
       <ellipse cx="160" cy="175" rx="118" ry="20" fill="#381017" opacity=".15"/>
       {kind === "housing" || kind === "roommates" ? <>
@@ -27,5 +27,5 @@ export default function ExperienceArtwork({ kind }: { kind: ExperienceKind }) {
         <g transform="translate(87 24) rotate(-8 74 79)"><rect y="7" width="150" height="157" rx="5" fill="#7c5145"/><rect width="150" height="157" rx="4" fill="#faebd6"/><path d="M15 45H135M15 53H135" stroke="#71303b" strokeWidth="2"/><text x="15" y="32" fill="#6b2029" fontSize="21" fontWeight="bold">LPU NEWS</text><rect x="15" y="64" width="76" height="43" fill="#a54d48"/><path d="M99 66H135M99 75H135M99 84H135M99 93H135M15 120H135M15 129H135M15 138H104" stroke="#9e776a" strokeWidth="2"/></g>
       </>}
     </svg>
-  </div></ObjectExplorerButton>;
+  </div></LiveArtwork>;
 }
