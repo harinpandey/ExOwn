@@ -30,7 +30,10 @@ export default function CinematicHero() {
         <p className={styles.brandLine}>Exchange. Own. Repeat.</p>
         <h1 id="moving-out-title"><span>Moving</span><span>out?</span></h1>
         <p className={styles.subtitle}>Give your gear a second semester.</p>
-        <Link href="/sell" className={styles.red}>List an item <ArrowUpRight size={20} aria-hidden="true" /></Link>
+        <div className={styles.heroActions}>
+          <Link href="/sell" className={styles.red}>List an item <ArrowUpRight size={20} aria-hidden="true" /></Link>
+          <a href="#object-studio" className={styles.hero3D}>Explore in 3D <ArrowUpRight size={15} aria-hidden="true" /></a>
+        </div>
       </div>
       <div className={styles.scene} onPointerMove={move} onPointerLeave={e => e.currentTarget.style.removeProperty("--scene-yaw")}>
         <img src="/cinematic/moving-out-scene.avif" alt="Open moving box with a lamp, books, tennis racket, yoga mat and plant" width={640} height={340} fetchPriority="high" decoding="async" className={styles.sceneArt} />

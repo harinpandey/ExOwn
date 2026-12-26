@@ -16,6 +16,7 @@ import {
 import VisualCategoryRail from "@/components/home/VisualCategoryRail";
 import CinematicHero from "@/components/home/CinematicHero";
 import TextbookStory from "@/components/home/TextbookStory";
+import ObjectStudio from "@/components/home/ObjectStudio";
 import LpuNewsPreview from "@/components/home/LpuNewsPreview";
 import TrendingDeals from "@/components/home/TrendingDeals";
 import MovingOutDeals from "@/components/home/MovingOutDeals";
@@ -54,6 +55,7 @@ export default function Home() {
       {/* 1. Visual Category Rail (Merchandising Top Bar) */}
       <CinematicHero />
       <MovingOutDeals />
+      <ObjectStudio />
       <TextbookStory />
       <VisualCategoryRail />
 

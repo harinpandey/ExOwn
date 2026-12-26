@@ -80,3 +80,9 @@
 .dealsGrid :global(article.motion-listing-card) > div:nth-child(2) > div:nth-child(2) > div:first-child > span:first-child { color:#38050c !important; font-size:clamp(17px,1.65vw,25px); }
 :global(.dark) .dealsGrid :global(article.motion-listing-card) h3,
 :global(.dark) .dealsGrid :global(article.motion-listing-card) > div:nth-child(2) > div:nth-child(2) > div:first-child > span:first-child { color:#fff2da !important; }
+
+/* Visible first-screen entry point for the interactive object collection. */
+.heroActions { display:flex; align-items:flex-start; flex-wrap:wrap; gap:8px 14px; pointer-events:auto; }
+.hero3D { display:inline-flex; gap:6px; align-items:center; min-height:44px; color:#fff2da; font-size:14px; font-weight:750; text-underline-offset:4px; text-decoration:underline; }
+.hero3D:focus-visible { outline:3px solid #ffbf88; outline-offset:3px; }
+@media(max-width:850px) { .heroActions { align-self:start; justify-self:start; gap:3px; } .hero3D { font-size:12px; min-height:44px; } }
