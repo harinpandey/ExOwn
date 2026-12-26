@@ -69,7 +69,7 @@ export default function ChatInboxPage() {
   );
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-4xl h-[calc(100vh-140px)] md:h-[calc(100vh-200px)] flex flex-col">
+    <div className="exown-inbox container mx-auto px-4 py-6 max-w-4xl flex flex-col">
       <h1 className="text-3xl font-bold mb-6">Messages</h1>
 
       <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-sm flex-1 flex flex-col overflow-hidden">
@@ -77,7 +77,7 @@ export default function ChatInboxPage() {
           <div className="relative">
             <input
               type="text"
-              placeholder="Search conversations..."
+              placeholder="Search conversations..." aria-label="Search conversations"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 focus:ring-2 focus:ring-primary outline-none transition-all"

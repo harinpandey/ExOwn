@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import VisualCategoryRail from "@/components/home/VisualCategoryRail";
+import CinematicHero from "@/components/home/CinematicHero";
 import LpuNewsPreview from "@/components/home/LpuNewsPreview";
 import TrendingDeals from "@/components/home/TrendingDeals";
 import MovingOutDeals from "@/components/home/MovingOutDeals";
@@ -50,24 +51,16 @@ export default function Home() {
   return (
     <div className="exown-home exown-shell pb-16">
       {/* 1. Visual Category Rail (Merchandising Top Bar) */}
+      <CinematicHero />
       <VisualCategoryRail />
-
-      {/* 3. Full-width image-led campus advertising */}
-      <Suspense fallback={null}>
-        <CampusSpotlight />
-      </Suspense>
-
-      {/* 3. LPU News (independent news database) */}
-      <Suspense fallback={<div className="container mx-auto px-4 py-7"><SectionSkeleton count={4} /></div>}>
-        <LpuNewsPreview />
-      </Suspense>
+      <MovingOutDeals />
 
       {/* 4. Trending on Campus Shelf */}
       <ProductShelf
         eyebrow="Campus Activity"
         icon={<Flame size={14} className="text-[#FF6845]" />}
         title="Trending on Campus"
-        description="Most viewed and active student listings across your university."
+        description="Explore active listings from your university."
         href="/search?sort=trending"
         action="View All"
       >
@@ -76,19 +69,6 @@ export default function Home() {
         </Suspense>
       </ProductShelf>
 
-      {/* 5. Moving Out Clearance Shelf (Signature ExOwn Campus Experience) */}
-      <ProductShelf
-        eyebrow="Graduating Seniors"
-        icon={<Zap size={14} className="text-[#FF6845]" />}
-        title="Moving Out Deals"
-        description="Seniors and relocating students clearing their rooms with instant hostel pickup."
-        href="/search?movingOut=true"
-        action="Explore Deals"
-      >
-        <Suspense fallback={<SectionSkeleton count={5} />}>
-          <MovingOutDeals />
-        </Suspense>
-      </ProductShelf>
 
       {/* 6. Recently Viewed Listings (If any stored locally) */}
       <RecentlyViewedSection />
@@ -126,7 +106,7 @@ export default function Home() {
         eyebrow="Flexible Terms"
         icon={<RefreshCw size={14} className="text-[#17645F]" />}
         title="Campus Rentals"
-        description="Bicycles, mini-fridges, and equipment available on semester rental terms."
+        description="Browse equipment and everyday essentials available to rent."
         href="/search?listingType=RENT"
         action="All Rentals"
       >
@@ -134,6 +114,9 @@ export default function Home() {
           <PopularRentals />
         </Suspense>
       </ProductShelf>
+
+      <Suspense fallback={null}><CampusSpotlight /></Suspense>
+      <Suspense fallback={<div className="container mx-auto px-4 py-7"><SectionSkeleton count={4} /></div>}><LpuNewsPreview /></Suspense>
 
       {/* 10. Campus Services & Housing Discovery Feature Grid */}
       <section className="border-y border-[#E4DCD3] bg-[#F3EEE8] py-14">

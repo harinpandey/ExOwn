@@ -4,12 +4,13 @@ export default function SortSelect({ defaultValue }: { defaultValue: string }) {
   return (
     <select
       name="sort"
+      aria-label="Sort listings"
       defaultValue={defaultValue}
       onChange={(e) => {
         const form = e.target.form;
-        if (form) form.submit();
+        if (form) form.requestSubmit();
       }}
-      className="bg-transparent border-none font-medium focus:ring-0 cursor-pointer text-gray-900 dark:text-white"
+      className="exown-sort-control cursor-pointer rounded-lg border border-border-subtle bg-surface px-3 py-2 text-sm font-semibold text-foreground"
     >
       <option value="">Newest First</option>
       <option value="trending">Trending</option>

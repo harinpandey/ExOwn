@@ -34,7 +34,7 @@ export default function MobileNav() {
 
   const getSellHref = (type?: "RENT" | "EXCHANGE" | "SERVICE" | "TICKET") => {
     const destination = type === "TICKET"
-      ? "/sell?category=tickets-events"
+      ? "/travel/list"
       : type
         ? `/sell?type=${type}`
         : "/sell";
@@ -104,25 +104,16 @@ export default function MobileNav() {
       )}
 
 
-      <button
-        type="button"
-        onClick={() => setIsCreateOpen((value) => !value)}
-        style={{ bottom: "calc(env(safe-area-inset-bottom) + 76px)" }}
-        className="fixed left-1/2 z-50 flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full border-4 border-[#F3EEE8] bg-[#FF6845] text-[#102A28] shadow-[0_3px_10px_rgba(19,34,29,0.12)] transition hover:bg-[#E95736] active:scale-95 lg:hidden"
-        aria-label="Post something"
-        aria-expanded={isCreateOpen}
-      >
-        <Plus size={24} className={isCreateOpen ? "rotate-45 transition-transform" : "transition-transform"} />
-      </button>
+
 
       <nav
         aria-label="Main mobile navigation"
         className="fixed bottom-0 left-0 right-0 z-50 border-t border-[#E4DCD3] bg-[#F3EEE8] exown-mobile-nav pt-1.5 shadow-[0_-2px_10px_rgba(19,34,29,0.04)] lg:hidden"
       >
-        <div className="mx-auto grid max-w-md grid-cols-4 items-center px-2">
-          {navItems.map((item) => (
-            <MobileNavLink key={item.name} item={item} pathname={pathname} />
-          ))}
+        <div className="mx-auto grid max-w-md grid-cols-5 items-center px-2">
+          {navItems.slice(0, 2).map(item => <MobileNavLink key={item.name} item={item} pathname={pathname} />)}
+          <button type="button" className="exown-mobile-post" aria-label="Post something" aria-expanded={isCreateOpen} onClick={() => setIsCreateOpen(value => !value)}><span><Plus size={22} aria-hidden="true" /></span><span>Post</span></button>
+          {navItems.slice(2).map(item => <MobileNavLink key={item.name} item={item} pathname={pathname} />)}
         </div>
       </nav>
     </>

@@ -476,17 +476,18 @@ export async function getVerifiedSellersProducts(campus?: string) {
   }
 }
 
-export async function getMovingOutProducts(campus?: string) {
+export async function getMovingOutProducts(campus?: string, budgetOnly = false) {
   try {
     const campusId = await resolveCampusId(campus);
     if (!campusId || !process.env.DATABASE_URL) return [];
 
-    return await getCached(`home:moving-out-products:${campusId}`, 45, () => withRetry(() => prisma.product.findMany({
+    return await getCached(`home:moving-out-products:${campusId}:${budgetOnly === true ? "under500" : "all"}`, 45, () => withRetry(() => prisma.product.findMany({
       where: {
         status: "LIVE",
         inventory: { gt: 0 },
         isUrgent: true,
         campusId,
+        ...(budgetOnly === true ? { price: { lt: 500 } } : {}),
       },
       take: 8,
       orderBy: { createdAt: "desc" },

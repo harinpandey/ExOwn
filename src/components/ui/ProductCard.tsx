@@ -188,15 +188,15 @@ export default function ProductCard({
   });
 
   const formattedCondition = formatCondition(condition);
-  const formattedLocation = "📍 Pickup location shared privately by seller";
+  const formattedLocation = "Pickup details shared privately";
   const formattedPrice = typeof price === "number" ? price.toLocaleString("en-IN") : "0";
   const originalImage = image?.trim();
   const displayImage = useOriginalImage ? originalImage : cloudinaryDisplayUrl(originalImage || "", 640);
 
   return (
-    <article className="motion-listing-card group relative flex h-full flex-col overflow-hidden rounded-2xl border border-[#E4DCD3] bg-[#EFE5DA] shadow-[0_1px_3px_rgba(19,34,29,0.035)] transition hover:border-[#C8D6D0] hover:shadow-[0_4px_14px_rgba(19,34,29,0.06)]">
+    <article className="motion-listing-card group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface transition">
       {/* 1. Media Section with Consistent Aspect Ratio */}
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F1F5F3]">
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-soft">
         {displayImage && !imgError ? (
           <>
             {imgLoading && (
@@ -287,19 +287,19 @@ export default function ProductCard({
       </div>
 
       {/* 2. Card Content & Metadata */}
-      <div className="flex flex-1 flex-col p-3.5 sm:p-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-1 p-3 sm:p-4">
         {/* Product Title */}
         <h3
-          className="line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-tight text-[#183B38] transition-colors group-hover:text-[#17645F]"
+          className="line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-snug text-foreground sm:text-base"
           title={title}
         >
           {title}
         </h3>
 
         {/* Price & Rent indicator */}
-        <div className="mt-2 flex items-baseline justify-between gap-2">
+        <div className="mt-1 flex flex-wrap items-baseline justify-between gap-1.5">
           <div className="flex items-baseline gap-1">
-            <span className="text-lg font-extrabold tracking-tight text-[#183B38]">
+            <span className="listing-price text-lg font-extrabold tracking-tight text-foreground sm:text-xl">
               ₹{formattedPrice}
             </span>
             {listingType === "RENT" && (
@@ -318,8 +318,8 @@ export default function ProductCard({
         </div>
 
         {/* Location & Time Footer */}
-        <div className="mt-auto border-t border-[#E4DCD3] pt-3 text-[11px] text-[#526663]">
-          <div className="flex items-center justify-between gap-2">
+        <div className="mt-auto border-t border-border-subtle pt-2 text-[11px] text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
             <div className="flex min-w-0 items-center gap-1">
               <MapPin size={12} className="shrink-0 text-[#526663]" />
               <span className="truncate">{formattedLocation}</span>

@@ -15,14 +15,14 @@ if os.getenv("EXOWN_BROWSER_TEST") != "1" or BASE != "http://127.0.0.1:3100":
 
 ARTIFACTS = Path("test-artifacts")
 ARTIFACTS.mkdir(exist_ok=True)
-WIDTHS = (320, 360, 390, 430, 768, 1024, 1440, 1920)
+WIDTHS = (320, 360, 375, 390, 430, 768, 1024, 1280, 1440, 1920)
 
 
 class BrowserRegression(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.runner = sync_playwright().start()
-        cls.browser = cls.runner.chromium.launch()
+        cls.browser = cls.runner.chromium.launch(args=["--enable-unsafe-swiftshader"])
 
     @classmethod
     def tearDownClass(cls):
@@ -136,6 +136,58 @@ class BrowserRegression(unittest.TestCase):
                     expect(dialog).to_be_hidden()
                     expect(trigger).to_be_focused()
 
+    def test_09_cinematic_home_interactions(self):
+        for width in (320, 390, 768, 1440):
+            with self.subTest(width=width):
+                with self.page(f"cinematic-{width}", width=width) as page:
+                    self.visit(page, "/")
+                    hero = page.locator('section[aria-labelledby="moving-out-title"]')
+                    expect(hero.get_by_role("heading", name=re.compile("Moving.*out", re.I))).to_be_visible()
+                    art = hero.locator("img")
+                    expect(art).to_be_visible()
+                    art.evaluate("el => el.decode()")
+                    self.assertGreater(art.evaluate("el => el.naturalWidth"), 0)
+                    for label, query in (("Desk lamp", "desk%20lamp"), ("Tennis racket", "tennis%20racket"), ("Yoga mat", "yoga%20mat"), ("Money plant", "plant")):
+                        spot = hero.get_by_role("button", name=label, exact=True)
+                        spot.click()
+                        dialog = page.get_by_role("dialog", name=label)
+                        expect(dialog).to_be_visible()
+                        expect(dialog.get_by_role("link", name="Explore listings")).to_have_attribute("href", re.compile("/search\\?q=" + query))
+                        page.keyboard.press("Escape")
+                        expect(dialog).to_be_hidden()
+                        expect(spot).to_be_focused()
+                    deals = page.locator('section[aria-labelledby="moving-deals-heading"]')
+                    affordable = deals.get_by_role("link", name="View details for Browser fixture notebook Alpha")
+                    expensive = deals.get_by_role("link", name="View details for Browser fixture clearance chair")
+                    expect(affordable).to_be_visible()
+                    expect(expensive).to_be_visible()
+                    deals.get_by_role("button", name="Under ₹500").click()
+                    expect(deals.get_by_role("button", name="Under ₹500")).to_have_attribute("aria-pressed", "true")
+                    expect(deals.get_by_role("link", name="View all deals")).to_have_attribute("href", "/search?movingOut=true&maxPrice=499.99")
+                    expect(affordable).to_be_visible()
+                    expect(expensive).to_have_count(0)
+                    deals.get_by_role("button", name="All", exact=True).click()
+                    expect(expensive).to_be_visible()
+                    expect(page.locator("#object-studio")).to_have_count(0)
+                    expect(page.get_by_role("button", name="Explore in 3D", exact=True)).to_have_count(0)
+                    self.assert_no_overflow(page)
+
+    def test_10_dark_theme_is_permanent(self):
+        for width in (320, 390, 1440):
+            with self.subTest(width=width):
+                with self.page(f"dark-only-{width}", width=width, color_scheme="light") as page:
+                    page.add_init_script("localStorage.setItem('theme', 'light')")
+                    self.visit(page, "/")
+                    expect(page.locator("html")).to_have_class(re.compile(r"\bdark\b"))
+                    self.assertEqual(page.locator("html").evaluate("el => getComputedStyle(el).colorScheme"), "dark")
+                    expect(page.get_by_role("button", name=re.compile("Switch to (light|dark) mode"))).to_have_count(0)
+                    expect(page.get_by_role("button", name="Explore this section in 3D")).to_have_count(0)
+                    self.visit(page, "/search?campus=lpu")
+                    expect(page.locator("html")).to_have_class(re.compile(r"\bdark\b"))
+                    page.reload(wait_until="domcontentloaded")
+                    expect(page.locator("html")).to_have_class(re.compile(r"\bdark\b"))
+                    self.assert_no_overflow(page)
+
     def test_03_search_sort_and_empty_state(self):
         with self.page("search-sort", width=390) as page:
             self.visit(page, "/search?campus=lpu&q=notebook&page=invalid")
@@ -143,10 +195,10 @@ class BrowserRegression(unittest.TestCase):
             beta = page.get_by_role("link", name="View details for Browser fixture notebook Beta")
             expect(alpha).to_be_visible()
             expect(beta).to_be_visible()
-            page.locator('select[name="sort"]').select_option("price_desc")
+            page.locator("#main-content").get_by_role("combobox", name="Sort listings").select_option("price_desc")
             expect(page).to_have_url(re.compile("sort=price_desc"))
             expect(beta).to_be_visible()
-            ids = page.locator('a[aria-label^="View details for Browser fixture notebook"]').evaluate_all(
+            ids = page.locator('#main-content a[aria-label^="View details for Browser fixture notebook"]').evaluate_all(
                 "els => els.map(el => el.getAttribute('href'))"
             )
             self.assertEqual(ids, ["/product/browser-book-b", "/product/browser-book-a"])
@@ -200,6 +252,85 @@ class BrowserRegression(unittest.TestCase):
                 with self.page("section-" + path.strip("/").replace("/", "-")) as page:
                     self.visit(page, path)
                     self.assert_no_overflow(page)
+
+    def test_11_mobile_filter_preserves_rental_mode(self):
+        with self.page("mobile-filter-mode", width=390) as page:
+            self.visit(page, "/search?campus=lpu&listingType=RENT")
+            main = page.locator("#main-content")
+            toggle = main.get_by_role("button", name=re.compile("Filters", re.I)).first
+            toggle.click()
+            minimum = main.locator('input[name="minPrice"]')
+            expect(minimum).to_be_visible()
+            minimum.fill("1")
+            main.get_by_role("button", name=re.compile("Apply.*Filters", re.I)).click()
+            expect(page).to_have_url(re.compile("minPrice=1"))
+            params = parse_qs(urlsplit(page.url).query)
+            self.assertEqual(params.get("listingType"), ["RENT"])
+            self.assertEqual(params.get("campus"), ["lpu"])
+            self.assert_no_overflow(page)
+
+    def test_12_full_site_visual_review(self):
+        routes = ("/", "/search?campus=lpu", "/product/browser-book-a", "/product/browser-rental",
+                  "/rent", "/housing", "/roommates", "/campus-living", "/travel", "/travel/search",
+                  "/travel/train", "/lpu-news", "/requests", "/compare", "/login", "/about", "/faq",
+                  "/safety", "/privacy", "/terms")
+        gallery = ARTIFACTS / "ui-review"
+        gallery.mkdir(exist_ok=True)
+        for width, theme in ((390, "dark"), (1440, "dark")):
+            for path in routes:
+                name = (path.strip("/") or "home").replace("/", "-").replace("?", "-").replace("=", "-")
+                with self.subTest(width=width, theme=theme, path=path):
+                    with self.page(f"review-{name}-{width}-{theme}", width=width, height=844 if width < 768 else 900) as page:
+                        page.add_init_script("localStorage.setItem('theme', 'light')")
+                        self.visit(page, path)
+                        expect(page.locator("#main-content")).to_be_visible()
+                        expect(page.locator("html")).to_have_class(re.compile(r"\bdark\b"))
+                        expect(page.locator("#object-studio")).to_have_count(0)
+                        self.assert_no_overflow(page)
+                        page.screenshot(path=str(gallery / f"{name}-{width}-{theme}.png"), animations="disabled")
+
+    def test_13_inline_service_artwork(self):
+        routes = (("/housing", "room"), ("/roommates", "roommates"),
+                  ("/rent", "laptop"), ("/travel", "ticket"), ("/lpu-news", "news"))
+        for path, object_id in routes:
+            with self.subTest(path=path):
+                with self.page("inline-" + object_id, width=390, height=844, has_touch=True) as page:
+                    self.visit(page, path)
+                    artwork = page.locator(f'[data-inline-object="{object_id}"]').first
+                    expect(artwork).to_be_visible()
+                    # No automatic WebGL rendering on reduced-motion/mobile contexts.
+                    expect(artwork.locator("canvas")).to_have_count(0)
+                    before = artwork.get_attribute("data-active")
+                    artwork.tap()
+                    expect(artwork).to_have_attribute("data-active", "false" if before == "true" else "true")
+                    expect(artwork.locator('[data-renderer="webgl"] canvas')).to_be_visible(timeout=30000)
+                    artwork.focus()
+                    yaw = int(artwork.get_attribute("data-yaw"))
+                    page.keyboard.press("ArrowRight")
+                    expect(artwork).to_have_attribute("data-yaw", str(((yaw + 15 + 180) % 360) - 180))
+                    expect(page.get_by_role("dialog")).to_have_count(0)
+                    expect(page.locator("#object-studio")).to_have_count(0)
+                    self.assert_no_overflow(page)
+
+    def test_14_inline_drag_without_modal(self):
+        with self.page("inline-drag", width=1440, height=900) as page:
+            self.visit(page, "/housing")
+            art = page.locator('[data-inline-object="room"]').first
+            art.scroll_into_view_if_needed()
+            art.click(trial=True)
+            bounds = art.bounding_box()
+            self.assertIsNotNone(bounds)
+            x = bounds["x"] + bounds["width"] / 2
+            y = bounds["y"] + bounds["height"] / 2
+            start = art.get_attribute("data-yaw")
+            page.mouse.move(x, y)
+            page.mouse.down()
+            page.mouse.move(x + 45, y + 8, steps=6)
+            page.mouse.up()
+            expect(art).not_to_have_attribute("data-yaw", start)
+            expect(art.locator('[data-renderer="webgl"] canvas')).to_be_visible(timeout=30000)
+            expect(page.get_by_role("dialog")).to_have_count(0)
+            self.assert_no_overflow(page)
 
     def test_07_anonymous_api_and_private_listing(self):
         with self.page("guest-api") as page:

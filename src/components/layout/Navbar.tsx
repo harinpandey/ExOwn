@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import type { ElementType } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useTheme } from "next-themes";
 import { useAuth } from "@/context/AuthContext";
 import { isCurrentUserAdmin } from "@/actions/admin";
 import {
@@ -17,7 +16,6 @@ import {
   LogOut,
   MapPin,
   MessageSquare,
-  Moon,
   Package,
   Plus,
   Search,
@@ -25,7 +23,6 @@ import {
   ShieldCheck,
   ShoppingBag,
   Ticket,
-  Sun,
   User,
   UserPlus,
 } from "lucide-react";
@@ -49,8 +46,6 @@ export default function Navbar() {
   const { user, logout } = useAuth();
   const { notifications, unreadCount, markRead, markAllRead } = useNotifications();
   const { selectedCampus, setSelectedCampus, campusObj } = useLocation();
-  const { theme, setTheme } = useTheme();
-  const [themeMounted, setThemeMounted] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isLoginPopupOpen, setIsLoginPopupOpen] = useState(false);
@@ -63,10 +58,6 @@ export default function Navbar() {
   const loginPopupRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
   const currentUserId = user?.uid;
-
-  useEffect(() => {
-    setThemeMounted(true);
-  }, []);
 
   useEffect(() => {
     const syncSearchContext = () => {
@@ -162,17 +153,15 @@ export default function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-[#E4DCD3] bg-[var(--background)] text-[var(--foreground)]">
+    <header className="exown-app-header">
       <div className="container mx-auto px-4">
         {/* Brand, service switcher and campus selector share one row */}
-        <div className="flex min-w-0 items-center gap-2 border-b border-[#E4DCD3] py-2.5 sm:gap-3 lg:gap-5">
+        <div className="exown-nav-top">
           <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="ExOwn home">
-            <img src="/exown-logo.png" alt="ExOwn" className="h-9 w-auto sm:h-10" />
+            <span className="cinematic-nav-brand"><span aria-hidden="true">∞</span> ExOwn</span>
           </Link>
 
-          <ExperienceSwitcher />
-
-          <label className="relative ml-auto focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-primary flex min-w-0 shrink max-w-[34%] cursor-pointer items-center gap-1.5 rounded-xl border border-[#17645F] bg-[#17645F] px-2.5 py-2 text-left text-white transition hover:bg-[#124F4B] sm:max-w-[25%] sm:gap-2.5 sm:px-3">
+          <label className="exown-nav-campus relative focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-primary flex min-w-0 shrink max-w-[34%] cursor-pointer items-center gap-1.5 rounded-xl border border-[#17645F] bg-[#17645F] px-2.5 py-2 text-left text-white transition hover:bg-[#124F4B] sm:max-w-[25%] sm:gap-2.5 sm:px-3">
             <MapPin size={19} className="shrink-0 text-white" aria-hidden="true" />
             <span className="min-w-0">
               <span className="block text-[9px] font-bold uppercase tracking-[0.14em] text-white/75">Your campus</span>
@@ -194,11 +183,9 @@ export default function Navbar() {
               ))}
             </select>
           </label>
-        </div>
 
-        {/* Single wide global search and essential actions */}
-        <div className="flex min-w-0 flex-col gap-3 py-3 sm:flex-row sm:flex-wrap sm:items-center">
-        {!isLivingExperience && <form onSubmit={handleSearch} className="relative flex min-w-0 w-full flex-1">
+        {/* Single global search and essential actions */}
+        {!isLivingExperience && <form onSubmit={handleSearch} className="cinematic-nav-search relative flex min-w-0 w-full flex-1">
             <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 dark:text-white/45" />
             <input
               data-global-search="true"
@@ -215,7 +202,8 @@ export default function Navbar() {
         </form>}
 
         {/* Actions & Dropdowns */}
-        <div className="relative flex min-w-0 max-w-full shrink flex-wrap items-center justify-end gap-1.5 sm:ml-auto sm:gap-2">
+        <div className="exown-nav-actions ml-auto">
+          <Link href={user ? "/profile?tab=favorites" : "/login?redirect=%2Fprofile%3Ftab%3Dfavorites"} className="exown-saved-link" aria-label="Saved items"><Heart size={19} aria-hidden="true" /><span className="hidden xl:inline">Saved</span></Link>
           {/* Chat Link */}
           {user && (
             <Link
@@ -225,20 +213,6 @@ export default function Navbar() {
               <MessageSquare size={18} />
               <span className="hidden md:inline">Chat</span>
             </Link>
-          )}
-
-          {/* Theme toggle — restored to its original place before notifications. */}
-          {themeMounted && (
-            <button
-              type="button"
-              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-              className="theme-toggle-button tap-target rounded-xl border p-2 transition"
-              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-              aria-pressed={theme === "dark"}
-              title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            >
-              {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
-            </button>
           )}
 
           {/* Notifications Dropdown Popup */}
@@ -350,14 +324,14 @@ export default function Navbar() {
                 : isLpuNews
                   ? (!user ? "/login?redirect=/admin/lpu-news" : "/admin/lpu-news")
                   : isRentExperience
-                    ? (!user ? "/login?redirect=/sell?listingType=RENT" : "/sell?listingType=RENT")
+                    ? (!user ? "/login?redirect=/sell?type=RENT" : "/sell?type=RENT")
                     : isHousingExperience
                       ? (!user ? "/login?redirect=/housing" : "/housing")
                       : isRoommatesExperience
                         ? (!user ? "/login?redirect=/roommates" : "/roommates")
                         : (!user ? "/login?redirect=/sell" : "/sell")
             }
-            className="marketplace-button hidden items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold active:scale-95 sm:flex"
+            className="cinematic-nav-sell marketplace-button hidden items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold active:scale-95 sm:flex"
           >
             {isTicketExperience ? <Ticket size={16} /> : <Plus size={16} />}
             {isTicketExperience
@@ -489,8 +463,8 @@ export default function Navbar() {
           )}
         </div>
         </div>
+        <ExperienceSwitcher />
       </div>
-
     </header>
   );
 }

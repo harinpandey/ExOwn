@@ -1,4 +1,6 @@
 "use client";
+import ExperienceArtwork from "@/components/ui/ExperienceArtwork";
+import banner from "@/components/ui/ExperienceBanner.module.css";
 
 import { useEffect, useState } from "react";
 import {
@@ -163,7 +165,7 @@ export default function RoommatesPage() {
     <div className="min-h-screen bg-[#f7f8fc] px-4 py-8 transition-colors dark:bg-[#090c12] sm:px-6">
       <div className="mx-auto max-w-7xl space-y-6">
         {/* Banner Hero */}
-        <div className="relative overflow-hidden rounded-3xl border border-[#E4DCD3] bg-[#EFE5DA] p-6 text-[#183B38] shadow-sm dark:border-white/10 dark:bg-[#1B302D] dark:text-white sm:p-10">
+        <div className={`${banner.inner} relative overflow-hidden rounded-2xl border border-border-subtle bg-surface p-5 text-foreground sm:p-8`}>
           <div className="relative z-10 max-w-2xl space-y-3">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-teal-700 dark:bg-teal-500/10 dark:text-teal-300">
               <Users size={14} /> Student Roommate Finder
@@ -181,6 +183,7 @@ export default function RoommatesPage() {
                 <Search size={18} className="absolute left-3.5 top-3.5 text-gray-400" />
                 <input
                   type="text"
+                  aria-label="Search roommates"
                   placeholder="Search by course, interests, bio keywords..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -201,6 +204,7 @@ export default function RoommatesPage() {
               </div>
             </div>
           </div>
+          <ExperienceArtwork kind="roommates" />
         </div>
 
         {user && (requestsLoading || receivedRequests.length > 0) && (

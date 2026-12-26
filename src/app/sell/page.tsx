@@ -124,7 +124,7 @@ function SellPageContent() {
 
   // Read initial query parameter (?type=RENT, EXCHANGE, SERVICE or WANT)
   useEffect(() => {
-    const typeParam = searchParams.get("type")?.toUpperCase();
+    const typeParam = (searchParams.get("type") || searchParams.get("listingType"))?.toUpperCase();
     if (typeParam === "RENT") {
       setListingMode("RENT"); setStep(2);
     } else if (typeParam === "EXCHANGE") {
@@ -298,9 +298,9 @@ function SellPageContent() {
   if (loading || !user) return null;
 
   return (
-    <div className="min-h-screen bg-[#E6DACE] pb-20 dark:bg-[#0b0e14]">
+    <div className="exown-listing-page min-h-screen pb-10">
       {/* Top Header */}
-      <div className="sticky top-0 z-40 border-b border-[#E4DCD3] bg-[#EFE5DA]/95 backdrop-blur dark:border-white/10 dark:bg-[#1B302D]/95">
+      <div className="exown-listing-header z-30 border-b">
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-4">
           <div className="flex items-center gap-3">
             <button
@@ -328,7 +328,7 @@ function SellPageContent() {
 
         {/* Step Progress */}
         <div className="mx-auto max-w-4xl px-4 pt-3">
-          <div className="grid grid-cols-6 gap-1.5" aria-label="Listing progress">
+          <div className="grid grid-cols-6 gap-1.5" role="progressbar" aria-label="Listing progress" aria-valuemin={1} aria-valuemax={6} aria-valuenow={step}>
             {["Type", "Category", "Subcategory", "Details", "Ad info", "Photos"].map((label, index) => (
               <div key={label} className="min-w-0">
                 <div className={`h-1.5 rounded-full transition-colors ${step > index ? "bg-[#17645F]" : "bg-gray-200 dark:bg-zinc-800"}`} />
@@ -341,7 +341,7 @@ function SellPageContent() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-3xl px-4 py-8">
+      <div className="exown-listing-form mx-auto max-w-3xl px-4 py-6 sm:py-8">
         {/* STEP 1: WHAT ARE YOU LISTING? */}
         {step === 1 && (
           <div className="space-y-6">
