@@ -1,4 +1,6 @@
 "use client";
+import ObjectExplorerButton from "@/components/objects/ObjectExplorerButton";
+
 
 import { useState, useRef, useEffect, useLayoutEffect, use, useCallback, Suspense } from "react";
 import Link from "next/link";
@@ -404,6 +406,7 @@ function ChatRoomContent({ partnerId }: { partnerId: string }) {
           </div>
 
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            <ObjectExplorerButton collection="chat" label="Explore messaging objects in 3D" variant="compact"/>
             {product && (
               <PhoneShareControl key={JSON.stringify([product.id, partnerId, isSeller])} productId={product.id} partnerId={partnerId} isSeller={isSeller} />
             )}

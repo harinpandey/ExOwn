@@ -1,3 +1,4 @@
+import ObjectExplorerButton from "@/components/objects/ObjectExplorerButton";
 import { Suspense } from "react";
 import Link from "next/link";
 import {
@@ -129,6 +130,7 @@ export default function Home() {
             <h2 className="exown-section-title mt-2 font-extrabold tracking-tight text-[#183B38]">
               Housing & Student Services
             </h2>
+            <div className="mt-3 flex flex-wrap gap-2"><ObjectExplorerButton collection="housing" label="Explore student rooms in 3D"/><ObjectExplorerButton collection="roommates" label="Explore shared rooms in 3D"/><ObjectExplorerButton collection="services" label="Explore campus service tools in 3D"/></div>
           </div>
 
           <div className="grid gap-5 lg:grid-cols-3">
@@ -203,6 +205,7 @@ export default function Home() {
             <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-[#F3EEE8] sm:text-3xl">
               Built for Campus Trust & Safety
             </h2>
+            <div className="mt-3"><ObjectExplorerButton collection="safety" label="Explore safety objects in 3D"/></div>
             <p className="mt-2 text-sm leading-6 text-[#526663]">
               How ExOwn protects students and eliminates marketplace friction.
             </p>

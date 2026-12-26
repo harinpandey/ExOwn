@@ -1,4 +1,6 @@
 "use client";
+import ObjectExplorerButton from "@/components/objects/ObjectExplorerButton";
+
 
 import { useRef, useState, type PointerEvent } from "react";
 import Link from "next/link";
@@ -38,7 +40,7 @@ export default function TextbookStory() {
         <p className={styles.kicker}>From a senior’s shelf</p>
         <h2 id="textbook-story-title">One last exam.<br />One new reader.</h2>
         <p>Pass on textbooks to the next student.</p>
-        <Link className={styles.red} href="/search?category=books-sports-hobbies&q=textbook">Browse textbooks <ArrowUpRight size={18} aria-hidden="true" /></Link>
+        <div className="flex flex-wrap items-center gap-3"><Link className={styles.red} href="/search?category=books-sports-hobbies&q=textbook">Browse textbooks <ArrowUpRight size={18} aria-hidden="true" /></Link><ObjectExplorerButton collection="books" label="Explore textbooks in 3D"/></div>
       </div>
       <div className={styles.storyVisual}>
         <div className={styles.stage} role="slider" tabIndex={0} aria-label="Rotate textbook stack" aria-valuemin={-180} aria-valuemax={180} aria-valuenow={yaw}

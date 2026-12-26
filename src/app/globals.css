@@ -701,3 +701,6 @@ html:has(dialog.exown-dialog[open]) { overflow: hidden; }
 .exown-settings-navigation>button{width:auto;min-height:42px;border:1px solid var(--border-subtle);}
 }
 @media(max-width:430px){.exown-nav-actions .exown-mobile-theme{display:flex;width:100%;align-items:center;gap:10px;padding:10px;border-radius:10px;font-size:13px;font-weight:650;color:var(--foreground);}.exown-mobile-theme:hover{background:var(--surface-soft);}}
+
+.exown-dialog.exown-object-dialog{max-width:min(1040px,calc(100vw - 20px));padding:0;}
+.exown-page-intro>div:first-child{min-width:0;}.exown-page-intro>div:first-child>p:last-child{font-size:14px;color:var(--muted-foreground);line-height:1.55;}
