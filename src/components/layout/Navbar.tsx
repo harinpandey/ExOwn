@@ -162,17 +162,15 @@ export default function Navbar() {
   };
 
   return (
-    <header data-cinematic-home={pathname === "/" ? "true" : undefined} className="sticky top-0 z-50 w-full border-b border-[#E4DCD3] bg-[var(--background)] text-[var(--foreground)]">
+    <header className="exown-app-header">
       <div className="container mx-auto px-4">
         {/* Brand, service switcher and campus selector share one row */}
-        <div className="flex min-w-0 items-center gap-2 border-b border-[#E4DCD3] py-2.5 sm:gap-3 lg:gap-5">
+        <div className="exown-nav-top">
           <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="ExOwn home">
-            {pathname === "/" ? <span className="cinematic-nav-brand"><span aria-hidden="true">∞</span> ExOwn</span> : <img src="/exown-logo.png" alt="ExOwn" className="h-9 w-auto sm:h-10" />}
+            <span className="cinematic-nav-brand"><span aria-hidden="true">∞</span> ExOwn</span>
           </Link>
 
-          <ExperienceSwitcher />
-
-          <label className="relative ml-auto focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-primary flex min-w-0 shrink max-w-[34%] cursor-pointer items-center gap-1.5 rounded-xl border border-[#17645F] bg-[#17645F] px-2.5 py-2 text-left text-white transition hover:bg-[#124F4B] sm:max-w-[25%] sm:gap-2.5 sm:px-3">
+          <label className="exown-nav-campus relative focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-primary flex min-w-0 shrink max-w-[34%] cursor-pointer items-center gap-1.5 rounded-xl border border-[#17645F] bg-[#17645F] px-2.5 py-2 text-left text-white transition hover:bg-[#124F4B] sm:max-w-[25%] sm:gap-2.5 sm:px-3">
             <MapPin size={19} className="shrink-0 text-white" aria-hidden="true" />
             <span className="min-w-0">
               <span className="block text-[9px] font-bold uppercase tracking-[0.14em] text-white/75">Your campus</span>
@@ -194,10 +192,8 @@ export default function Navbar() {
               ))}
             </select>
           </label>
-        </div>
 
-        {/* Single wide global search and essential actions */}
-        <div className="flex min-w-0 flex-col gap-3 py-3 sm:flex-row sm:flex-wrap sm:items-center">
+        {/* Single global search and essential actions */}
         {!isLivingExperience && <form onSubmit={handleSearch} className="cinematic-nav-search relative flex min-w-0 w-full flex-1">
             <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 dark:text-white/45" />
             <input
@@ -215,7 +211,8 @@ export default function Navbar() {
         </form>}
 
         {/* Actions & Dropdowns */}
-        <div className="relative flex min-w-0 max-w-full shrink flex-wrap items-center justify-end gap-1.5 sm:ml-auto sm:gap-2">
+        <div className="exown-nav-actions ml-auto">
+          <Link href={user ? "/profile?tab=favorites" : "/login?redirect=%2Fprofile%3Ftab%3Dfavorites"} className="exown-saved-link" aria-label="Saved items"><Heart size={19} aria-hidden="true" /><span className="hidden xl:inline">Saved</span></Link>
           {/* Chat Link */}
           {user && (
             <Link
@@ -489,8 +486,8 @@ export default function Navbar() {
           )}
         </div>
         </div>
+        <ExperienceSwitcher />
       </div>
-
     </header>
   );
 }
