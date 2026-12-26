@@ -1,3 +1,5 @@
+import ExperienceArtwork from "@/components/ui/ExperienceArtwork";
+import banner from "@/components/ui/ExperienceBanner.module.css";
 import Link from "next/link";
 import { ArrowRight, BedDouble, Building2, CheckCircle2, MapPin, ShieldCheck, Users } from "lucide-react";
 
@@ -32,8 +34,8 @@ export const metadata = {
 export default function CampusLivingPage() {
   return (
     <main className="min-h-screen bg-[#f7f8fc] pb-16 dark:bg-[#090c12]">
-      <section className="border-b border-gray-200 bg-white dark:border-white/10 dark:bg-[#10141b]">
-        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
+      <section className="border-b border-border-subtle bg-surface">
+        <div className={`${banner.inner} mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-10`}>
           <div className="max-w-3xl">
             <span className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1.5 text-[11px] font-bold text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">
               <MapPin size={14} /> Campus living
@@ -50,6 +52,7 @@ export default function CampusLivingPage() {
               <span className="inline-flex items-center gap-2"><Users size={15} className="text-violet-600" /> Roommate connections</span>
             </div>
           </div>
+          <ExperienceArtwork kind="housing" />
         </div>
       </section>
 
@@ -78,7 +81,7 @@ export default function CampusLivingPage() {
                   ))}
                 </ul>
                 <div className="mt-7">
-                  <Link href={item.href} className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white transition focus:outline-none focus:ring-4 ${isBlue ? "bg-blue-600 hover:bg-blue-700 focus:ring-blue-500/20" : "bg-violet-600 hover:bg-violet-700 focus:ring-violet-500/20"}`}>
+                  <Link href={item.href} className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white transition focus:outline-none focus:ring-4 ${isBlue ? "marketplace-button" : "marketplace-button"}`}>
                     {item.action} <ArrowRight size={16} />
                   </Link>
                 </div>

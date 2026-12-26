@@ -1,3 +1,5 @@
+import ExperienceArtwork from "@/components/ui/ExperienceArtwork";
+import banner from "@/components/ui/ExperienceBanner.module.css";
 import Link from "next/link";
 import { CalendarDays, Newspaper } from "lucide-react";
 import { getPublishedLpuNews } from "@/lib/lpu-news";
@@ -40,17 +42,15 @@ export default async function LpuNewsPage({
   return (
     <main className="min-h-screen bg-[#f7f9f8] pb-14 dark:bg-[#090c12]">
       <section className="mx-auto max-w-7xl px-4 pb-6 pt-8 sm:px-6 sm:pt-10">
-        <div className="flex items-end justify-between gap-4">
+        <div className={banner.inner}>
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Lovely Professional University</p>
-            <h1 className="mt-2 text-3xl font-black tracking-tight text-[#13221d] dark:text-white sm:text-4xl">LPU News</h1>
+            <h1 className="mt-2 text-4xl font-black tracking-tight text-foreground sm:text-6xl">LPU News</h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-[#4a5d56] dark:text-gray-400">
               Campus announcements, academic updates, placements, events and student achievements.
             </p>
           </div>
-          <div className="hidden shrink-0 items-center gap-2 rounded-full border border-[#e2e8e5] bg-white px-3 py-2 text-xs font-semibold text-[#4a5d56] dark:border-white/10 dark:bg-white/[0.04] dark:text-gray-300 sm:flex">
-            <Newspaper size={15} /> Campus feed
-          </div>
+          <ExperienceArtwork kind="news" />
         </div>
       </section>
 

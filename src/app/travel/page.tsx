@@ -1,3 +1,4 @@
+import ExperienceArtwork from "@/components/ui/ExperienceArtwork";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -33,7 +34,7 @@ const ticketTypes = [
 export default function TicketExchangePage() {
   return (
     <div className="min-h-screen bg-[#F7F9F8] pb-14 text-[#13221D] dark:bg-[#0E1713] dark:text-[#E8F0EB]">
-      <section className="border-b border-[#DCE8E5] bg-white dark:border-[#2A4136] dark:bg-[#14231C]">
+      <section className="border-b border-border-subtle bg-surface">
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:py-14">
           <div className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-start">
             <div className="max-w-3xl">
@@ -47,7 +48,7 @@ export default function TicketExchangePage() {
               </div>
             </div>
 
-            <div className="relative min-h-[300px] overflow-hidden rounded-[26px] bg-[#1E5646] p-5 text-white sm:min-h-[350px] sm:p-7">
+            <div className="exown-ticket-feature relative overflow-hidden rounded-2xl bg-[#1E5646] p-5 text-white sm:p-7">
               <div aria-hidden="true" className="absolute inset-0 opacity-20" style={{backgroundImage:"radial-gradient(circle at 1px 1px, #DCEFE5 1px, transparent 0)",backgroundSize:"22px 22px"}}/>
               <div aria-hidden="true" className="absolute -right-20 -top-24 h-72 w-72 rounded-full border border-white/20"/>
               <div aria-hidden="true" className="absolute -right-8 -top-12 h-52 w-52 rounded-full border border-white/20"/>
@@ -55,7 +56,8 @@ export default function TicketExchangePage() {
                 <div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#C3E2D1]">The student ticket exchange</p><p className="mt-2 max-w-[260px] text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">One change of plan.<br/>A new chance for someone.</p></div>
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15"><Ticket size={21}/></span>
               </div>
-              <div className="relative mt-8 rounded-2xl border border-white/25 bg-[#174638]/70 p-4 backdrop-blur-sm sm:p-5">
+              <ExperienceArtwork kind="tickets" />
+              <div className="relative mt-2 rounded-2xl border border-white/25 bg-[#174638]/70 p-4 backdrop-blur-sm sm:p-5">
                 <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.16em] text-[#C3E2D1]"><span>Student connection</span><span>ExOwn / Pass it on</span></div>
                 <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
                   <div><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15"><CalendarDays size={18}/></span><p className="mt-2 text-sm font-bold">Your plan</p><p className="mt-1 text-[11px] text-[#C3E2D1]">Can’t make it?</p></div>

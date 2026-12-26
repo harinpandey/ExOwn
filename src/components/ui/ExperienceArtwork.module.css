@@ -1,0 +1,4 @@
+.art {position:relative;display:grid;place-items:center;min-width:0;isolation:isolate;width:100%;max-width:360px;margin:auto;align-self:center;background:radial-gradient(ellipse,#e8bda44d,transparent 70%);}
+.art svg {width:100%;height:auto;max-height:200px;filter:drop-shadow(0 8px 7px #3c15151b);transform:perspective(900px) rotateY(-5deg);transition:transform .25s;}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.art:hover svg{transform:perspective(900px) rotateY(5deg) translateY(-4px);}}
+@media(max-width:639px){.art{max-width:200px;}.art svg{max-height:115px;}}
