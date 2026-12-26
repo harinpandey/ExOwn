@@ -347,7 +347,7 @@ export default function Navbar() {
                 : isLpuNews
                   ? (!user ? "/login?redirect=/admin/lpu-news" : "/admin/lpu-news")
                   : isRentExperience
-                    ? (!user ? "/login?redirect=/sell?listingType=RENT" : "/sell?listingType=RENT")
+                    ? (!user ? "/login?redirect=/sell?type=RENT" : "/sell?type=RENT")
                     : isHousingExperience
                       ? (!user ? "/login?redirect=/housing" : "/housing")
                       : isRoommatesExperience
@@ -422,6 +422,7 @@ export default function Navbar() {
                       <ProfileLink href="/chat" icon={MessageSquare} label="Messages" />
                       <ProfileLink href="/compare" icon={GitCompare} label="Compare Hub" />
                       <ProfileLink href="/settings" icon={Settings} label="Settings" />
+                      {themeMounted && <button type="button" className="exown-mobile-theme" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>{theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}{theme === "dark" ? "Light mode" : "Dark mode"}</button>}
                       {isAdmin && <ProfileLink href="/admin" icon={ShieldCheck} label="Admin Console" />}
 
                       <div className="my-1.5 h-px bg-gray-100 dark:bg-[#EFE5DA]/10" />
@@ -475,6 +476,7 @@ export default function Navbar() {
                       <ProfileLink href="/login" icon={User} label="My Profile" />
                       <ProfileLink href="/login" icon={ShoppingBag} label="Orders & Requests" />
                       <ProfileLink href="/login" icon={Heart} label="Wishlist" />
+                      {themeMounted && <button type="button" className="exown-mobile-theme" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>{theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}{theme === "dark" ? "Light mode" : "Dark mode"}</button>}
                       <ProfileLink href="/compare" icon={GitCompare} label="Compare Hub" />
                       <ProfileLink href="/safety" icon={ShieldCheck} label="Campus Safety Guidelines" />
                       <ProfileLink href="/faq" icon={HelpCircle} label="24x7 Help Desk" />

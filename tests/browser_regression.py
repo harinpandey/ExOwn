@@ -15,7 +15,7 @@ if os.getenv("EXOWN_BROWSER_TEST") != "1" or BASE != "http://127.0.0.1:3100":
 
 ARTIFACTS = Path("test-artifacts")
 ARTIFACTS.mkdir(exist_ok=True)
-WIDTHS = (320, 360, 390, 430, 768, 1024, 1440, 1920)
+WIDTHS = (320, 360, 375, 390, 430, 768, 1024, 1280, 1440, 1920)
 
 
 class BrowserRegression(unittest.TestCase):
@@ -188,10 +188,12 @@ class BrowserRegression(unittest.TestCase):
             with self.subTest(width=width):
                 with self.page(f"object-studio-{width}", width=width) as page:
                     self.visit(page, "/")
-                    entry = page.get_by_role("link", name="Explore in 3D", exact=True)
+                    entry = page.get_by_role("button", name="Explore in 3D", exact=True)
                     expect(entry).to_be_visible()
                     entry.click()
-                    studio = page.locator("#object-studio")
+                    dialog = page.get_by_role("dialog", name="Explore 3D objects")
+                    expect(dialog).to_be_visible()
+                    studio = dialog.locator("#object-studio")
                     expect(studio).to_be_visible()
                     stage = studio.get_by_role("group", name="Rotate 3D object")
                     expect(stage).to_have_attribute("data-object", "box")
@@ -221,19 +223,25 @@ class BrowserRegression(unittest.TestCase):
                     stage.scroll_into_view_if_needed()
                     bounds = stage.bounding_box()
                     self.assertIsNotNone(bounds)
+                    stage.click(trial=True, position={"x": bounds["width"] / 2, "y": bounds["height"] / 2})
+                    bounds = stage.bounding_box()
+                    self.assertIsNotNone(bounds)
                     x = bounds["x"] + bounds["width"] / 2
                     y = bounds["y"] + bounds["height"] / 2
                     page.mouse.move(x, y)
                     page.mouse.down()
                     page.mouse.move(x + 35, y + 12, steps=6)
                     page.mouse.up()
-                    self.assertNotEqual(int(stage.get_attribute("data-yaw")), start_yaw + 12)
+                    expect(stage).not_to_have_attribute("data-yaw", str(start_yaw + 12))
                     studio.get_by_role("button", name="Zoom in").click()
                     expect(stage).to_have_attribute("data-zoom", "1.125")
                     studio.get_by_role("button", name="Reset object view").click()
                     expect(stage).to_have_attribute("data-yaw", "-28")
                     expect(stage).to_have_attribute("data-zoom", "1")
                     expect(studio.get_by_role("link", name="Browse related listings")).to_have_attribute("href", re.compile("/search\\?q=desk%20lamp"))
+                    page.keyboard.press("Escape")
+                    expect(dialog).to_be_hidden()
+                    expect(entry).to_be_focused()
                     self.assert_no_overflow(page)
 
     def test_03_search_sort_and_empty_state(self):
@@ -243,10 +251,10 @@ class BrowserRegression(unittest.TestCase):
             beta = page.get_by_role("link", name="View details for Browser fixture notebook Beta")
             expect(alpha).to_be_visible()
             expect(beta).to_be_visible()
-            page.locator('select[name="sort"]').select_option("price_desc")
+            page.locator("#main-content").get_by_role("combobox", name="Sort listings").select_option("price_desc")
             expect(page).to_have_url(re.compile("sort=price_desc"))
             expect(beta).to_be_visible()
-            ids = page.locator('a[aria-label^="View details for Browser fixture notebook"]').evaluate_all(
+            ids = page.locator('#main-content a[aria-label^="View details for Browser fixture notebook"]').evaluate_all(
                 "els => els.map(el => el.getAttribute('href'))"
             )
             self.assertEqual(ids, ["/product/browser-book-b", "/product/browser-book-a"])
@@ -300,6 +308,40 @@ class BrowserRegression(unittest.TestCase):
                 with self.page("section-" + path.strip("/").replace("/", "-")) as page:
                     self.visit(page, path)
                     self.assert_no_overflow(page)
+
+    def test_11_mobile_filter_preserves_rental_mode(self):
+        with self.page("mobile-filter-mode", width=390) as page:
+            self.visit(page, "/search?campus=lpu&listingType=RENT")
+            main = page.locator("#main-content")
+            toggle = main.get_by_role("button", name=re.compile("Filters", re.I)).first
+            toggle.click()
+            minimum = main.locator('input[name="minPrice"]')
+            expect(minimum).to_be_visible()
+            minimum.fill("1")
+            main.get_by_role("button", name=re.compile("Apply.*Filters", re.I)).click()
+            expect(page).to_have_url(re.compile("minPrice=1"))
+            params = parse_qs(urlsplit(page.url).query)
+            self.assertEqual(params.get("listingType"), ["RENT"])
+            self.assertEqual(params.get("campus"), ["lpu"])
+            self.assert_no_overflow(page)
+
+    def test_12_full_site_visual_review(self):
+        routes = ("/", "/search?campus=lpu", "/product/browser-book-a", "/product/browser-rental",
+                  "/rent", "/housing", "/roommates", "/campus-living", "/travel", "/travel/search",
+                  "/travel/train", "/lpu-news", "/requests", "/compare", "/login", "/about", "/faq",
+                  "/safety", "/privacy", "/terms")
+        gallery = ARTIFACTS / "ui-review"
+        gallery.mkdir(exist_ok=True)
+        for width, theme in ((390, "light"), (1440, "light"), (390, "dark"), (1440, "dark")):
+            for path in routes:
+                name = (path.strip("/") or "home").replace("/", "-").replace("?", "-").replace("=", "-")
+                with self.subTest(width=width, theme=theme, path=path):
+                    with self.page(f"review-{name}-{width}-{theme}", width=width, height=844 if width < 768 else 900) as page:
+                        page.add_init_script(f"localStorage.setItem('theme', '{theme}')")
+                        self.visit(page, path)
+                        expect(page.locator("#main-content")).to_be_visible()
+                        self.assert_no_overflow(page)
+                        page.screenshot(path=str(gallery / f"{name}-{width}-{theme}.png"), animations="disabled")
 
     def test_07_anonymous_api_and_private_listing(self):
         with self.page("guest-api") as page:
