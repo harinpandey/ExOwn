@@ -125,9 +125,10 @@ export default async function SearchPage({
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 text-[#183B38] transition-colors dark:text-white">
+    <div className="exown-search-page container mx-auto px-4 py-6 text-foreground">
+      <div className="exown-page-intro"><p className="exown-kicker">ExOwn marketplace</p><h1>{listingType === "RENT" ? "Find rentals" : isExchange ? "Exchange items" : listingType === "SERVICE" ? "Find campus services" : rawQuery ? "Search results" : "Explore the marketplace"}</h1><p>Find items and services from your selected campus.</p></div>
       <SearchMomentsTrigger query={effectiveQuery} category={categorySlug} listingType={listingType} />
-      <div className="flex flex-col gap-8 md:flex-row">
+      <div className="flex flex-col gap-4 md:flex-row md:gap-6">
 
         {/* Category-aware filter panel */}
         <SearchSidebar
@@ -141,7 +142,7 @@ export default async function SearchPage({
           query={rawQuery}
         />
 
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           {/* Global search keeps general listing modes; category pages use their own focused filters. */}
           {!categorySlug && listingType !== "RENT" && (
             <div className="mb-6 flex flex-wrap items-center gap-2">
@@ -169,6 +170,7 @@ export default async function SearchPage({
                   <Link
                     key={mode.label}
                     href={mode.href}
+                    aria-current={isActive ? "page" : undefined}
                     className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ${
                       isActive
                         ? "bg-primary text-white shadow-sm"
@@ -234,7 +236,7 @@ export default async function SearchPage({
               )}
             </div>
 
-            <form method="GET" action="/search">
+            <form method="GET" action="/search" aria-label="Sort search results">
               {rawQuery && <input type="hidden" name="q" value={rawQuery} />}
               {categorySlug && <input type="hidden" name="category" value={categorySlug} />}
               {subcategorySlug && <input type="hidden" name="subcategory" value={subcategorySlug} />}
@@ -295,6 +297,7 @@ export default async function SearchPage({
                   query: { ...params, page: Math.max(1, page - 1).toString() },
                 }}
                 aria-disabled={page <= 1}
+                tabIndex={page <= 1 ? -1 : undefined}
                 className={`rounded-xl border border-[#E4DCD3] px-5 py-3 text-sm font-bold text-[#526663] dark:border-white/10 dark:text-white ${page <= 1 ? "pointer-events-none opacity-40" : "hover:bg-[#E1D3C5] dark:hover:bg-[#F3EEE8]/[0.06]"}`}
               >
                 &larr; Previous
@@ -306,6 +309,7 @@ export default async function SearchPage({
                   query: { ...params, page: (page + 1).toString() },
                 }}
                 aria-disabled={results.length < pageSize || page >= 1000}
+                tabIndex={results.length < pageSize || page >= 1000 ? -1 : undefined}
                 className={`rounded-xl border border-[#E4DCD3] px-5 py-3 text-sm font-bold text-[#526663] dark:border-white/10 dark:text-white ${results.length < pageSize || page >= 1000 ? "pointer-events-none opacity-40" : "hover:bg-[#E1D3C5] dark:hover:bg-[#F3EEE8]/[0.06]"}`}
               >
                 Next &rarr;
