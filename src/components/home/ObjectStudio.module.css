@@ -57,3 +57,11 @@
 }
 @media(max-width:390px) { .studio { padding:24px 4%; } .viewer { padding:9px; } .stage { height:250px; } .modelScale { transform:scale(.86); } .controls { gap:5px; } }
 @media(prefers-reduced-motion:reduce) { .world,.hinge,.bulbOn,.bulbOff { transition:none; } }
+
+/* The viewer is user-initiated and contained by a native modal. No sticky
+ navigation, promotional cards or page scrolling compete for pointer input. */
+.studio {padding:32px clamp(15px,3vw,38px);gap:24px;min-width:0;}
+.editorial h2 {font-size:clamp(34px,4vw,58px);line-height:.98;letter-spacing:-.055em;}
+.stage {touch-action:none;}
+@media(max-width:800px) {.studio {padding-top:48px;gap:14px;} .editorial h2 {margin:9px 0;} .options {margin:12px 0 8px;} .description {font-size:13px!important;margin-bottom:8px;} .stage {height:220px;} .note {margin-top:6px;}}
+@media(max-width:390px) {.stage {height:205px;} .modelScale {transform:scale(.78);} .options button {padding:7px 8px;font-size:12px;}}

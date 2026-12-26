@@ -1,11 +1,14 @@
 "use client";
 
 import { useState, type PointerEvent } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowUpRight, Plus, X } from "lucide-react";
 import AccessibleDialog from "@/components/ui/AccessibleDialog";
 import { useLocation } from "@/context/LocationContext";
 import styles from "./CinematicHome.module.css";
+
+const ObjectStudio = dynamic(() => import("./ObjectStudio"), { ssr: false, loading: () => <p role="status" className="p-6 text-center">Loading 3D objects…</p> });
 
 const spots = [
   { name: "Desk lamp", query: "desk lamp", x: 33.1, y: 15 },
@@ -17,6 +20,7 @@ const spots = [
 export default function CinematicHero() {
   const { selectedCampus } = useLocation();
   const [active, setActive] = useState<typeof spots[number] | null>(null);
+  const [studioOpen, setStudioOpen] = useState(false);
   function move(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType !== "mouse" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const el = event.currentTarget;
@@ -30,9 +34,11 @@ export default function CinematicHero() {
         <p className={styles.brandLine}>Exchange. Own. Repeat.</p>
         <h1 id="moving-out-title"><span>Moving</span><span>out?</span></h1>
         <p className={styles.subtitle}>Give your gear a second semester.</p>
+        <p className={styles.contextLine}>Buy, sell, rent and exchange with students on your campus.</p>
         <div className={styles.heroActions}>
-          <Link href="/sell" className={styles.red}>List an item <ArrowUpRight size={20} aria-hidden="true" /></Link>
-          <a href="#object-studio" className={styles.hero3D}>Explore in 3D <ArrowUpRight size={15} aria-hidden="true" /></a>
+          <Link href="/search?movingOut=true" className={styles.red}>Explore deals <ArrowUpRight size={18} aria-hidden="true" /></Link>
+          <Link href="/sell" className={styles.hero3D}>List an item <ArrowUpRight size={15} aria-hidden="true" /></Link>
+          <button type="button" onClick={() => setStudioOpen(true)} className={styles.hero3D} aria-haspopup="dialog">Explore in 3D <ArrowUpRight size={15} aria-hidden="true" /></button>
         </div>
       </div>
       <div className={styles.scene} onPointerMove={move} onPointerLeave={e => e.currentTarget.style.removeProperty("--scene-yaw")}>
@@ -44,6 +50,12 @@ export default function CinematicHero() {
           </button>
         ))}
       </div>
+      {studioOpen && <AccessibleDialog label="Explore 3D objects" onClose={() => setStudioOpen(false)}>
+        <div className={styles.studioDialog}>
+          <button type="button" aria-label="Close 3D viewer" className={styles.studioClose} onClick={() => setStudioOpen(false)}><X size={22} /></button>
+          <ObjectStudio />
+        </div>
+      </AccessibleDialog>}
       {active && (
         <AccessibleDialog label={active.name} className="exown-dialog-narrow" onClose={() => setActive(null)}>
           <div className={styles.detail}>

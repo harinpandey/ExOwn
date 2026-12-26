@@ -136,11 +136,11 @@ export default function ObjectStudio() {
     setActive(next !== "lamp");
   }
   return (
-    <section id="object-studio" className={styles.studio} aria-labelledby="object-studio-heading" tabIndex={-1}>
+    <section id="object-studio" className={styles.studio} aria-labelledby="object-studio-heading">
       <div className={styles.editorial}>
         <p className={styles.kicker}>ExOwn / Interactive objects</p>
-        <h2 id="object-studio-heading">A closer<br />look.</h2>
-        <p>Rotate everyday student essentials, open them up and explore related listings.</p>
+        <h2 id="object-studio-heading">Explore in 3D.</h2>
+        <p>Rotate and interact with student essentials.</p>
         <div className={styles.options} role="group" aria-label="Choose a 3D object">
           {objects.map(object => { const Icon = object.icon; return <button key={object.id} type="button" aria-pressed={id === object.id} onClick={() => select(object.id)}><Icon size={18} aria-hidden="true" />{object.label}</button>; })}
         </div>

@@ -86,3 +86,12 @@
 .hero3D { display:inline-flex; gap:6px; align-items:center; min-height:44px; color:#fff2da; font-size:14px; font-weight:750; text-underline-offset:4px; text-decoration:underline; }
 .hero3D:focus-visible { outline:3px solid #ffbf88; outline-offset:3px; }
 @media(max-width:850px) { .heroActions { align-self:start; justify-self:start; gap:3px; } .hero3D { font-size:12px; min-height:44px; } }
+
+/* Campaign remains cinematic, but buying and selling take priority. */
+.contextLine {font-size:14px;line-height:1.5;max-width:33ch;color:#f2d5c1;margin:-6px 0 17px;}
+.hero3D {cursor:pointer;}
+.studioDialog {position:relative;background:#270306;color:#fff0dc;}
+.studioClose {position:absolute;z-index:3;right:8px;top:8px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:#4d121b;color:#fff0dc;cursor:pointer;}
+.studioClose:focus-visible {outline:3px solid #fff0dc;outline-offset:2px;}
+@media(max-width:850px) {.heroCopy {grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);} .heroCopy h1 {grid-row:2/span 2;} .contextLine {grid-column:1/-1;margin:8px 0 0;font-size:13px;line-height:1.5;} .heroActions {grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:7px;} .heroCopy .subtitle {grid-column:2;grid-row:2/span 2;align-self:center;margin:0;} .hero3D {font-size:13px;}}
+@media(min-width:851px) {.hero {min-height:clamp(390px,34.5vw,620px);}}
