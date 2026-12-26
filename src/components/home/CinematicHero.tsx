@@ -34,7 +34,7 @@ export default function CinematicHero() {
         <p className={styles.contextLine}>Buy, sell, rent and exchange with students on your campus.</p>
         <div className={styles.heroActions}>
           <Link href="/search?movingOut=true" className={styles.red}>Explore deals <ArrowUpRight size={18} aria-hidden="true" /></Link>
-          <Link href="/sell" className={styles.hero3D}>List an item <ArrowUpRight size={15} aria-hidden="true" /></Link>
+          <Link href="/sell" className={styles.heroSecondary}>List an item <ArrowUpRight size={15} aria-hidden="true" /></Link>
         </div>
       </div>
       <div className={styles.scene} onPointerMove={move} onPointerLeave={e => e.currentTarget.style.removeProperty("--scene-yaw")}>

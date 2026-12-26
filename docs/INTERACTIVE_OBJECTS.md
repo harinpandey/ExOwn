@@ -1,13 +1,13 @@
-# ExOwn interactive object system
+# Integrated 3D artwork — dark-only experience
 
-## Scope
-22 original procedural 3D models in 22 route/category collections. Shared route navigation exposes the matching collection; public service banners include a direct interactive object trigger and desktop live previews; product categories and homepage shelves have contextual viewers. Models do not represent actual seller inventory.
+The earlier object studio, 3D/8K navigation entry, separate demo buttons, example product-detail illustrations, and standalone textbook story have been removed at the user's request. The previous 22-model geometry library and renderer remain reusable source assets; no public 8K export interface or dedicated object page is presented.
 
-## Rendering
-Three.js 0.180.0 is pinned in package.json and the npm lockfile. WebGL 2 meshes use beveled geometry, physical material shading, procedural surface textures, environment lighting and shadows. No external image/model CDN, tracking or personal data. Normal viewport rendering is capped at 1.4 million pixels and DPR 2. The drawing buffer is resized only when dimensions actually change. Both articulation states are considered when fitting models; surface bump maps add close-up texture detail. GPU resources are disposed when the viewer closes or the object changes. No perpetual animation loop. Desktop inline previews require visible artwork, a fine pointer, no data-saver/reduced-motion preference and adequate reported memory; the mobile fallback remains a static illustration until the viewer is opened.
+## Current experience
+- Homepage campaign photo keeps its actual marketplace discovery hotspots and subtle pointer perspective. The original image is 640 × 340, not native 8K.
+- Existing housing, roommate, rental, ticket and news hero illustrations are directly interactive; desktop pointer movement, drag, touch and keyboard change the view in place. Tapping or Enter changes the articulated model state where WebGL is available. Static fallback remains if rendering fails. No extra modal or standalone section.
+- Existing category links have subtle dimensional styling; actual seller photographs are not replaced by generic 3D models. Messaging and listing forms remain focused on their actual tasks.
+- Desktop live rendering is visibility-gated and respects reduced-motion, data saver and reported memory; touch devices explicitly interact to load a model. There is no continuous render loop, and resources are disposed offscreen.
+- Dark burgundy/charcoal is the sole theme: dark HTML class and forced theme from first paint, legacy light preference ignored, theme controls removed. Status colors and accessibility retained.
 
-## 4K / 8K
-The detail buttons render the current angle and object state at native 3840 × 2160 or 7680 × 4320 output pixels, using 1920 × 1080 or smaller GPU tiles and a temporary 2D composition canvas. JPEG encoding is cancellable between tiles; object URLs are revoked when dismissed or unmounted. 8K composition requires approximately 127 MiB of raw RGBA memory in addition to GPU/encoding memory. On devices unable to allocate the image, the viewer reports failure rather than upscaling a smaller image. These are original procedural meshes with 1024px material maps, **not photographic 8K textures or photogrammetry scans**.
-
-## Validation
-The Playwright suite verifies route-specific GPU views, actual 7680 × 4320 image dimensions, cancel behavior, focus restoration and viewport overflow, in addition to the previous responsive, accessibility and workflow regression suite. Software WebGL is allowed in the isolated Chromium runner; physical GPU and phone validation is still required. Production deployment remains subject to approval.
+## Release checks
+The prior 3D-studio build passed CI, but it is superseded by this simplified design. Updated browser tests check forced dark appearance even when localStorage and system preference say light, absence of object-studio UI, direct service artwork interaction on touch and desktop, and existing marketplace flows. The new design still requires combined CI and actual visual/physical-device review. Production remains unchanged.

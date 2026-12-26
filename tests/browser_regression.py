@@ -168,80 +168,24 @@ class BrowserRegression(unittest.TestCase):
                     expect(expensive).to_have_count(0)
                     deals.get_by_role("button", name="All", exact=True).click()
                     expect(expensive).to_be_visible()
-                    slider = page.get_by_role("slider", name="Rotate textbook stack")
-                    slider.focus()
-                    original = int(slider.get_attribute("aria-valuenow"))
-                    page.keyboard.press("ArrowRight")
-                    expect(slider).to_have_attribute("aria-valuenow", str(original + 10))
-                    slider.scroll_into_view_if_needed()
-                    box = slider.bounding_box()
-                    self.assertIsNotNone(box)
-                    page.mouse.move(box["x"] + box["width"]/2, box["y"] + box["height"]/2)
-                    page.mouse.down()
-                    page.mouse.move(box["x"] + box["width"]/2 + 40, box["y"] + box["height"]/2, steps=5)
-                    page.mouse.up()
-                    self.assertNotEqual(int(slider.get_attribute("aria-valuenow")), original + 10)
+                    expect(page.locator("#object-studio")).to_have_count(0)
+                    expect(page.get_by_role("button", name="Explore in 3D", exact=True)).to_have_count(0)
                     self.assert_no_overflow(page)
 
-    def test_10_interactive_object_studio(self):
-        for width in (320, 390, 768, 1440):
+    def test_10_dark_theme_is_permanent(self):
+        for width in (320, 390, 1440):
             with self.subTest(width=width):
-                with self.page(f"object-studio-{width}", width=width) as page:
+                with self.page(f"dark-only-{width}", width=width, color_scheme="light") as page:
+                    page.add_init_script("localStorage.setItem('theme', 'light')")
                     self.visit(page, "/")
-                    entry = page.get_by_role("button", name="Explore in 3D", exact=True)
-                    expect(entry).to_be_visible()
-                    entry.click()
-                    dialog = page.get_by_role("dialog", name="Explore 3D objects")
-                    expect(dialog).to_be_visible()
-                    studio = dialog.locator("#object-studio")
-                    expect(studio).to_be_visible()
-                    stage = studio.get_by_role("group", name="Rotate 3D object")
-                    expect(stage).to_have_attribute("data-object", "box")
-                    expect(stage).to_have_attribute("data-active", "true")
-                    studio.get_by_role("button", name="Close the box").click()
-                    expect(stage).to_have_attribute("data-active", "false")
-                    studio.get_by_role("button", name="Open the box").click()
-                    expect(stage).to_have_attribute("data-active", "true")
-                    studio.get_by_role("button", name="Laptop", exact=True).click()
-                    expect(stage).to_have_attribute("data-object", "laptop")
-                    studio.get_by_role("button", name="Close the laptop").click()
-                    expect(stage).to_have_attribute("data-active", "false")
-                    studio.get_by_role("button", name="Open the laptop").click()
-                    expect(stage).to_have_attribute("data-active", "true")
-                    studio.get_by_role("button", name="Desk lamp", exact=True).click()
-                    expect(stage).to_have_attribute("data-object", "lamp")
-                    studio.get_by_role("button", name="Switch lamp on").click()
-                    expect(stage).to_have_attribute("data-active", "true")
-                    studio.get_by_role("button", name="Switch lamp off").click()
-                    expect(stage).to_have_attribute("data-active", "false")
-                    stage.focus()
-                    start_yaw = int(stage.get_attribute("data-yaw"))
-                    page.keyboard.press("ArrowRight")
-                    expect(stage).to_have_attribute("data-yaw", str(start_yaw + 12))
-                    page.keyboard.press("ArrowUp")
-                    expect(stage).to_have_attribute("data-pitch", "-24")
-                    stage.scroll_into_view_if_needed()
-                    bounds = stage.bounding_box()
-                    self.assertIsNotNone(bounds)
-                    stage.click(trial=True, position={"x": bounds["width"] / 2, "y": bounds["height"] / 2})
-                    bounds = stage.bounding_box()
-                    self.assertIsNotNone(bounds)
-                    x = bounds["x"] + bounds["width"] / 2
-                    y = bounds["y"] + bounds["height"] / 2
-                    page.mouse.move(x, y)
-                    page.mouse.down()
-                    page.mouse.move(x + 35, y + 12, steps=6)
-                    page.mouse.up()
-                    expect(stage).not_to_have_attribute("data-yaw", str(start_yaw + 12))
-                    studio.get_by_role("button", name="Zoom in").click()
-                    expect(stage).to_have_attribute("data-zoom", "1.125")
-                    studio.get_by_role("button", name="Reset object view").click()
-                    expect(stage).to_have_attribute("data-yaw", "-28")
-                    expect(stage).to_have_attribute("data-zoom", "1")
-                    expect(studio.get_by_role("link", name="Browse related listings")).to_have_attribute("href", re.compile("/search\\?q=desk%20lamp"))
-                    page.keyboard.press("Escape")
-                    expect(dialog).to_be_hidden()
-                    expect(entry).to_be_focused()
+                    expect(page.locator("html")).to_have_class(re.compile(r"\bdark\b"))
+                    self.assertEqual(page.locator("html").evaluate("el => getComputedStyle(el).colorScheme"), "dark")
+                    expect(page.get_by_role("button", name=re.compile("Switch to (light|dark) mode"))).to_have_count(0)
+                    expect(page.get_by_role("button", name="Explore this section in 3D")).to_have_count(0)
+                    self.visit(page, "/search?campus=lpu")
+                    expect(page.locator("html")).to_have_class(re.compile(r"\bdark\b"))
+                    page.reload(wait_until="domcontentloaded")
+                    expect(page.locator("html")).to_have_class(re.compile(r"\bdark\b"))
                     self.assert_no_overflow(page)
 
     def test_03_search_sort_and_empty_state(self):
@@ -332,75 +276,61 @@ class BrowserRegression(unittest.TestCase):
                   "/safety", "/privacy", "/terms")
         gallery = ARTIFACTS / "ui-review"
         gallery.mkdir(exist_ok=True)
-        for width, theme in ((390, "light"), (1440, "light"), (390, "dark"), (1440, "dark")):
+        for width, theme in ((390, "dark"), (1440, "dark")):
             for path in routes:
                 name = (path.strip("/") or "home").replace("/", "-").replace("?", "-").replace("=", "-")
                 with self.subTest(width=width, theme=theme, path=path):
                     with self.page(f"review-{name}-{width}-{theme}", width=width, height=844 if width < 768 else 900) as page:
-                        page.add_init_script(f"localStorage.setItem('theme', '{theme}')")
+                        page.add_init_script("localStorage.setItem('theme', 'light')")
                         self.visit(page, path)
                         expect(page.locator("#main-content")).to_be_visible()
+                        expect(page.locator("html")).to_have_class(re.compile(r"\bdark\b"))
+                        expect(page.locator("#object-studio")).to_have_count(0)
                         self.assert_no_overflow(page)
                         page.screenshot(path=str(gallery / f"{name}-{width}-{theme}.png"), animations="disabled")
 
-    def test_13_section_specific_gpu_objects(self):
-        routes = (("/search?category=mobiles-gadgets", "phone", "Turn screen off"),
-                  ("/search?exchange=true", "exchange", "Swap parcels"),
-                  ("/rent", "laptop", "Close the laptop"),
-                  ("/housing", "room", "Switch room light off"),
-                  ("/roommates", "roommates", "Switch room light off"),
-                  ("/travel", "ticket", "Close ticket wallet"),
-                  ("/lpu-news", "news", "Fold newspaper"),
-                  ("/search?listingType=SERVICE", "toolkit", "Close toolkit"),
-                  ("/login", "profile", "Reveal sample details"),
-                  ("/requests", "request", "Close notebook"),
-                  ("/compare", "compare", "Tilt the stand"),
-                  ("/safety", "shield", "Hide check mark"))
-        for path, object_id, action in routes:
+    def test_13_inline_service_artwork(self):
+        routes = (("/housing", "room"), ("/roommates", "roommates"),
+                  ("/rent", "laptop"), ("/travel", "ticket"), ("/lpu-news", "news"))
+        for path, object_id in routes:
             with self.subTest(path=path):
-                with self.page("gpu-" + object_id, width=390, height=844) as page:
+                with self.page("inline-" + object_id, width=390, height=844, has_touch=True) as page:
                     self.visit(page, path)
-                    # Normal navigation has no WebGL viewer or 8K allocations.
-                    expect(page.locator("#object-studio")).to_have_count(0)
-                    trigger = page.get_by_role("button", name="Explore this section in 3D", exact=True)
-                    trigger.click()
-                    dialog = page.get_by_role("dialog", name="Explore this section in 3D")
-                    expect(dialog).to_be_visible()
-                    stage = dialog.get_by_role("group", name="Rotate 3D object")
-                    expect(stage).to_have_attribute("data-object", object_id)
-                    expect(stage.locator('[data-renderer="webgl"] canvas')).to_be_visible(timeout=30000)
-                    before = stage.get_attribute("data-active")
-                    dialog.get_by_role("button", name=action, exact=True).click()
-                    expect(stage).to_have_attribute("data-active", "false" if before == "true" else "true")
-                    dialog.get_by_role("button", name="Rotate right", exact=True).click()
-                    expect(stage).to_have_attribute("data-yaw", "-8")
-                    page.keyboard.press("Escape")
-                    expect(dialog).to_be_hidden()
-                    expect(trigger).to_be_focused()
+                    artwork = page.locator(f'[data-inline-object="{object_id}"]').first
+                    expect(artwork).to_be_visible()
+                    # No automatic WebGL rendering on reduced-motion/mobile contexts.
+                    expect(artwork.locator("canvas")).to_have_count(0)
+                    before = artwork.get_attribute("data-active")
+                    artwork.tap()
+                    expect(artwork).to_have_attribute("data-active", "false" if before == "true" else "true")
+                    expect(artwork.locator('[data-renderer="webgl"] canvas')).to_be_visible(timeout=30000)
+                    artwork.focus()
+                    yaw = int(artwork.get_attribute("data-yaw"))
+                    page.keyboard.press("ArrowRight")
+                    expect(artwork).to_have_attribute("data-yaw", str(((yaw + 15 + 180) % 360) - 180))
+                    expect(page.get_by_role("dialog")).to_have_count(0)
                     expect(page.locator("#object-studio")).to_have_count(0)
                     self.assert_no_overflow(page)
 
-    def test_14_native_8k_render(self):
-        with self.page("native-8k", width=1440, height=900) as page:
+    def test_14_inline_drag_without_modal(self):
+        with self.page("inline-drag", width=1440, height=900) as page:
             self.visit(page, "/housing")
-            trigger = page.get_by_role("button", name="Explore housing objects in 3D", exact=True)
-            trigger.click()
-            dialog = page.get_by_role("dialog", name="Explore housing objects in 3D")
-            expect(dialog).to_be_visible()
-            expect(dialog.locator('[data-renderer="webgl"] canvas')).to_be_visible(timeout=30000)
-            dialog.get_by_role("button", name="8K detail", exact=True).click()
-            image = dialog.locator('img[data-resolution="7680 × 4320"]')
-            expect(image).to_be_visible(timeout=120000)
-            image.evaluate("el => el.decode()")
-            self.assertEqual(image.evaluate("el => [el.naturalWidth, el.naturalHeight]"), [7680, 4320])
-            page.screenshot(path=str(ARTIFACTS / "native-8k-preview.png"))
-            dialog.get_by_role("button", name="Return to 3D", exact=True).click()
-            expect(image).to_have_count(0)
-            dialog.get_by_role("button", name="8K detail", exact=True).click()
-            dialog.get_by_role("button", name="Cancel render", exact=True).click()
-            expect(dialog.get_by_role("button", name="8K detail", exact=True)).to_be_enabled(timeout=30000)
-            page.keyboard.press("Escape")
-            expect(dialog).to_be_hidden()
+            art = page.locator('[data-inline-object="room"]').first
+            art.scroll_into_view_if_needed()
+            art.click(trial=True)
+            bounds = art.bounding_box()
+            self.assertIsNotNone(bounds)
+            x = bounds["x"] + bounds["width"] / 2
+            y = bounds["y"] + bounds["height"] / 2
+            start = art.get_attribute("data-yaw")
+            page.mouse.move(x, y)
+            page.mouse.down()
+            page.mouse.move(x + 45, y + 8, steps=6)
+            page.mouse.up()
+            expect(art).not_to_have_attribute("data-yaw", start)
+            expect(art.locator('[data-renderer="webgl"] canvas')).to_be_visible(timeout=30000)
+            expect(page.get_by_role("dialog")).to_have_count(0)
+            self.assert_no_overflow(page)
 
     def test_07_anonymous_api_and_private_listing(self):
         with self.page("guest-api") as page:
