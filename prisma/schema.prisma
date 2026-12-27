@@ -1008,3 +1008,38 @@ model SellerReview {
   @@index([sellerId, createdAt])
   @@index([authorId])
 }
+
+ // Durable publication history remains even if a seller deletes a listing.
+model ListingPublication {
+  id String @id @default(cuid())
+  userId String
+  productId String @unique
+  creditId String? @unique
+  createdAt DateTime @default(now())
+  @@index([userId, createdAt])
+}
+model PostingPurchase {
+  id String @id @default(cuid())
+  userId String
+  kind String
+  orderId String @unique
+  requestId String? @unique
+  createdAt DateTime @default(now())
+  @@index([userId, kind, createdAt])
+}
+model SponsorRequest {
+  id String @id @default(cuid())
+  userId String
+  title String
+  sponsorName String
+  imageUrl String
+  linkUrl String
+  placement AdPlacement
+  amount Int
+  status String @default("REQUESTED")
+  adId String? @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}

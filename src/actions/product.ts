@@ -748,8 +748,8 @@ export async function createProduct(data: {
       return { success: false, error: "You already have a similar active listing. Please edit the existing one." };
     }
 
-    const product = await withRetry(() => prisma.product.create({
-      data: {
+    const {publishWithQuota,postingFeesEnabled}=await import("@/lib/posting-quota");
+    const product = await publishWithQuota(prisma, {
         title,
         description,
         price,
@@ -773,8 +773,7 @@ export async function createProduct(data: {
         exchangeCategories: Array.isArray(data.exchangeCategories) ? data.exchangeCategories.map(c => sanitizeString(c)) : [],
         exchangeCashAllowed: data.exchangeCashAllowed || false,
         status: listingStatus,
-      }
-    }));
+    },postingFeesEnabled());
 
     await logActivity({
       userId: sellerId,

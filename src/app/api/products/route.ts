@@ -282,34 +282,29 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: "A similar active listing already exists" }, { status: 409 });
     }
 
-    const product = await withRetry(() => prisma.product.create({
-      data: {
+    const {createProduct}=await import("@/actions/product");
+    const result=await createProduct({
         title,
         description,
         price,
         originalPrice: body.originalPrice ? Number(body.originalPrice) : undefined,
-        brand: stringValue(body.brand) || undefined,
-        purchaseYear: body.purchaseYear ? Number(body.purchaseYear) : undefined,
-        condition: condition as any,
-        conditionDetails: body.conditionDetails,
-        listingType: listingType as any,
-        images: body.images,
-        pickupLocation,
+        brand: stringValue(body.brand)||undefined,
+        purchaseYear: body.purchaseYear?Number(body.purchaseYear):undefined,
+        condition,
+        conditionDetails:body.conditionDetails,
+        listingType:listingType as "SELL"|"RENT"|"SERVICE",
+        images:body.images,
+        location:pickupLocation,
         inventory,
-        isNegotiable: Boolean(body.isNegotiable),
-        isUrgent: Boolean(body.isUrgent),
-        isExchangeAllowed: Boolean(body.isExchangeAllowed),
-        exchangeCategories: Array.isArray(body.exchangeCategories) ? body.exchangeCategories.filter((item: unknown) => typeof item === "string") : [],
-        exchangeCashAllowed: Boolean(body.exchangeCashAllowed),
-        sellerId,
-        categoryId,
-        subcategoryId: stringValue(body.subcategoryId) || undefined,
-        campusId,
-        customSubcategory: stringValue(body.customSubcategory) || undefined,
-        status: listingStatus,
-      },
-      select: PRODUCT_SELECT,
-    }));
+        isNegotiable:Boolean(body.isNegotiable),isUrgent:Boolean(body.isUrgent),
+        isExchangeAllowed:Boolean(body.isExchangeAllowed),
+        exchangeCategories:Array.isArray(body.exchangeCategories)?body.exchangeCategories.filter((item:unknown)=>typeof item==="string"):[],
+        exchangeCashAllowed:Boolean(body.exchangeCashAllowed),categoryId,
+        subcategoryId:stringValue(body.subcategoryId)||undefined,campusId,
+        customSubcategory:stringValue(body.customSubcategory)||undefined,
+    });
+    if(!result.success||!result.productId)return NextResponse.json({success:false,error:result.error||"Could not publish listing"},{status:400});
+    const product=await prisma.product.findUniqueOrThrow({where:{id:result.productId},select:PRODUCT_SELECT});
 
     invalidateCachePrefix("products:");
     invalidateCachePrefix("home:");
