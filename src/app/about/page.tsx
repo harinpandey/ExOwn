@@ -12,15 +12,15 @@ export default function AboutPage() {
         </div>
         <h1 className="text-4xl md:text-5xl font-extrabold mb-6">Built for the community, by the community</h1>
         <p className="text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-          ExOwn is the safest and smartest way for students and locals to buy, sell, and exchange second-hand items — fostering a circular economy built on trust.
+          ExOwn is a campus marketplace for buying, selling, renting and exchanging items, discovering housing and connecting with other students.
         </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
         {[
-          { icon: Shield, title: "Verified Trust", desc: "Our multi-tier verification (Basic, Verified, Business) ensures you always know the reputation of your buyer or seller." },
-          { icon: Zap, title: "Local Deals", desc: "Meet up in minutes — find great deals from people in your neighborhood or campus." },
-          { icon: Star, title: "Premium Tools", desc: "Transparent platform fees with optional boosts to help your listings reach more people instantly." },
+          { icon: Shield, title: "Verified Trust", desc: "Profile and verification indicators can help you assess a listing. They do not guarantee identity or transaction safety." },
+          { icon: Zap, title: "Local Deals", desc: "Browse listings from your selected campus and agree on a public meeting place." },
+          { icon: Star, title: "Premium Tools", desc: "Optional paid tools, when available, display the applicable price before purchase." },
         ].map(({ icon: Icon, title, desc }) => (
           <div key={title} className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 text-center">
             <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mx-auto mb-4">

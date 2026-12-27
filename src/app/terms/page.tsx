@@ -1,56 +1,14 @@
-export const metadata = { title: "Terms of Service | ExOwn", description: "ExOwn Terms of Service." };
-
-export default function TermsPage() {
-  return (
-    <div className="container mx-auto px-4 py-16 max-w-3xl">
-      <h1 className="text-4xl font-extrabold mb-2">Terms of Service</h1>
-      <p className="text-gray-500 mb-10 text-sm">Last updated: May 2026</p>
-
-      <div className="prose prose-gray dark:prose-invert max-w-none space-y-8">
-        {[
-          {
-            title: "1. Acceptance of Terms",
-            body: "By accessing or using ExOwn, you agree to be bound by these Terms of Service. If you do not agree, please do not use the platform."
-          },
-          {
-            title: "2. Eligibility",
-            body: "ExOwn is intended for use by students and faculty of registered universities. You must be at least 18 years old or have parental consent to use this service."
-          },
-          {
-            title: "3. User Accounts",
-            body: "You are responsible for maintaining the security of your account. You must provide accurate information and must not impersonate another person. You are responsible for all activity that occurs under your account."
-          },
-          {
-            title: "4. Listings and Transactions",
-            body: "ExOwn is a platform that connects buyers and sellers. We do not participate in the actual transaction between buyers and sellers. You are solely responsible for the listings you post and the transactions you enter into."
-          },
-          {
-            title: "5. Prohibited Content",
-            body: "You may not list or sell: illegal items, counterfeit goods, weapons, drugs, or any item that violates applicable law or university policy. We reserve the right to remove any listing at our discretion."
-          },
-          {
-            title: "6. No Warranty",
-            body: "ExOwn is provided 'as is' without warranties of any kind. We do not guarantee the accuracy, completeness, or reliability of any listing or user information on the platform."
-          },
-          {
-            title: "7. Limitation of Liability",
-            body: "ExOwn shall not be liable for any indirect, incidental, or consequential damages arising from your use of the platform, including any losses from transactions with other users."
-          },
-          {
-            title: "8. Changes to Terms",
-            body: "We may update these terms at any time. Continued use of the platform after changes constitutes acceptance of the new terms."
-          },
-          {
-            title: "9. Contact",
-            body: "For questions about these terms, please contact us through the platform."
-          },
-        ].map(({ title, body }) => (
-          <section key={title} className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6">
-            <h2 className="text-xl font-bold mb-3">{title}</h2>
-            <p className="text-gray-600 dark:text-gray-400 leading-relaxed">{body}</p>
-          </section>
-        ))}
-      </div>
-    </div>
-  );
-}
+import PolicyPage,{type PolicySection} from "@/components/legal/PolicyPage";
+export const metadata={title:"Terms & Conditions | ExOwn",description:"Rules for using ExOwn, posting listings, exchanging items and purchasing platform services."};
+const sections:PolicySection[]=[
+{id:"scope",title:"About ExOwn",paragraphs:["ExOwn is an independent campus marketplace for buying, selling, renting and exchanging items, services, housing, roommate discovery, eligible ticket transfers and campus news. These terms govern your use of the website and account. ExOwn is not the university, a ticket issuer, landlord or seller of every listed item."]},
+{id:"eligibility",title:"Eligibility and accounts",paragraphs:["Account registration is intended for people aged 18 or older who can enter into a contract. Do not register on behalf of another person without authority. Browse using accurate campus information, provide truthful profile details and keep your credentials private. You are responsible for activity you authorize. Report suspected account compromise promptly.","Verification indicators reflect particular checks and are not a guarantee of identity, suitability, ownership or transaction safety."]},
+{id:"listings",title:"Listings, content and conduct",paragraphs:["Only list items or services you are entitled to offer. Describe price, condition, quantity, availability, defects and relevant restrictions honestly. Use images you own or have permission to publish. Keep listings current and remove unavailable offers. Do not impersonate others, manipulate reviews, harass users, send spam, scrape private information, or evade restrictions.","Illegal goods, counterfeit or stolen property, weapons, controlled substances, unlawful services, academic cheating, fraud, private credentials and unauthorized personal data are prohibited. Follow applicable campus rules."]},
+{id:"transactions",title:"Transactions and disputes",paragraphs:["Buyers and sellers are responsible for inspecting items, agreeing on price and delivery or pickup, and complying with their obligations. Meet in a public place when practical; do not share OTPs, passwords or unexpected advance payments. ExOwn may provide messaging, payment or order tools, but does not guarantee a user will fulfil a deal. Platform-mediated payments are subject to the applicable checkout terms.","Keep transaction records. Use listing reports or contact support if you encounter a dispute. Nothing here removes statutory consumer remedies or responsibilities that apply to ExOwn or sellers."]},
+{id:"special-sections",title:"Housing, roommates, rentals and tickets",paragraphs:["Verify accommodation, ownership, rental terms, deposits and eligibility before committing. Roommate profiles should respect privacy and applicable law. Owners and renters must agree on duration, condition, return and any damage charges.","Only list tickets whose issuer permits transfer. Railway ticket resale is not supported. ExOwn does not issue tickets or guarantee entry. Never publish active QR codes, PNRs or booking references. Confirm restrictions with the issuer before paying."]},
+{id:"fees",title:"Fees, subscriptions and sponsored campaigns",paragraphs:["Any enabled listing fee, boost, subscription or sponsorship must show its price and relevant duration or terms before purchase. Optional platform features do not guarantee views, sales or enquiries. Review the Payments & refunds policy before paying.","The planned four-free-listing allowance and proposed posting fees apply only when enabled and disclosed. Do not assume a future feature is currently available. Sponsored placements are labelled and may require moderation."]},
+{id:"news",title:"News and external content",paragraphs:["News is organized by campus and may link to independent or official sources. Check original notices for examination dates, eligibility and other formal instructions. Third-party links are not endorsements. Do not repost copyrighted or private content without permission."]},
+{id:"rights",title:"Content permissions and moderation",paragraphs:["You retain rights in your content. You allow ExOwn to store, display and distribute content as needed to provide the service, operate listings and investigate disputes. You must have permission to share it. We may review, restrict or remove content or accounts for policy violations, security, legal obligations or suspected fraud. Contact support to request review of an action."]},
+{id:"liability",title:"Availability and legal rights",paragraphs:["Features may be unavailable or interrupted. We do not promise uninterrupted access or guaranteed transaction outcomes. To the extent permitted by law, ExOwn is not responsible for losses caused solely by independent users or third-party services. Nothing excludes liability or remedies that cannot lawfully be excluded.","Applicable Indian law governs these terms, subject to mandatory consumer protections and the jurisdiction of competent courts or authorities."]},
+{id:"changes",title:"Changes and contact",paragraphs:["Material changes will be reflected in the policy version and communicated where required. Review the current terms before using new paid features. For account issues, policy questions or grievances, use the Support page. The Privacy Policy explains how personal information is handled."]}];
+export default function Terms(){return <PolicyPage title="Terms & Conditions" intro="Understand your responsibilities, ExOwn's role and the rules for using the campus marketplace." sections={sections}/>;}

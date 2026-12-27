@@ -317,7 +317,7 @@ export default function Navbar() {
           </div>
 
           {/* Each section owns its primary action; news publishing is admin-only. */}
-          {!isTicketExperience&&!isLpuNews&&!isLivingExperience&&!isRentExperience&& !["/sell","/advertise","/requests","/login","/complete-profile"].includes(pathname)&&!pathname.startsWith("/admin")&&
+          {!isTicketExperience&&!isLpuNews&&!isLivingExperience&&!isRentExperience&& !["/sell","/advertise","/requests","/login","/signup","/complete-profile","/terms","/privacy","/refunds","/cookies","/support","/faq"].includes(pathname)&&!pathname.startsWith("/admin")&&
             <Link href={!user?"/login?redirect=%2Fsell":"/sell"} className="cinematic-nav-sell marketplace-button hidden items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold lg:flex"><Plus size={16}/> Post listing</Link>}
           {/* Logged In Profile Menu OR Flipkart-Style Login Popup */}
           {user ? (

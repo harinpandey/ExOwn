@@ -34,12 +34,15 @@ const companyLinks = [
   { label: "Advertise on ExOwn", href: "/advertise" },
   { label: "Safety Center", href: "/safety" },
   { label: "FAQ", href: "/faq" },
-  { label: "Terms of Service", href: "/terms" },
+  { label: "Terms & Conditions", href: "/terms" },
+  { label: "Payments & refunds", href: "/refunds" },
+  { label: "Cookies & browser storage", href: "/cookies" },
+  { label: "Support & grievances", href: "/support" },
   { label: "Privacy Policy", href: "/privacy" },
 ];
 
 const trustSignals = [
-  { icon: ShieldCheck, label: "Campus verified sellers" },
+  { icon: ShieldCheck, label: "Campus-based discovery" },
   { icon: RefreshCw, label: "Exchange & rent support" },
   { icon: Building2, label: "Student housing listings" },
 ];
@@ -138,7 +141,7 @@ export default function Footer() {
         {/* Bottom Bar */}
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-[#E4DCD3] pt-8 sm:flex-row">
           <p className="text-xs font-medium text-[#F3EEE8]/75">
-            &copy; {new Date().getFullYear()} ExOwn Technologies. All rights reserved.
+            &copy; {new Date().getFullYear()} ExOwn. All rights reserved.
           </p>
           <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-[#F3EEE8]/75">
             <span>Made for students, by students</span>

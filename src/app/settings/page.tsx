@@ -6,6 +6,7 @@ import { isValidImageFile } from "@/lib/image-upload-policy";
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   User,
@@ -388,11 +389,9 @@ export default function SettingsPage() {
                   <div className="p-8 rounded-3xl bg-red-500/5 border border-red-500/10 space-y-4">
                     <div>
                       <h3 className="font-black text-lg text-red-500">Delete Account</h3>
-                      <p className="text-sm text-gray-500">Permanently delete your ExOwn account and all listings. This action is irreversible.</p>
+                      <p className="text-sm text-muted-foreground">Request account closure and deletion of eligible data. Some records may be retained for legal, payment or dispute requirements.</p>
                     </div>
-                    <button className="px-8 py-3 border-2 border-red-500/20 text-red-500 rounded-2xl font-black text-sm hover:bg-red-500 hover:text-white transition-all">
-                      Deactivate Account
-                    </button>
+                    <Link href="/support?topic=privacy" className="inline-flex rounded-xl border border-red-500/30 px-4 py-3 text-sm font-semibold text-red-300">Request account deletion</Link>
                   </div>
                 </div>
               )}
