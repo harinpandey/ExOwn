@@ -71,9 +71,10 @@ async function main() {
       for(const [id,title,category,isPublished] of [
         ["browser-news-campus","Browser fixture campus notice","CAMPUS",true],
         ["browser-news-event","Browser fixture campus event","EVENTS",true],
-        ["browser-news-hidden","Browser fixture unpublished news","NOTICES",false]
+        ["browser-news-hidden","Browser fixture unpublished news","NOTICES",false],
+        ["browser-news-cu","Browser fixture CU notice","NOTICES",true]
       ] as const){
-        const data={title,slug:id,category,isPublished,campusSlug:"lpu",excerpt:"Synthetic editorial fixture",content:"Synthetic content for isolated browser tests.",sourceName:"Fixture source",publishedAt:now,imageUrl:"/exown-icon.png"};
+        const data={title,slug:id,category,isPublished,campusSlug:id==="browser-news-cu"?"cu":"lpu",excerpt:"Synthetic editorial fixture",content:"Synthetic content for isolated browser tests.",sourceName:"Fixture source",publishedAt:now,imageUrl:"/exown-icon.png"};
         await news.lpuNewsArticle.upsert({where:{id},update:data,create:{id,...data}});
       }
     }finally{await tickets.$disconnect();await news.$disconnect();}

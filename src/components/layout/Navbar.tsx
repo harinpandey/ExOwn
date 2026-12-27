@@ -173,7 +173,7 @@ export default function Navbar() {
             <select
               aria-label="Select campus"
               value={selectedCampus}
-              onChange={(e) => setSelectedCampus(e.target.value)}
+              onChange={(e) => {setSelectedCampus(e.target.value);router.refresh();}}
               className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0 focus-visible:rounded-xl focus-visible:outline-2 focus-visible:outline-[#FF6845]"
             >
               {CAMPUS_DIRECTORY.map((campus) => (
@@ -192,8 +192,8 @@ export default function Navbar() {
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={isLpuNews ? "Search LPU news, notices, placements, events..." : isTicketExperience ? "Search tickets, routes, dates, events..." : isRentExperience ? "Search rentals: laptops, cycles, furniture..." : "Search anything: products, books, rooms, services..."}
-              aria-label={isLpuNews ? "Search LPU news" : isTicketExperience ? "Search tickets" : "Search ExOwn listings"}
+              placeholder={isLpuNews ? "Search campus news, notices, placements, events..." : isTicketExperience ? "Search tickets, routes, dates, events..." : isRentExperience ? "Search rentals: laptops, cycles, furniture..." : "Search anything: products, books, rooms, services..."}
+              aria-label={isLpuNews ? "Search campus news" : isTicketExperience ? "Search tickets" : "Search ExOwn listings"}
               className="h-12 w-full rounded-xl border border-[#E4DCD3] bg-[#F7F1E9] pl-12 pr-28 text-sm font-medium text-[#183B38] outline-none transition placeholder:text-[#82918B] focus:border-[#17645F] focus:ring-2 focus:ring-[#17645F]/10 sm:text-base"
             />
             <button type="submit" className="absolute right-1.5 top-1.5 h-9 rounded-lg bg-[#FF6845] px-5 text-xs font-bold text-[#102A28] transition hover:bg-[#E95736] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17645F] active:scale-95">

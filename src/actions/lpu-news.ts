@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
+import { findNewsCampus } from "@/lib/news-campus";
+import { randomUUID } from "node:crypto";
 import lpuNewsPrisma from "@/lib/lpu-news-prisma";
 
 const ALLOWED_CATEGORIES = [
@@ -32,6 +34,8 @@ export async function createLpuNewsArticle(formData: FormData) {
     redirect("/admin/lpu-news?error=database");
   }
 
+  const campus=findNewsCampus(String(formData.get("campusSlug")||""));
+  if(!campus)redirect("/admin/lpu-news?error=campus");
   const title = String(formData.get("title") || "").trim().slice(0, 180);
   const excerpt = String(formData.get("excerpt") || "").trim().slice(0, 500);
   const content = String(formData.get("content") || "").trim();
@@ -71,8 +75,8 @@ export async function createLpuNewsArticle(formData: FormData) {
     redirect("/admin/lpu-news?error=source");
   }
 
-  const baseSlug = slugify(title) || `lpu-update-${Date.now()}`;
-  const slug = `${baseSlug}-${Date.now().toString().slice(-6)}`;
+  const baseSlug = slugify(title) || `campus-update-${Date.now()}`;
+  const slug = `${campus.id}-${baseSlug}-${randomUUID().slice(0,12)}`;
 
   try {
     await lpuNewsPrisma.lpuNewsArticle.create({
@@ -82,7 +86,7 @@ export async function createLpuNewsArticle(formData: FormData) {
         excerpt,
         content,
         category,
-        campusSlug: "lpu",
+        campusSlug: campus.id,
         sourceName: sourceName || null,
         sourceUrl,
         authorName: authorName || null,

@@ -1,16 +1,19 @@
 import "server-only";
 
 import lpuNewsPrisma from "@/lib/lpu-news-prisma";
+import {selectedNewsCampus} from "@/lib/news-campus";
 
 export async function getPublishedLpuNews(limit = 8, category?: string, query?: string) {
   if (!process.env.LPU_NEWS_DATABASE_URL) {
     return { configured: false, unavailable: false, articles: [] as any[] };
   }
 
+  const campus=await selectedNewsCampus();
+  if(!campus)return {configured:true,unavailable:false,articles:[] as any[]};
   try {
     const articles = await lpuNewsPrisma.lpuNewsArticle.findMany({
       where: {
-        campusSlug: "lpu",
+        campusSlug: campus.id,
         isPublished: true,
         ...(category ? { category } : {}),
         ...(query?.trim()
@@ -30,6 +33,7 @@ export async function getPublishedLpuNews(limit = 8, category?: string, query?: 
         slug: true,
         excerpt: true,
         category: true,
+        campusSlug: true,
         sourceName: true,
         imageUrl: true,
         publishedAt: true,
@@ -49,7 +53,7 @@ export async function getPublishedLpuNewsArticle(slug: string) {
 
   try {
     return await lpuNewsPrisma.lpuNewsArticle.findFirst({
-      where: { slug, campusSlug: "lpu", isPublished: true },
+      where: { slug, isPublished: true },
     });
   } catch (error) {
     console.error("[lpu-news] Failed to load article:", error);

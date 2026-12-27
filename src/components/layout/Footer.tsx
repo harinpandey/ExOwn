@@ -17,7 +17,7 @@ const marketplaceLinks = [
   { label: "Roommates", href: "/roommates" },
   { label: "Campus Services", href: "/search?listingType=SERVICE" },
   { label: "Tickets", href: "/travel" },
-  { label: "LPU News", href: "/lpu-news" },
+  { label: "News", href: "/lpu-news" },
 ];
 
 const categoryLinks = [

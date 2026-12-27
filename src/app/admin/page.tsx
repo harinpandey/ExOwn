@@ -28,7 +28,7 @@ export default async function AdminPage() {
     { name: "Database health", description: "Read-only checks of marketplace, tickets, news and monetization tables.", href:"/admin/database-health", icon:Activity },
     { name: "Sponsor requests", description:"Review submitted campaigns, confirm payment and activate sponsored placements.", href:"/admin/sponsors", icon:Megaphone },
     { name: "Campus Ads Manager", description: "Create and preview image-led sponsored banners before activating campaigns.", href: "/admin/ads", icon: Megaphone },
-    { name: "LPU News Manager", description: "Publish campus updates stored in the separate LPU News database.", href: "/admin/lpu-news", icon: Newspaper },
+    { name: "News Manager", description: "Publish and review updates for different colleges.", href: "/admin/lpu-news", icon: Newspaper },
   ];
 
   return (
