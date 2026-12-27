@@ -16,7 +16,7 @@ export async function createTicketListing(formData:FormData){
  const price=Number(formData.get("price")), quantity=Number(formData.get("quantity")||1);
  const dateText=textField(formData.get("ticketDate"),30), origin=textField(formData.get("origin"),120), destination=textField(formData.get("destination"),120);
  const venue=textField(formData.get("venue"),180), seatDetails=textField(formData.get("seatDetails"),180), proofText=textField(formData.get("proofImageUrl"),500), proofImageUrl=httpUrl(proofText);
- if(!categories.includes(category)||title.length<8||description.length<20||!Number.isFinite(price)||price<0||price>1000000||!Number.isInteger(quantity)||quantity<1||quantity>20||(proofText&&!proofImageUrl))redirect("/travel/list?error=validation");
+ if(category==="TRAIN"||formData.get("transferAllowed")!=="on"||/\b(train|railway|irctc|pnr)\b/i.test(title+" "+description)||!categories.includes(category)||title.length<8||description.length<20||!Number.isFinite(price)||price<0||price>1000000||!Number.isInteger(quantity)||quantity<1||quantity>20||(proofText&&!proofImageUrl))redirect("/travel/list?error=validation");
  const ticketDate=dateText?new Date(dateText):null;
  if(ticketDate&&Number.isNaN(ticketDate.getTime()))redirect("/travel/list?error=date");
  try{await ticketsPrisma.ticketListing.create({data:{sellerUid:user.uid,campusSlug:"lpu",category,title,description,price,quantity,ticketDate,origin:origin||null,destination:destination||null,venue:venue||null,seatDetails:seatDetails||null,proofImageUrl,status:"PENDING"}});}
@@ -40,7 +40,7 @@ export async function getPublicTicketListings(filters:{type?:string;q?:string;fr
  const category=filters.type&&filters.type!=="all"?typeMap[filters.type]:undefined;
  if(filters.type&&filters.type!=="all"&&!category&&!["events","travel"].includes(filters.type))return [];
  const q=filters.q?.trim().slice(0,100),from=filters.from?.trim().slice(0,120),to=filters.to?.trim().slice(0,120);
- const where:any={status:"LIVE",isTestRecord:false,campusSlug:"lpu"};if(category)where.category=category;else if(filters.type==="travel")where.category={in:["TRAIN","TAXI"]};else if(filters.type==="events")where.category={in:["MOVIE","SPORTS","CONCERT","CAMPUS_EVENT","OTHER"]};
+ const where:any={status:"LIVE",isTestRecord:false,campusSlug:"lpu",NOT:{category:"TRAIN"}};if(category)where.category=category;else if(filters.type==="travel")where.category={in:["TRAIN","TAXI"]};else if(filters.type==="events")where.category={in:["MOVIE","SPORTS","CONCERT","CAMPUS_EVENT","OTHER"]};
  const and:any[]=[];
  if(q)and.push({OR:["title","description","origin","destination","venue"].map(field=>({[field]:{contains:q,mode:"insensitive"}}))});
  if(from)and.push({origin:{contains:from,mode:"insensitive"}});

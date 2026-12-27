@@ -9,6 +9,8 @@ export async function publishWithQuota(db:PrismaClient, data:Prisma.ProductUnche
   const duplicate=await tx.product.findFirst({where:{sellerId:data.sellerId,title:{equals:data.title,mode:"insensitive"},price:data.price,status:{in:["LIVE","PENDING"]}}});
   if(duplicate)throw Error("You already have a similar active listing. Edit it instead.");
   if(!enforce)return tx.product.create({data});
+  const sub=await tx.subscription.findUnique({where:{userId:data.sellerId}});
+  if(sub?.status==="ACTIVE"&&sub.expiryDate&&sub.expiryDate>new Date()&&["PRO_SELLER","CAMPUS_BUSINESS"].includes(sub.planType))return tx.product.create({data});
   const used=await tx.listingPublication.count({where:{userId:data.sellerId}});
   let credit:string|undefined;
   const kind=postingKind(data.listingType,data.isExchangeAllowed);

@@ -317,37 +317,9 @@ export default function Navbar() {
             </AnimatePresence>
           </div>
 
-          {/* Context-aware listing action: each experience stays in its own workflow */}
-          <Link
-            href={
-              isTicketExperience
-                ? (!user ? "/login?redirect=/travel/list" : "/travel/list")
-                : isLpuNews
-                  ? (!user ? "/login?redirect=/admin/lpu-news" : "/admin/lpu-news")
-                  : isRentExperience
-                    ? (!user ? "/login?redirect=/sell?type=RENT" : "/sell?type=RENT")
-                    : isHousingExperience
-                      ? (!user ? "/login?redirect=/housing" : "/housing")
-                      : isRoommatesExperience
-                        ? (!user ? "/login?redirect=/roommates" : "/roommates")
-                        : (!user ? "/login?redirect=/sell" : "/sell")
-            }
-            className="cinematic-nav-sell marketplace-button hidden items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold active:scale-95 sm:flex"
-          >
-            {isTicketExperience ? <Ticket size={16} /> : <Plus size={16} />}
-            {isTicketExperience
-              ? "List a Ticket"
-              : isLpuNews
-                ? "List News"
-                : isRentExperience
-                  ? "Offer for Rent"
-                  : isHousingExperience
-                    ? "List PG / Room"
-                    : isRoommatesExperience
-                      ? "List Roomie"
-                      : "+ Post Something"}
-          </Link>
-
+          {/* Each section owns its primary action; news publishing is admin-only. */}
+          {!isTicketExperience&&!isLpuNews&&!isLivingExperience&&!isRentExperience&& !["/sell","/advertise","/requests","/login","/complete-profile"].includes(pathname)&&!pathname.startsWith("/admin")&&
+            <Link href={!user?"/login?redirect=%2Fsell":"/sell"} className="cinematic-nav-sell marketplace-button hidden items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold lg:flex"><Plus size={16}/> Post listing</Link>}
           {/* Logged In Profile Menu OR Flipkart-Style Login Popup */}
           {user ? (
             <div className="relative" ref={profileRef}>

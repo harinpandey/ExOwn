@@ -10,6 +10,8 @@ import {randomUUID} from "node:crypto";
 export async function getPostingAllowance(){
  const user=await requireUser();
  if(!postingFeesEnabled())return {enabled:false,used:0,remaining:FREE_POSTS,credits:[] as string[]};
+ const sub=await prisma.subscription.findUnique({where:{userId:user.uid}});
+ if(sub?.status==="ACTIVE"&&sub.expiryDate&&sub.expiryDate>new Date()&&["PRO_SELLER","CAMPUS_BUSINESS"].includes(sub.planType))return {enabled:true,used:0,remaining:FREE_POSTS,credits:Object.keys(POSTING_PRICES),subscription:true};
  const used=await prisma.listingPublication.count({where:{userId:user.uid}});
  const [purchases,consumed]=await Promise.all([prisma.postingPurchase.findMany({where:{userId:user.uid,requestId:null},take:100,orderBy:{createdAt:"desc"}}),prisma.listingPublication.findMany({where:{userId:user.uid,creditId:{not:null}},select:{creditId:true}})]);
  const spent=new Set(consumed.map(x=>x.creditId));
@@ -22,6 +24,7 @@ export async function createPostingOrder(kind:PostingKind|"SPONSOR",requestId?:s
  if(!postingFeesEnabled())throw Error("Posting payments are not enabled yet.");
  let amount:number;
  if(kind==="SPONSOR"){
+  if(typeof requestId!=="string"||!requestId||requestId.length>100)throw Error("Invalid campaign identifier.");
   const request=await prisma.sponsorRequest.findFirst({where:{id:requestId,userId:user.uid,status:"APPROVED"}});
   if(!request)throw Error("Campaign must be approved before payment.");
   amount=request.amount; if(amount!==SPONSOR_PRICES[request.placement])throw Error("Campaign price needs review.");
@@ -38,7 +41,7 @@ export async function createPostingOrder(kind:PostingKind|"SPONSOR",requestId?:s
   const payment=await prisma.payment.findUnique({where:{razorpayOrderId:existing.orderId}});
   if(payment?.paymentStatus==="SUCCESS"&&kind==="SPONSOR")throw Error("Campaign has already been paid.");
   if(payment&&(payment.paymentStatus==="PENDING"||payment.paymentStatus==="FAILED")&&payment.amount===amount){
-    const order=await gateway.orders.fetch(existing.orderId);return {id:order.id,amount:Number(order.amount),key:process.env.RAZORPAY_KEY_ID};
+    const order=await gateway.orders.fetch(existing.orderId);if(order.status==="paid")throw Error("Payment is awaiting confirmation. Refresh before retrying.");return {id:order.id,amount:Number(order.amount),key:process.env.RAZORPAY_KEY_ID};
   }
  }
  const order=await gateway.orders.create({amount:amount*100,currency:"INR",receipt:"post_"+randomUUID().replace(/-/g,"").slice(0,28)});
@@ -50,6 +53,7 @@ export async function createPostingOrder(kind:PostingKind|"SPONSOR",requestId?:s
   }
   const last=await tx.postingPurchase.findFirst({where:{userId:user.uid,kind,requestId:kind==="SPONSOR"?requestId:null},orderBy:{createdAt:"desc"}});
   if(last?.id!==existing?.id)throw Error("Another payment order was created. Retry to use it.");
+  if(kind==="SPONSOR"&&last)throw Error("This campaign has an existing payment record. Contact support for a refunded order.");
   await tx.payment.create({data:{userId:user.uid,amount,currency:"INR",razorpayOrderId:order.id,paymentStatus:"PENDING"}});
   await tx.postingPurchase.create({data:{userId:user.uid,kind,orderId:order.id,requestId:kind==="SPONSOR"?requestId:null}});
  });

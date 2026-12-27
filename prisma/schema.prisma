@@ -448,6 +448,7 @@ model Ad {
   linkUrl     String
   sponsorName String
   placement   AdPlacement @default(HOMEPAGE)
+  target      String?
   isActive    Boolean     @default(true)
   startDate   DateTime
   endDate     DateTime
@@ -1035,6 +1036,7 @@ model SponsorRequest {
   imageUrl String
   linkUrl String
   placement AdPlacement
+  target String?
   amount Int
   status String @default("REQUESTED")
   adId String? @unique

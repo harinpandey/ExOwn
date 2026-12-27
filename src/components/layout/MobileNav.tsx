@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import AccessibleDialog from "@/components/ui/AccessibleDialog";
 import {
   BriefcaseBusiness,
+  Megaphone,
   Home,
   House,
   KeyRound,
@@ -55,9 +56,10 @@ export default function MobileNav() {
     { label: "Post a Rental", href: getSellHref("RENT"), icon: KeyRound },
     { label: "Post an Exchange", href: getSellHref("EXCHANGE"), icon: RefreshCw },
     { label: "Resell a Ticket", href: getSellHref("TICKET"), icon: Ticket },
-    { label: "Find Student Housing", href: "/housing", icon: House },
+    { label: "List housing", href: "/housing", icon: House },
     { label: "Roommate Finder", href: "/roommates", icon: User },
     { label: "Offer a Service", href: getSellHref("SERVICE"), icon: BriefcaseBusiness },
+    { label: "Post an advertisement", href: user?"/advertise":"/login?redirect=%2Fadvertise", icon: Megaphone },
     { label: "Post a Request", href: user ? "/requests" : "/login?redirect=%2Frequests", icon: MessageSquare },
   ];
 

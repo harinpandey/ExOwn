@@ -173,9 +173,7 @@ export default function RequestBoardPage() {
             </div>
             <h2 className="text-2xl font-black mb-2">No requests yet</h2>
             <p className="text-gray-500 font-bold mb-8">Be the first one to post a request!</p>
-            <button onClick={() => setIsModalOpen(true)} className="px-8 py-3 bg-primary text-white rounded-xl font-black">
-              Post a Request
-            </button>
+            
           </div>
         ) : filteredRequests.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-gray-200 bg-white px-6 py-20 text-center dark:border-gray-800 dark:bg-gray-900">

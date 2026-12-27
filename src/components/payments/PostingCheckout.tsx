@@ -3,11 +3,11 @@ import {useRef,useState} from "react";
 import {createPostingOrder,verifyPostingOrder} from "@/actions/posting";
 import type {PostingKind} from "@/lib/posting-prices";
 import toast from "react-hot-toast";
-export default function PostingCheckout({kind,requestId,label,onPaid}:{kind:PostingKind|"SPONSOR";requestId?:string;label:string;onPaid:()=>void}){
+export default function PostingCheckout({kind,requestId,label,onPaid,disabled=false}:{kind:PostingKind|"SPONSOR";requestId?:string;label:string;onPaid:()=>void;disabled?:boolean}){
  const lock=useRef(false),[busy,setBusy]=useState(false);
  const finish=()=>{lock.current=false;setBusy(false);};
  async function checkout(){
-  if(lock.current)return;
+  if(lock.current||disabled)return;
   const Razorpay=(window as any).Razorpay;if(!Razorpay){toast.error("Payment checkout unavailable. Please try again.");return;}
   lock.current=true;setBusy(true);
   try{
@@ -16,5 +16,5 @@ export default function PostingCheckout({kind,requestId,label,onPaid}:{kind:Post
    rzp.on("payment.failed",()=>{toast.error("Payment failed. Retry the same order.");finish();});rzp.open();
   }catch(error){toast.error(error instanceof Error?error.message:"Checkout unavailable");finish();}
  }
- return <button type="button" disabled={busy} onClick={checkout} className="marketplace-button rounded-xl px-4 py-3 font-semibold">{busy?"Opening checkout…":label}</button>;
+ return <button type="button" disabled={busy||disabled} onClick={checkout} className="marketplace-button rounded-xl px-4 py-3 font-semibold">{busy?"Opening checkout…":label}</button>;
 }

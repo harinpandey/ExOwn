@@ -31,6 +31,7 @@ const categoryLinks = [
 
 const companyLinks = [
   { label: "About ExOwn", href: "/about" },
+  { label: "Advertise on ExOwn", href: "/advertise" },
   { label: "Safety Center", href: "/safety" },
   { label: "FAQ", href: "/faq" },
   { label: "Terms of Service", href: "/terms" },

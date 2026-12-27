@@ -34,7 +34,7 @@ export default function CinematicHero() {
         <p className={styles.subtitle}>Buy, sell, rent and exchange items, find housing, roommates and campus services.</p>
         <div className={styles.heroActions}>
           <Link href="/search" className={styles.red}><Search size={18} aria-hidden="true"/> Explore listings <ArrowRight size={18} aria-hidden="true"/></Link>
-          <Link href="/sell" className={styles.heroSecondary}>List an item <ArrowUpRight size={16} aria-hidden="true"/></Link>
+          <Link href="/sell" className={styles.heroSecondary+" lg:hidden"}>List an item <ArrowUpRight size={16} aria-hidden="true"/></Link>
         </div>
         <p className={styles.heroHint}>Select an object in the scene to explore related listings.</p>
       </div>

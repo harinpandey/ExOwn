@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import {postingFeesEnabled} from "@/lib/posting-quota";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -22,11 +23,12 @@ export async function GET(request: Request) {
       where: {
         isActive: true,
         placement,
+        ...(postingFeesEnabled()?{OR:[{target:null},{target:(searchParams.get("target")||"").slice(0,40)}]}:{}),
         startDate: { lte: now },
         endDate: { gte: now },
       },
       take: 3,
-      orderBy: { createdAt: "desc" },
+      orderBy: [{createdAt:"asc"},{id:"asc"}],
       select: {
         id: true,
         title: true,
