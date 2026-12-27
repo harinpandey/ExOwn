@@ -1,6 +1,7 @@
 import EditorialImage from "@/components/ui/EditorialImage";
 import Link from "next/link";
-import { ArrowRight,CalendarDays,Newspaper,Search } from "lucide-react";
+import { ArrowRight,CalendarDays,Newspaper,Search,Plus } from "lucide-react";
+import { isCurrentUserAdmin } from "@/actions/admin";
 import { getPublishedLpuNews } from "@/lib/lpu-news";
 import SponsoredPlacement from "@/components/ads/SponsoredPlacement";
 import styles from "./News.module.css";
@@ -10,10 +11,10 @@ const formatDate=(date:Date|null)=>date?new Intl.DateTimeFormat("en-IN",{dateSty
 export default async function LpuNewsPage({searchParams}:{searchParams:Promise<{category?:string;q?:string}>}){
  const p=await searchParams;const category=categories.some(([value])=>value===p.category)?p.category||"":"";
  const q=typeof p.q==="string"?p.q.trim().slice(0,100):"";
- const result=await getPublishedLpuNews(30,category||undefined,q||undefined);const [lead,...rest]=result.articles;
+ const [result,canListNews]=await Promise.all([getPublishedLpuNews(30,category||undefined,q||undefined),isCurrentUserAdmin()]);const [lead,...rest]=result.articles;
  const href=(value:string)=>{const params=new URLSearchParams();if(value)params.set("category",value);if(q)params.set("q",q);return "/lpu-news"+(params.size?"?"+params.toString():"");};
  return <div className={styles.page}>
-  <div className={styles.hero}><div><p className={styles.kicker}>Lovely Professional University</p><h1>LPU News</h1><p>Campus notices, academic updates, placements, events and student achievements.</p></div><div className={styles.art} data-service-artwork="news" aria-hidden="true"><Newspaper size={86} strokeWidth={1.15}/></div></div>
+  <div className={styles.hero}><div><p className={styles.kicker}>Lovely Professional University</p><h1>LPU News</h1><p>Campus notices, academic updates, placements, events and student achievements.</p>{canListNews&&<Link href="/admin/lpu-news#list-news" className="marketplace-button mt-4 inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold"><Plus size={16} aria-hidden="true"/>List news</Link>}</div><div className={styles.art} data-service-artwork="news" aria-hidden="true"><Newspaper size={86} strokeWidth={1.15}/></div></div>
   <div className={styles.filters}><nav aria-label="Filter LPU news">{categories.map(([value,label])=><Link key={label} href={href(value)} aria-current={value===category?"page":undefined}>{label}</Link>)}</nav><form method="GET" action="/lpu-news" aria-label="Search campus news">{category&&<input type="hidden" name="category" value={category}/>}<label><span className="sr-only">Search news</span><input name="q" defaultValue={q} placeholder="Search news and notices"/></label><button className="marketplace-button rounded-lg px-4 py-2" type="submit"><Search size={16}/> Search</button>{q&&<Link href={category?"/lpu-news?category="+category:"/lpu-news"}>Clear</Link>}</form></div>
   {q&&<p className={styles.summary}>Results for “{q}”</p>}
   {lead?<section className={styles.editorial} aria-label="Published campus news"><Link href={"/lpu-news/"+lead.slug} className={styles.lead}>{lead.imageUrl?<EditorialImage className={styles.leadImage} src={lead.imageUrl} width={1200} eager/>:<div className={styles.leadPlaceholder}><Newspaper size={62} strokeWidth={1.1}/></div>}<div className={styles.leadBody}><span className={styles.kicker}>{lead.category.replace(/_/g," ")}</span><h2>{lead.title}</h2><p>{lead.excerpt}</p><span className={styles.date}><CalendarDays size={14}/>{formatDate(lead.publishedAt)}{lead.sourceName&&" · "+lead.sourceName}</span><span className={styles.read}>Read story <ArrowRight size={16}/></span></div></Link>

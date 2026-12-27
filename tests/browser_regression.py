@@ -241,7 +241,7 @@ class BrowserRegression(unittest.TestCase):
                     expect(trigger).to_be_focused()
 
     def test_05_guest_protected_routes(self):
-        for path in ("/sell", "/admin", "/chat/browser-seller"):
+        for path in ("/sell", "/admin", "/admin/lpu-news", "/chat/browser-seller"):
             with self.subTest(path=path):
                 with self.page("guest-" + path.strip("/").replace("/", "-")) as page:
                     page.goto(BASE + path, wait_until="domcontentloaded")
@@ -339,6 +339,7 @@ class BrowserRegression(unittest.TestCase):
     def test_16_editorial_news_filters(self):
         with self.page("editorial-news", width=390) as page:
             self.visit(page, "/lpu-news")
+            expect(page.get_by_role("link", name="List news", exact=True)).to_have_count(0)
             expect(page.get_by_text("Browser fixture campus notice", exact=True)).to_be_visible()
             expect(page.get_by_text("Browser fixture campus event", exact=True)).to_be_visible()
             expect(page.get_by_text("Browser fixture unpublished news", exact=True)).to_have_count(0)
