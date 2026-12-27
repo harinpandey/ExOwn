@@ -141,13 +141,15 @@ class BrowserRegression(unittest.TestCase):
             with self.subTest(width=width):
                 with self.page(f"cinematic-{width}", width=width) as page:
                     self.visit(page, "/")
-                    hero = page.locator('section[aria-labelledby="moving-out-title"]')
-                    expect(hero.get_by_role("heading", name=re.compile("Moving.*out", re.I))).to_be_visible()
+                    hero = page.locator('section[aria-labelledby="campus-hero-title"]')
+                    expect(hero.get_by_role("heading", name=re.compile("Buy, sell.*pass on", re.I))).to_be_visible()
                     art = hero.locator("img")
                     expect(art).to_be_visible()
                     art.evaluate("el => el.decode()")
-                    self.assertGreater(art.evaluate("el => el.naturalWidth"), 0)
-                    for label, query in (("Desk lamp", "desk%20lamp"), ("Tennis racket", "tennis%20racket"), ("Yoga mat", "yoga%20mat"), ("Money plant", "plant")):
+                    self.assertEqual(art.evaluate("el => [el.naturalWidth, el.naturalHeight]"), [704, 325])
+                    expect(page.get_by_role("navigation", name="ExOwn services")).to_be_visible()
+                    expect(hero.get_by_role("link", name="Explore listings")).to_have_attribute("href", "/search")
+                    for label, query in (("Desk lamp", "desk%20lamp"), ("Laptop", "laptop"), ("Plant", "plant"), ("Clothing", "clothing"), ("Headphones", "headphones")):
                         spot = hero.get_by_role("button", name=label, exact=True)
                         spot.click()
                         dialog = page.get_by_role("dialog", name=label)
@@ -289,48 +291,32 @@ class BrowserRegression(unittest.TestCase):
                         self.assert_no_overflow(page)
                         page.screenshot(path=str(gallery / f"{name}-{width}-{theme}.png"), animations="disabled")
 
-    def test_13_inline_service_artwork(self):
-        routes = (("/housing", "room"), ("/roommates", "roommates"),
-                  ("/rent", "laptop"), ("/travel", "ticket"), ("/lpu-news", "news"))
-        for path, object_id in routes:
-            with self.subTest(path=path):
-                with self.page("inline-" + object_id, width=390, height=844, has_touch=True) as page:
-                    self.visit(page, path)
-                    artwork = page.locator(f'[data-inline-object="{object_id}"]').first
-                    expect(artwork).to_be_visible()
-                    # No automatic WebGL rendering on reduced-motion/mobile contexts.
-                    expect(artwork.locator("canvas")).to_have_count(0)
-                    before = artwork.get_attribute("data-active")
-                    artwork.tap()
-                    expect(artwork).to_have_attribute("data-active", "false" if before == "true" else "true")
-                    expect(artwork.locator('[data-renderer="webgl"] canvas')).to_be_visible(timeout=30000)
-                    artwork.focus()
-                    yaw = int(artwork.get_attribute("data-yaw"))
-                    page.keyboard.press("ArrowRight")
-                    expect(artwork).to_have_attribute("data-yaw", str(((yaw + 15 + 180) % 360) - 180))
-                    expect(page.get_by_role("dialog")).to_have_count(0)
-                    expect(page.locator("#object-studio")).to_have_count(0)
-                    self.assert_no_overflow(page)
+    def test_13_minimal_service_pages(self):
+        routes = (("/housing", "housing"), ("/roommates", "roommates"),
+                  ("/rent", "rentals"), ("/travel", "tickets"), ("/lpu-news", "news"))
+        for path, kind in routes:
+            for width in (390, 1440):
+                with self.subTest(path=path, width=width):
+                    with self.page("service-" + kind, width=width, height=844) as page:
+                        self.visit(page, path)
+                        artwork = page.locator(f'[data-service-artwork="{kind}"]').first
+                        expect(artwork).to_have_count(1)
+                        expect(page.locator("canvas")).to_have_count(0)
+                        expect(page.locator("[data-inline-object]")).to_have_count(0)
+                        self.assert_no_overflow(page)
 
-    def test_14_inline_drag_without_modal(self):
-        with self.page("inline-drag", width=1440, height=900) as page:
-            self.visit(page, "/housing")
-            art = page.locator('[data-inline-object="room"]').first
-            art.scroll_into_view_if_needed()
-            art.click(trial=True)
-            bounds = art.bounding_box()
-            self.assertIsNotNone(bounds)
-            x = bounds["x"] + bounds["width"] / 2
-            y = bounds["y"] + bounds["height"] / 2
-            start = art.get_attribute("data-yaw")
-            page.mouse.move(x, y)
-            page.mouse.down()
-            page.mouse.move(x + 45, y + 8, steps=6)
-            page.mouse.up()
-            expect(art).not_to_have_attribute("data-yaw", start)
-            expect(art.locator('[data-renderer="webgl"] canvas')).to_be_visible(timeout=30000)
-            expect(page.get_by_role("dialog")).to_have_count(0)
-            self.assert_no_overflow(page)
+    def test_14_brand_and_favicon(self):
+        for width in (320, 1440):
+            with self.page("brand-" + str(width), width=width) as page:
+                self.visit(page, "/")
+                brand = page.locator("header .exown-brand-logo").first
+                expect(brand).to_be_visible()
+                expect(brand).to_have_text("ExOwn")
+                mark = brand.locator("img")
+                mark.evaluate("el => el.decode()")
+                self.assertEqual(mark.evaluate("el => [el.naturalWidth,el.naturalHeight]"), [64,64])
+                expect(page.locator('link[rel="icon"][href="/exown-icon.png"]')).to_have_count(1)
+                self.assert_no_overflow(page)
 
     def test_07_anonymous_api_and_private_listing(self):
         with self.page("guest-api") as page:

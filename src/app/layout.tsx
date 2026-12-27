@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   title: "ExOwn – Exchange. Own. Repeat.",
   description: "ExOwn is a student marketplace platform for exchange, ownership, reuse, and circular commerce.",
   icons: {
-    icon: "/exown-icon.png",
+    icon: { url: "/exown-icon.png", type: "image/png", sizes: "64x64" },
     apple: "/exown-icon.png",
   },
 };

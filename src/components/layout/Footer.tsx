@@ -1,4 +1,5 @@
 "use client";
+import BrandLogo from "@/components/ui/BrandLogo";
 
 import Link from "next/link";
 import {
@@ -55,7 +56,7 @@ export default function Footer() {
           {/* Brand */}
           <div className="space-y-4">
             <Link href="/" aria-label="ExOwn home">
-              <span className="cinematic-nav-brand"><span aria-hidden="true">∞</span> ExOwn</span>
+              <BrandLogo/>
             </Link>
             <p className="text-sm leading-6 text-[#F3EEE8]/75">
               Exchange. Own. Repeat. A campus marketplace for students.

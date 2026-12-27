@@ -1,4 +1,5 @@
 "use client";
+import BrandLogo from "@/components/ui/BrandLogo";
 
 import { safeInternalRedirect } from "@/lib/safe-redirect";
 
@@ -316,7 +317,7 @@ function LoginContent() {
       <section className="exown-auth-card w-full max-w-5xl overflow-hidden rounded-2xl border border-[#E1E8E4] dark:border-[#26352E] bg-white dark:bg-[#111D17] shadow-sm grid md:grid-cols-[0.88fr_1.12fr]">
         <aside className="exown-auth-story relative min-h-[230px] md:min-h-[590px] overflow-hidden bg-[#1E5646] text-white p-7 sm:p-10 flex flex-col">
           <Link href="/" className="inline-flex items-center gap-2.5 w-fit" aria-label="ExOwn home">
-            <img src="/exown-logo.png" alt="ExOwn" className="h-10 w-auto max-w-[170px] object-contain" />
+            <BrandLogo/>
           </Link>
           <div className="relative z-10 mt-8 md:mt-12 max-w-sm">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#D6E8DF]">Exchange. Own. Repeat.</p>

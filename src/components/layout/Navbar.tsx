@@ -1,4 +1,5 @@
 "use client";
+import BrandLogo from "@/components/ui/BrandLogo";
 
 import { useEffect, useRef, useState } from "react";
 import type { ElementType } from "react";
@@ -158,7 +159,7 @@ export default function Navbar() {
         {/* Brand, service switcher and campus selector share one row */}
         <div className="exown-nav-top">
           <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="ExOwn home">
-            <span className="cinematic-nav-brand"><span aria-hidden="true">∞</span> ExOwn</span>
+            <BrandLogo/>
           </Link>
 
           <label className="exown-nav-campus relative focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-primary flex min-w-0 shrink max-w-[34%] cursor-pointer items-center gap-1.5 rounded-xl border border-[#17645F] bg-[#17645F] px-2.5 py-2 text-left text-white transition hover:bg-[#124F4B] sm:max-w-[25%] sm:gap-2.5 sm:px-3">

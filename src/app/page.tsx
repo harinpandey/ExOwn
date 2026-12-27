@@ -2,19 +2,16 @@ import { Suspense } from "react";
 import Link from "next/link";
 import {
   Flame,
-  Zap,
   Clock,
   RefreshCw,
-  Building2,
-  Handshake,
   ShieldCheck,
   CheckCircle2,
   Lock,
-  ArrowRight,
 } from "lucide-react";
 
 import VisualCategoryRail from "@/components/home/VisualCategoryRail";
 import CinematicHero from "@/components/home/CinematicHero";
+import CampusQuickLinks from "@/components/home/CampusQuickLinks";
 import LpuNewsPreview from "@/components/home/LpuNewsPreview";
 import TrendingDeals from "@/components/home/TrendingDeals";
 import MovingOutDeals from "@/components/home/MovingOutDeals";
@@ -52,7 +49,23 @@ export default function Home() {
     <div className="exown-home exown-shell pb-16">
       {/* 1. Visual Category Rail (Merchandising Top Bar) */}
       <CinematicHero />
+      <CampusQuickLinks />
       <VisualCategoryRail />
+
+      {/* 8. Fresh Listings (Just Listed) */}
+      <ProductShelf
+        eyebrow="Latest Arrivals"
+        icon={<Clock size={14} className="text-emerald-500" />}
+        title="Latest on your campus"
+        description="Recently added student listings."
+        href="/search?sort=newest"
+        action="Newest"
+      >
+        <Suspense fallback={<SectionSkeleton count={5} />}>
+          <RecentlyAdded />
+        </Suspense>
+      </ProductShelf>
+
       <MovingOutDeals />
 
       {/* 4. Trending on Campus Shelf */}
@@ -87,20 +100,6 @@ export default function Home() {
         </Suspense>
       </ProductShelf>
 
-      {/* 8. Fresh Listings (Just Listed) */}
-      <ProductShelf
-        eyebrow="Latest Arrivals"
-        icon={<Clock size={14} className="text-emerald-500" />}
-        title="Freshly Listed"
-        description="Items added recently to keep the campus marketplace fresh."
-        href="/search?sort=newest"
-        action="Newest"
-      >
-        <Suspense fallback={<SectionSkeleton count={5} />}>
-          <RecentlyAdded />
-        </Suspense>
-      </ProductShelf>
-
       {/* 9. Popular Rentals Shelf */}
       <ProductShelf
         eyebrow="Flexible Terms"
@@ -117,80 +116,6 @@ export default function Home() {
 
       <Suspense fallback={null}><CampusSpotlight /></Suspense>
       <Suspense fallback={<div className="container mx-auto px-4 py-7"><SectionSkeleton count={4} /></div>}><LpuNewsPreview /></Suspense>
-
-      {/* 10. Campus Services & Housing Discovery Feature Grid */}
-      <section className="border-y border-[#E4DCD3] bg-[#F3EEE8] py-14">
-        <div className="container mx-auto px-4">
-          <div className="mb-8">
-            <span className="inline-flex rounded-full bg-[#124F4B] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#F3EEE8]">Campus Living</span>
-            <h2 className="exown-section-title mt-2 font-extrabold tracking-tight text-[#183B38]">
-              Housing & Student Services
-            </h2>
-          </div>
-
-          <div className="grid gap-5 lg:grid-cols-3">
-            <Link
-              href="/housing"
-              className="group flex flex-col justify-between rounded-2xl border border-[#E4DCD3] bg-[#EFE5DA] p-6 shadow-[0_1px_3px_rgba(19,34,29,0.035)] transition hover:-translate-y-0.5 hover:border-[#D2C6BB] hover:shadow-[0_4px_14px_rgba(19,34,29,0.06)]"
-            >
-              <div>
-                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-[#E5EFEC] text-[#17645F]">
-                  <Building2 size={24} />
-                </div>
-                <h3 className="text-lg font-bold text-[#183B38] transition group-hover:text-[#17645F]">
-                  Student Housing & PGs
-                </h3>
-                <p className="mt-2 text-sm leading-6 text-[#526663]">
-                  Browse active student accommodations, flats, and rooms around your campus.
-                </p>
-              </div>
-              <span className="mt-6 inline-flex items-center gap-1.5 text-xs font-bold text-[#17645F]">
-                Explore Housing <ArrowRight size={13} className="transition-transform group-hover:translate-x-1" />
-              </span>
-            </Link>
-
-            <Link
-              href="/roommates"
-              className="group flex flex-col justify-between rounded-2xl border border-[#E4DCD3] bg-[#EFE5DA] p-6 shadow-[0_1px_3px_rgba(19,34,29,0.035)] transition hover:-translate-y-0.5 hover:border-[#D2C6BB] hover:shadow-[0_4px_14px_rgba(19,34,29,0.06)]"
-            >
-              <div>
-                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-[#E5EFEC] text-[#17645F]">
-                  <Handshake size={24} />
-                </div>
-                <h3 className="text-lg font-bold text-[#183B38] transition group-hover:text-[#17645F]">
-                  Roommate Finder
-                </h3>
-                <p className="mt-2 text-sm leading-6 text-[#526663]">
-                  Find compatible campus peers for shared housing and flatmate connections.
-                </p>
-              </div>
-              <span className="mt-6 inline-flex items-center gap-1.5 text-xs font-bold text-[#17645F]">
-                Find Roommates <ArrowRight size={13} className="transition-transform group-hover:translate-x-1" />
-              </span>
-            </Link>
-
-            <Link
-              href="/search?listingType=SERVICE"
-              className="group flex flex-col justify-between rounded-2xl border border-[#E4DCD3] bg-[#EFE5DA] p-6 shadow-[0_1px_3px_rgba(19,34,29,0.035)] transition hover:-translate-y-0.5 hover:border-[#D2C6BB] hover:shadow-[0_4px_14px_rgba(19,34,29,0.06)]"
-            >
-              <div>
-                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-[#E5EFEC] text-[#17645F]">
-                  <Zap size={24} />
-                </div>
-                <h3 className="text-lg font-bold text-[#183B38] transition group-hover:text-[#17645F]">
-                  Peer Campus Services
-                </h3>
-                <p className="mt-2 text-sm leading-6 text-[#526663]">
-                  Laptop repair, OS installation, note-printing, tutoring, and student-run campus services.
-                </p>
-              </div>
-              <span className="mt-6 inline-flex items-center gap-1.5 text-xs font-bold text-[#17645F]">
-                Browse Services <ArrowRight size={13} className="transition-transform group-hover:translate-x-1" />
-              </span>
-            </Link>
-          </div>
-        </div>
-      </section>
 
       {/* 12. Trust & Safety Foundation Section */}
       <section className="container mx-auto px-4 py-14">

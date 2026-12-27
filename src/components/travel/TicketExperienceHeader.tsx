@@ -1,4 +1,5 @@
 "use client";
+import BrandLogo from "@/components/ui/BrandLogo";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -18,7 +19,7 @@ export default function TicketExperienceHeader() {
             aria-label="Go to ExOwn home"
             className="flex shrink-0 items-center rounded-xl p-1 transition hover:bg-[#EAF2EF] dark:hover:bg-[#20362B]"
           >
-            <img src="/exown-logo.png" alt="ExOwn" className="h-9 w-auto sm:h-10" />
+            <BrandLogo/>
           </Link>
 
           <div className="min-w-0 flex-1">
