@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { getRazorpay } from "@/lib/razorpay";
 import { refundClassification } from "@/lib/payment-verification";
 import { retrySerialization } from "@/lib/db-operations";
+import {postingFeesEnabled} from "@/lib/posting-quota";
 
 /** Called only from signature-verified refund.processed webhooks. */
 export async function recordProcessedRefund(refund: { payment_id?: unknown }) {
@@ -38,6 +39,7 @@ export async function recordProcessedRefund(refund: { payment_id?: unknown }) {
         data: { status: "EXPIRED" },
       });
     }
+    if(postingFeesEnabled()&&payment.razorpayOrderId){const purchase=await tx.postingPurchase.findUnique({where:{orderId:payment.razorpayOrderId}});if(purchase?.requestId){const campaign=await tx.sponsorRequest.findUnique({where:{id:purchase.requestId}});if(campaign?.adId)await tx.ad.updateMany({where:{id:campaign.adId},data:{isActive:false}});await tx.sponsorRequest.updateMany({where:{id:purchase.requestId},data:{status:"REFUNDED"}});}}
     return "full" as const;
   }));
 }

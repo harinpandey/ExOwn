@@ -11,7 +11,7 @@ export async function submitSponsor(form:FormData){
  const user=await requireUser();if(!postingFeesEnabled())throw Error("Campaign requests are not enabled yet.");
  const title=String(form.get("title")||"").trim().slice(0,90),sponsorName=String(form.get("sponsorName")||"").trim().slice(0,60),imageUrl=String(form.get("imageUrl")||"").trim(),linkUrl=String(form.get("linkUrl")||"").trim();
  const placement=String(form.get("placement")||"") as SponsorPlacement;
- const target=placement==="CATEGORY"?String(form.get("target")||""):null;
+ const target=placement==="CATEGORY"?(String(form.get("target")||"")||null):null;
  if(!Object.hasOwn(SPONSOR_PRICES,placement)||title.length<3||sponsorName.length<2||imageUrl.length>2048||linkUrl.length>2048||!https(imageUrl)||!https(linkUrl)||(target&&!targets.includes(target)))redirect("/advertise?error=validation");
  await prisma.$transaction(async tx=>{
   await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${user.uid} FOR UPDATE`;
@@ -35,10 +35,12 @@ export async function reviewSponsor(form:FormData){
   if(request.status!=="APPROVED")throw Error("Campaign is not approved.");
   const intent=await tx.postingPurchase.findUnique({where:{requestId:id}});
   const payment=intent?await tx.payment.findUnique({where:{razorpayOrderId:intent.orderId}}):null;
-  if(!payment||payment.userId!==request.userId||payment.paymentStatus!=="SUCCESS"||payment.currency!=="INR"||payment.amount!==request.amount)throw Error("Confirmed payment is required.");
+  if(payment)await tx.$queryRaw`SELECT "id" FROM "Payment" WHERE "id"=${payment.id} FOR UPDATE`;
+  const confirmed=payment?await tx.payment.findUnique({where:{id:payment.id}}):null;
+  if(!confirmed||confirmed.userId!==request.userId||confirmed.paymentStatus!=="SUCCESS"||confirmed.currency!=="INR"||confirmed.amount!==request.amount)throw Error("Confirmed payment is required.");
   const now=new Date(),end=new Date(now.getTime()+SPONSOR_DAYS*86400000);
   // Reject activation if the shared placement has three overlapping active campaigns.
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(771923)`;
+  await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(771923)`;
   if(await tx.ad.count({where:{placement:request.placement,isActive:true,startDate:{lt:end},endDate:{gt:now}}})>=3)throw Error("Placement is full. Activate after an existing campaign expires.");
   const ad=await tx.ad.create({data:{title:request.title,sponsorName:request.sponsorName,imageUrl:request.imageUrl,linkUrl:request.linkUrl,placement:request.placement,target:request.target,isActive:true,startDate:now,endDate:end}});
   await tx.sponsorRequest.update({where:{id},data:{status:"PUBLISHED",adId:ad.id}});

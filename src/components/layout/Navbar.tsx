@@ -23,7 +23,6 @@ import {
   Settings,
   ShieldCheck,
   ShoppingBag,
-  Ticket,
   User,
   UserPlus,
 } from "lucide-react";
@@ -186,7 +185,7 @@ export default function Navbar() {
           </label>
 
         {/* Single global search and essential actions */}
-        {!isLivingExperience && <form onSubmit={handleSearch} className="cinematic-nav-search relative flex min-w-0 w-full flex-1">
+        {!isLivingExperience&&!isLpuNews&&!isTicketExperience&&pathname!=="/rent"&&pathname!=="/requests"&&pathname!=="/sell"&&pathname!=="/advertise"&& <form onSubmit={handleSearch} className="cinematic-nav-search relative flex min-w-0 w-full flex-1">
             <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 dark:text-white/45" />
             <input
               data-global-search="true"

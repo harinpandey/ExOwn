@@ -101,3 +101,19 @@ export async function createLpuNewsArticle(formData: FormData) {
   revalidatePath("/admin/lpu-news");
   redirect("/admin/lpu-news?created=1");
 }
+
+export async function importOfficialLpuDrafts(){
+ await requireAdmin();
+ let count:number;
+ try{const {importLpuHeadlines}=await import("@/lib/lpu-news-import");count=await importLpuHeadlines();}catch{redirect("/admin/lpu-news?error=import");}
+ revalidatePath("/admin/lpu-news");redirect("/admin/lpu-news?imported="+count);
+}
+export async function reviewLpuNewsDraft(form:FormData){
+ await requireAdmin();const id=String(form.get("id")||""),decision=String(form.get("decision")||"");
+ if(!id||id.length>100||!["publish","unpublish"].includes(decision))throw Error("Invalid news review.");
+ const article=await lpuNewsPrisma.lpuNewsArticle.findUnique({where:{id}});
+ if(!article)throw Error("Article not found.");
+ if(decision==="publish"&&(!article.sourceName||!article.sourceUrl))redirect("/admin/lpu-news?error=source");
+ await lpuNewsPrisma.lpuNewsArticle.update({where:{id},data:{isPublished:decision==="publish",...(decision==="publish"?{publishedAt:article.publishedAt||new Date()}: {})}});
+ revalidatePath("/lpu-news");revalidatePath("/");revalidatePath("/admin/lpu-news");
+}

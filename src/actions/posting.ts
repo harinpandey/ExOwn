@@ -13,11 +13,13 @@ export async function getPostingAllowance(){
  const sub=await prisma.subscription.findUnique({where:{userId:user.uid}});
  if(sub?.status==="ACTIVE"&&sub.expiryDate&&sub.expiryDate>new Date()&&["PRO_SELLER","CAMPUS_BUSINESS"].includes(sub.planType))return {enabled:true,used:0,remaining:FREE_POSTS,credits:Object.keys(POSTING_PRICES),subscription:true};
  const used=await prisma.listingPublication.count({where:{userId:user.uid}});
- const [purchases,consumed]=await Promise.all([prisma.postingPurchase.findMany({where:{userId:user.uid,requestId:null},take:100,orderBy:{createdAt:"desc"}}),prisma.listingPublication.findMany({where:{userId:user.uid,creditId:{not:null}},select:{creditId:true}})]);
- const spent=new Set(consumed.map(x=>x.creditId));
- const available=purchases.filter(x=>!spent.has(x.id));
- const payments=await prisma.payment.findMany({where:{userId:user.uid,razorpayOrderId:{in:available.map(x=>x.orderId)},paymentStatus:"SUCCESS",currency:"INR"},select:{razorpayOrderId:true,amount:true}});
- return {enabled:true,used,remaining:Math.max(0,FREE_POSTS-used),credits:available.filter(x=>Object.hasOwn(POSTING_PRICES,x.kind)&&payments.some(p=>p.razorpayOrderId===x.orderId&&p.amount===POSTING_PRICES[x.kind as PostingKind])).map(x=>x.kind)};
+ const credits=await prisma.$queryRaw<Array<{kind:string}>>`
+ SELECT DISTINCT p."kind" FROM "PostingPurchase" p JOIN "Payment" pay ON pay."razorpayOrderId"=p."orderId"
+ WHERE p."userId"=${user.uid} AND p."requestId" IS NULL AND pay."userId"=${user.uid}
+ AND pay."paymentStatus"='SUCCESS' AND pay."currency"='INR'
+ AND ((p."kind"='SELL' AND pay."amount"=${POSTING_PRICES.SELL}) OR (p."kind"='EXCHANGE' AND pay."amount"=${POSTING_PRICES.EXCHANGE}) OR (p."kind"='RENT' AND pay."amount"=${POSTING_PRICES.RENT}) OR (p."kind"='SERVICE' AND pay."amount"=${POSTING_PRICES.SERVICE}))
+ AND NOT EXISTS(SELECT 1 FROM "ListingPublication" lp WHERE lp."creditId"=p."id")`;
+ return {enabled:true,used,remaining:Math.max(0,FREE_POSTS-used),credits:credits.map(x=>x.kind)};
 }
 export async function createPostingOrder(kind:PostingKind|"SPONSOR",requestId?:string){
  const user=await requireUser();

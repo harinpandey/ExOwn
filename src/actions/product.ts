@@ -685,28 +685,11 @@ export async function createProduct(data: {
       return { success: false, error: "Invalid listing type." };
     }
 
-    // Enforce ticket-transfer rules on the server, not only in the browser UI.
-    const selectedCategory = await prisma.category.findUnique({
-      where: { id: data.categoryId },
-      select: { slug: true },
-    });
-    if (selectedCategory?.slug === "tickets-events") {
-      const ticketDetails = [title, description, customSubcategory || ""].join(" ");
-      if (/\b(train|railway|irctc|pnr)\b/i.test(ticketDetails)) {
-        return { success: false, error: "Train tickets cannot be resold on ExOwn. Use official railway cancellation or authorised name-change rules." };
-      }
-      const transferConfirmed =
-        !!data.conditionDetails &&
-        typeof data.conditionDetails === "object" &&
-        (data.conditionDetails as Record<string, unknown>).ticketTransferAllowed === true;
-      if (!transferConfirmed) {
-        return { success: false, error: "List only tickets whose original issuer or organiser permits transfer or resale." };
-      }
-      if ((data.listingType || "SELL") !== "SELL" || data.isExchangeAllowed) {
-        return { success: false, error: "Event tickets can only be listed as eligible sales or transfers, not rentals or exchanges." };
-      }
-    }
-
+    const selectedCategory=await prisma.category.findUnique({where:{id:data.categoryId},select:{slug:true}});
+    if(!selectedCategory)return {success:false,error:"Choose an existing category."};
+    if(selectedCategory.slug==="tickets-events")return {success:false,error:"Post eligible tickets in the dedicated Tickets section."};
+    if(selectedCategory.slug==="properties")return {success:false,error:"Use the dedicated Housing section."};
+    if(data.subcategoryId&&!await prisma.subcategory.findFirst({where:{id:data.subcategoryId,categoryId:data.categoryId},select:{id:true}}))return {success:false,error:"Choose a subcategory in the selected category."};
     if (!CONDITIONS.has(data.condition)) {
       return { success: false, error: "Invalid condition." };
     }
@@ -801,7 +784,7 @@ export async function updateProduct(productId: string, userId: string, data: Par
     // 1. Verify Ownership
     const product = await prisma.product.findUnique({
       where: { id: productId },
-      select: { sellerId: true, price: true, title: true }
+      select: { sellerId: true, price: true, title: true,listingType:true,isExchangeAllowed:true,categoryId:true }
     });
 
     if (!product) {
@@ -908,6 +891,8 @@ export async function updateProduct(productId: string, userId: string, data: Par
       }
     }
 
+    if(filteredData.listingType!==undefined&&filteredData.listingType!==product.listingType)return {success:false,error:"Listing type cannot be changed. Create a new listing instead."};
+    if(filteredData.categoryId&&filteredData.categoryId!==product.categoryId){const category=await prisma.category.findUnique({where:{id:filteredData.categoryId},select:{slug:true}});if(!category||["tickets-events","properties"].includes(category.slug))return {success:false,error:"Use the dedicated section for this category."};}
     // 3. Perform Update
     const updated = await prisma.product.update({
       where: { id: productId },

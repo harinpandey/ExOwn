@@ -252,36 +252,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: "At least one product image is required" }, { status: 400 });
     }
 
-    const seller = await prisma.user.findUnique({
-      where: { id: sellerId },
-      select: {
-        isProfileCompleted: true,
-        isVerified: true,
-        verificationLevel: true,
-        isTrustedSeller: true,
-      },
-    });
-
-    if (!seller?.isProfileCompleted) {
-      return NextResponse.json({ success: false, error: "Complete your profile before publishing a listing" }, { status: 403 });
-    }
-
-    const listingStatus = seller.isVerified || seller.isTrustedSeller || seller.verificationLevel !== "BASIC" ? "LIVE" : "PENDING";
-
-    const duplicate = await prisma.product.findFirst({
-      where: {
-        sellerId,
-        title: { equals: title, mode: "insensitive" },
-        price,
-        status: { in: ["LIVE", "PENDING"] },
-      },
-      select: { id: true },
-    });
-
-    if (duplicate) {
-      return NextResponse.json({ success: false, error: "A similar active listing already exists" }, { status: 409 });
-    }
-
     const {createProduct}=await import("@/actions/product");
     const result=await createProduct({
         title,

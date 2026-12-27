@@ -25,6 +25,8 @@ const navigation = [
   { label: "AI rules", href: "/admin/ai-rules", icon: Sparkles },
   { label: "Moments manager", href: "/admin/moments", icon: Sparkles },
   { label: "Ads manager", href: "/admin/ads", icon: Megaphone },
+  { label: "Sponsor requests", href: "/admin/sponsors", icon: Megaphone },
+  { label: "Database health", href: "/admin/database-health", icon: Activity },
   { label: "LPU News", href: "/admin/lpu-news", icon: Newspaper },
 ];
 
