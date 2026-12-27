@@ -2,10 +2,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { HousePlus, KeyRound, Newspaper, TicketCheck, ShoppingBag, Users, RefreshCw } from "lucide-react";
+import { HousePlus, KeyRound, Newspaper, TicketCheck, Users, RefreshCw } from "lucide-react";
 
 const destinations = [
-  { id:"market",label:"Marketplace",href:"/search",icon:ShoppingBag },
   { id:"rentals",label:"Rent",href:"/rent",icon:KeyRound },
   { id:"exchange",label:"Exchange",href:"/search?exchange=true",icon:RefreshCw },
   { id:"housing",label:"Housing & PGs",href:"/housing",icon:HousePlus },
@@ -25,7 +24,7 @@ export default function ExperienceSwitcher() {
   return <nav className="exown-nav-services" aria-label="ExOwn services">
     {destinations.map(item => {
       const Icon=item.icon;
-      const active=item.id==="market" ? (pathname==="/" || pathname==="/search"&&!query.exchange&&query.type!=="RENT") : item.id==="exchange" ? pathname==="/search"&&query.exchange : item.id==="rentals" ? pathname==="/rent"||pathname==="/search"&&query.type==="RENT" : pathname===item.href||pathname.startsWith(item.href+"/");
+      const active=item.id==="exchange" ? pathname==="/search"&&query.exchange : item.id==="rentals" ? pathname==="/rent"||pathname==="/search"&&query.type==="RENT" : pathname===item.href||pathname.startsWith(item.href+"/");
       return <Link key={item.id} href={item.href} aria-current={active?"page":undefined} onClick={()=>{
         const type=item.id==="rentals"?"RENT":"";
         setQuery({type,exchange:item.id==="exchange"});

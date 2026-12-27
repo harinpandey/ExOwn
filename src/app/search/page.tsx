@@ -126,7 +126,7 @@ export default async function SearchPage({
 
   return (
     <div className="exown-search-page container mx-auto px-4 py-6 text-foreground">
-      <div className="exown-page-intro flex flex-wrap items-start justify-between gap-3"><div><p className="exown-kicker">ExOwn marketplace</p><h1>{listingType === "RENT" ? "Find rentals" : isExchange ? "Exchange items" : listingType === "SERVICE" ? "Find campus services" : rawQuery ? "Search results" : "Explore the marketplace"}</h1><p>Find items and services from your selected campus.</p></div></div>
+      <h1 className="mb-4 text-xl font-bold tracking-tight sm:text-2xl">{listingType === "RENT" ? "Rentals" : isExchange ? "Exchange items" : listingType === "SERVICE" ? "Campus services" : "Search results"}</h1>
       <SearchMomentsTrigger query={effectiveQuery} category={categorySlug} listingType={listingType} />
       <div className="flex flex-col gap-4 md:flex-row md:gap-6">
 
