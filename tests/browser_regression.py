@@ -439,6 +439,25 @@ class BrowserRegression(unittest.TestCase):
                     expect(page.get_by_role("heading",name=title,exact=True)).to_be_visible()
                     self.assert_no_overflow(page)
 
+    def test_22_approved_student_exchange_login_artwork(self):
+        for width in (390, 1024, 1440):
+            with self.page("student-exchange-login-" + str(width), width=width) as page:
+                self.visit(page, "/login")
+                art = page.locator('img[src="/cinematic/student-exchange-login.avif"]')
+                expect(art).to_have_count(1)
+                if width > 900:
+                    expect(art).to_be_visible()
+                    art.evaluate("el => el.decode()")
+                    self.assertEqual(art.evaluate("el => [el.naturalWidth, el.naturalHeight]"), [1128, 863])
+                    expect(page.locator('aside a[aria-label="ExOwn home"] img[src="/exown-icon.png"]')).to_be_visible()
+                else:
+                    expect(art).to_be_hidden()
+                expect(page.get_by_role("heading", name="Sign in to ExOwn", exact=True)).to_be_visible()
+                expect(page.get_by_role("button", name="Sign in with email", exact=True)).to_be_disabled()
+                expect(page.locator("#terms-consent-checkbox")).not_to_be_checked()
+                expect(page.locator("#email-sign-in")).to_be_visible()
+                self.assert_no_overflow(page)
+
     def test_07_anonymous_api_and_private_listing(self):
         with self.page("guest-api") as page:
             request = page.request
