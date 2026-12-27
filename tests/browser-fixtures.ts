@@ -48,6 +48,9 @@ async function main() {
     }
     await db.rentalDetail.upsert({ where: { productId: "browser-rental" }, update: {}, create: { productId: "browser-rental", securityDeposit: 100 } });
     await db.serviceDetail.upsert({ where: { productId: "browser-service" }, update: {}, create: { productId: "browser-service", hourlyRate: 80, portfolio: [] } });
+    await db.housingListing.upsert({where:{id:"browser-housing"},update:{},create:{id:"browser-housing",ownerId:seller.id,campusId:campus.id,title:"Browser fixture campus room",description:"Synthetic housing fixture",type:"PG",status:"LIVE",monthlyRent:5000,address:"Law Gate",locality:"Law Gate",amenities:[]}});
+    await db.roommateProfile.upsert({where:{userId:seller.id},update:{},create:{id:"browser-roommate",userId:seller.id,campusId:campus.id,bio:"Browser fixture roommate bio",budgetMin:2000,budgetMax:5000,status:"LIVE",visibility:"CAMPUS"}});
+    await db.buyingRequest.upsert({where:{id:"browser-request"},update:{},create:{id:"browser-request",userId:seller.id,title:"Browser fixture student request",description:"Synthetic request for a textbook",budget:300,isActive:true}});
     const now=new Date();const start=new Date(now.getTime()-86400000),end=new Date(now.getTime()+86400000);
     for(const [id,placement,isActive] of [["browser-ad-home","HOMEPAGE",true],["browser-ad-search","SEARCH",true],["browser-ad-category-a","CATEGORY",true],["browser-ad-category-b","CATEGORY",true],["browser-ad-disabled","CATEGORY",false]] as const){
       const data={title:"Browser fixture "+id,sponsorName:"Synthetic test sponsor",imageUrl:"https://example.test/ad.png",linkUrl:"/housing",placement,isActive,startDate:start,endDate:end};

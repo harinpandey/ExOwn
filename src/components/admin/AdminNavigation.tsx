@@ -18,6 +18,8 @@ import {
 const navigation = [
   { label: "Overview", href: "/admin", icon: LayoutDashboard },
   { label: "User management", href: "/admin/users", icon: Users },
+  { label:"Housing moderation",href:"/admin/housing",icon:Package },
+  { label:"Ticket moderation",href:"/admin/tickets",icon:Package },
   { label: "Listing moderation", href: "/admin/listings", icon: Package },
   { label: "Payments", href: "/admin/payments", icon: CreditCard },
   { label: "Reports & safety", href: "/admin/reports", icon: Flag },

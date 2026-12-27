@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import ExperienceArtwork from "@/components/ui/ExperienceArtwork";
 import banner from "@/components/ui/ExperienceBanner.module.css";
 
@@ -154,6 +155,7 @@ export default function HousingPage() {
               Browse live PGs, hostels, flats, and shared rooms around your university, with rent and amenities listed clearly.
             </p>
 
+            <Link href="/housing/list" className="marketplace-button inline-flex w-fit rounded-xl px-4 py-2.5 text-sm font-semibold">List a room or PG</Link>
             {/* Quick Search */}
             <div className="mt-4 flex flex-col sm:flex-row gap-2 pt-2">
               <div className="relative flex-1">

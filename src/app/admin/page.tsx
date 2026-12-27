@@ -17,6 +17,8 @@ export default async function AdminPage() {
 
   const tools = [
     { name: "User Management", description: "Search ExOwn accounts, open complete member records, and manage account access.", href: "/admin/users", icon: Users },
+    { name: "Housing moderation", description:"Review housing listings before publication.", href:"/admin/housing",icon:Package },
+    { name: "Ticket moderation", description:"Review eligible ticket listings.", href:"/admin/tickets",icon:Package },
     { name: "Listing Moderation", description: "Review, approve, reject, and archive marketplace listings.", href: "/admin/listings", icon: Package },
     { name: "Subscription & Payments", description: "Review payment history and successful platform transactions.", href: "/admin/payments", icon: CreditCard },
     { name: "Reports & Safety", description: "Review scam reports, user complaints, and moderation outcomes.", href: "/admin/reports", icon: AlertCircle },

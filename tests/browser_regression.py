@@ -372,6 +372,23 @@ class BrowserRegression(unittest.TestCase):
             expect(page.locator("[data-ad-placement]")).to_have_count(0)
             self.assertEqual(page.request.get(BASE + "/api/ads?placement=INVALID").json()["ads"], [])
 
+    def test_18_living_database_and_sponsor_entry(self):
+        with self.page("living-db", width=390) as page:
+            self.visit(page, "/housing")
+            expect(page.get_by_text("Browser fixture campus room", exact=True)).to_be_visible(timeout=15000)
+            expect(page.get_by_role("link", name="List a room or PG")).to_have_count(1)
+            self.visit(page, "/roommates")
+            expect(page.get_by_text("Browser fixture roommate bio", exact=True)).to_be_visible(timeout=15000)
+            expect(page.get_by_role("link", name="My roommate profile")).to_have_count(1)
+            self.visit(page, "/requests")
+            expect(page.get_by_text("Browser fixture student request", exact=True)).to_be_visible(timeout=15000)
+            expect(page.get_by_role("button", name="Post a Request", exact=True)).to_have_count(1)
+            self.visit(page, "/advertise")
+            expect(page.get_by_role("heading", name="Advertise on ExOwn")).to_be_visible()
+            expect(page.get_by_text("₹149", exact=True)).to_be_visible()
+            expect(page.locator("[data-ad-placement]")).to_have_count(0)
+            self.assert_no_overflow(page)
+
     def test_07_anonymous_api_and_private_listing(self):
         with self.page("guest-api") as page:
             request = page.request

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Ticket } from "lucide-react";
 import { createTicketListing } from "@/actions/tickets";
 const cats=[["TAXI","Taxi / cab"],["MOVIE","Movie"],["SPORTS","Sports / match"],["CONCERT","Concert / festival"],["CAMPUS_EVENT","College event"],["OTHER","Other event"]] as const;
-const errors:Record<string,string>={database:"The separate Tickets database is not configured.",validation:"Check the required fields, price, quantity and category.",date:"Enter a valid ticket date.",save:"Ticket could not be saved. Please try again."};
+const errors:Record<string,string>={database:"The separate Tickets database is not configured.",validation:"Check the required fields, price, quantity and transfer permission. Railway ticket resale is not supported.",date:"Enter a valid ticket date.",save:"Ticket could not be saved. Please try again."};
 export default async function ListTicketPage({searchParams}:{searchParams:Promise<{error?:string;submitted?:string}>}){
  try{await requireUser();}catch{redirect("/login?redirect=%2Ftravel%2Flist");}
  const p=await searchParams;

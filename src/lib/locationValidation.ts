@@ -17,6 +17,7 @@ export function isPublicPickupLocation(value: string): boolean {
   if (privatePatterns.some((pattern) => pattern.test(trimmed))) return false;
 
   const publicPatterns = [
+    /\b(?:library|canteen|cafeteria|food court|student centre|student center|main gate|campus gate|security desk)\b/i,
     /\bbh-?\d+\s+(entrance|gate|reception|lobby|common\s+area)\b/i,
     /\bhostel\s*\d+\s+(entrance|gate|reception|lobby|common\s+area)\b/i,
     /\bgate\s*\d+\b/i,
