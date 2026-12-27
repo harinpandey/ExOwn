@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { notFound,redirect } from "next/navigation";
+import { getCurrentDbUser } from "@/lib/auth";
 import { AlertCircle, CheckCircle2, ExternalLink, Newspaper, PlusCircle } from "lucide-react";
 import { createLpuNewsArticle,importOfficialLpuDrafts,reviewLpuNewsDraft } from "@/actions/lpu-news";
 import lpuNewsPrisma from "@/lib/lpu-news-prisma";
@@ -12,6 +14,10 @@ export default async function AdminLpuNewsPage({
 }: {
   searchParams: Promise<{ created?: string; error?: string; imported?:string }>;
 }) {
+  // Guard before querying drafts, independently of the parent admin layout.
+  const user=await getCurrentDbUser();
+  if(!user)redirect("/login?redirect=%2Fadmin%2Flpu-news");
+  if(user.role!=="ADMIN"||user.isSuspended)notFound();
   const params = await searchParams;
   const configured = Boolean(process.env.LPU_NEWS_DATABASE_URL);
   let articles: any[] = [];
@@ -63,7 +69,7 @@ export default async function AdminLpuNewsPage({
       )}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]">
-        <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:p-6">
+        <section id="list-news" className="scroll-mt-24 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:p-6">
           <div className="mb-5 flex items-center gap-2">
             <PlusCircle size={19} className="text-primary" />
             <h2 className="text-lg font-black text-gray-950 dark:text-white">Create campus update</h2>
