@@ -1,3 +1,4 @@
+import {CAMPUS_DIRECTORY} from "@/config/campuses";
 import EditorialImage from "@/components/ui/EditorialImage";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -24,7 +25,7 @@ export default async function LpuNewsArticlePage({
     <main className="min-h-screen bg-[#f7f8fc] pb-16 dark:bg-[#090c12]">
       <div className="mx-auto max-w-5xl px-4 py-7 sm:px-6 sm:py-10">
         <Link href="/lpu-news" className="inline-flex items-center gap-2 rounded-lg text-xs font-bold text-gray-500 transition hover:text-primary dark:text-gray-400">
-          <ArrowLeft size={15} /> Back to campus updates
+          <ArrowLeft size={15} /> Back to news
         </Link>
         <article className="mt-5 overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#10141b]">
           <div className="relative bg-surface-soft">
@@ -35,7 +36,7 @@ export default async function LpuNewsArticlePage({
             )}
           </div>
           <div className="mx-auto max-w-3xl px-5 py-7 sm:px-10 sm:py-10">
-            <span className="rounded-full bg-surface-soft px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-primary">{article.category.replace(/_/g, " ")}</span>
+            <span className="rounded-full bg-surface-soft px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-primary">{article.category.replace(/_/g, " ")}</span><p className="mt-3 text-xs font-semibold text-muted-foreground">{CAMPUS_DIRECTORY.find(c=>c.id===article.campusSlug)?.name||article.campusSlug}</p>
             <h1 className="mt-5 font-serif text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-5xl">{article.title}</h1>
             <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-gray-100 pb-5 text-xs font-semibold text-gray-400 dark:border-white/10">
               <span className="inline-flex items-center gap-1.5"><CalendarDays size={14} /> {formatDate(article.publishedAt)}</span>

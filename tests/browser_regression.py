@@ -342,7 +342,7 @@ class BrowserRegression(unittest.TestCase):
             expect(page.get_by_text("Browser fixture campus notice", exact=True)).to_be_visible()
             expect(page.get_by_text("Browser fixture campus event", exact=True)).to_be_visible()
             expect(page.get_by_text("Browser fixture unpublished news", exact=True)).to_have_count(0)
-            page.get_by_role("navigation", name="Filter LPU news").get_by_role("link", name="Events", exact=True).click()
+            page.get_by_role("navigation", name="Filter news").get_by_role("link", name="Events", exact=True).click()
             expect(page.get_by_text("Browser fixture campus event", exact=True)).to_be_visible()
             expect(page.get_by_text("Browser fixture campus notice", exact=True)).to_have_count(0)
             page.locator('form[action="/lpu-news"] input[name="q"]').fill("no-match-123")
@@ -395,12 +395,49 @@ class BrowserRegression(unittest.TestCase):
                 self.visit(page, "/search?q=notebook")
                 nav = page.get_by_role("navigation", name="ExOwn services")
                 expect(nav.get_by_role("link", name="Marketplace", exact=True)).to_have_count(0)
-                for name in ("Rent", "Exchange", "Housing & PGs", "Roommates", "Tickets", "LPU News"):
+                for name in ("Rent", "Exchange", "Housing & PGs", "Roommates", "Tickets", "News"):
                     expect(nav.get_by_role("link", name=name, exact=True)).to_have_count(1)
                 expect(page.get_by_role("heading", name="Search results", exact=True)).to_be_visible()
                 expect(page.get_by_text("Explore the marketplace", exact=True)).to_have_count(0)
                 expect(page.locator('a[href="/product/browser-book-a"]').first).to_be_visible()
                 self.assert_no_overflow(page)
+
+    def test_20_news_college_scope_and_guest_permissions(self):
+        with self.page("news-campus-scope", width=390) as page:
+            self.visit(page, "/lpu-news")
+            expect(page.get_by_role("heading", name="News", exact=True)).to_be_visible()
+            expect(page.get_by_role("link", name="List news", exact=True)).to_have_count(0)
+            expect(page.get_by_text("Browser fixture CU notice", exact=True)).to_have_count(0)
+            page.get_by_label("Select campus").select_option("Chandigarh University")
+            expect(page.get_by_text("Browser fixture CU notice", exact=True)).to_be_visible(timeout=15000)
+            expect(page.get_by_text("Browser fixture campus notice", exact=True)).to_have_count(0)
+            page.get_by_label("Select campus").select_option("Lovely Professional University")
+            expect(page.get_by_text("Browser fixture campus notice", exact=True)).to_be_visible(timeout=15000)
+            expect(page.get_by_text("Browser fixture CU notice", exact=True)).to_have_count(0)
+            self.visit(page, "/admin/lpu-news")
+            expect(page).to_have_url(re.compile(r"/login"))
+            self.assert_no_overflow(page)
+
+    def test_21_signup_and_legal_navigation(self):
+        for width in (320, 390, 1440):
+            with self.page("signup-" + str(width), width=width) as page:
+                self.visit(page, "/signup?redirect=%2Fsell")
+                expect(page.get_by_role("heading", name="Create your ExOwn account")).to_be_visible()
+                expect(page.get_by_role("button", name="Create account", exact=True)).to_be_disabled()
+                expect(page.get_by_label("I confirm that I am 18 years or older.")).not_to_be_checked()
+                expect(page.locator("#terms-consent-checkbox")).not_to_be_checked()
+                expect(page.locator("#password-sign-in")).to_have_attribute("minlength", "12")
+                page.get_by_role("button", name="Show password").click()
+                expect(page.locator("#password-sign-in")).to_have_attribute("type", "text")
+                page.get_by_role("button", name="Hide password").click()
+                expect(page.locator("#password-sign-in")).to_have_attribute("type", "password")
+                expect(page.locator('a[href="/terms"]').first).to_be_visible()
+                expect(page.locator('a[href="/privacy"]').first).to_be_visible()
+                self.assert_no_overflow(page)
+                for path,title in (("/terms","Terms & Conditions"),("/privacy","Privacy Policy"),("/refunds","Payments & refunds"),("/cookies","Cookies & browser storage"),("/support","Support & grievances")):
+                    self.visit(page,path)
+                    expect(page.get_by_role("heading",name=title,exact=True)).to_be_visible()
+                    self.assert_no_overflow(page)
 
     def test_07_anonymous_api_and_private_listing(self):
         with self.page("guest-api") as page:

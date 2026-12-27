@@ -10,7 +10,7 @@ const destinations = [
   { id:"housing",label:"Housing & PGs",href:"/housing",icon:HousePlus },
   { id:"roommates",label:"Roommates",href:"/roommates",icon:Users },
   { id:"tickets",label:"Tickets",href:"/travel",icon:TicketCheck },
-  { id:"news",label:"LPU News",href:"/lpu-news",icon:Newspaper },
+  { id:"news",label:"News",href:"/lpu-news",icon:Newspaper },
 ];
 export default function ExperienceSwitcher() {
   const pathname = usePathname();

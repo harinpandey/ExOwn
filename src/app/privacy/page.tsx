@@ -1,56 +1,12 @@
-export const metadata = { title: "Privacy Policy | ExOwn", description: "ExOwn Privacy Policy." };
-
-export default function PrivacyPage() {
-  return (
-    <div className="container mx-auto px-4 py-16 max-w-3xl">
-      <h1 className="text-4xl font-extrabold mb-2">Privacy Policy</h1>
-      <p className="text-gray-500 mb-10 text-sm">Last updated: May 2026</p>
-
-      <div className="space-y-6">
-        {[
-          {
-            title: "Information We Collect",
-            body: "When you sign in with Google, we collect your name, email address, and profile photo from your Google account. We also collect information about listings you create, messages you send, and your interactions with the platform."
-          },
-          {
-            title: "How We Use Your Information",
-            body: "We use your information to: provide and improve the platform, display your profile on listings and messages, verify that you are a real student, and communicate important updates about your account or listings."
-          },
-          {
-            title: "What We Share",
-            body: "Your display name and profile photo are visible to other users when you post a listing or send a message. Your email address is never displayed publicly. We do not sell your personal data to third parties."
-          },
-          {
-            title: "Data Storage",
-            body: "Your data is stored securely in our database hosted on Neon (PostgreSQL). Images you upload are stored on Cloudinary. Authentication is handled by Firebase."
-          },
-          {
-            title: "Cookies",
-            body: "We use cookies and local storage to maintain your login session and preferences. You can clear these at any time through your browser settings."
-          },
-          {
-            title: "Data Retention",
-            body: "We retain your account data as long as your account is active. You may request deletion of your account and associated data by contacting us through the platform."
-          },
-          {
-            title: "Your Rights",
-            body: "You have the right to access, correct, or delete your personal data. You can update your profile information at any time from your account settings."
-          },
-          {
-            title: "Changes to This Policy",
-            body: "We may update this policy from time to time. We will notify you of significant changes by posting a notice on the platform."
-          },
-          {
-            title: "Contact Us",
-            body: "If you have any questions about this privacy policy or how we handle your data, please reach out through the platform."
-          },
-        ].map(({ title, body }) => (
-          <section key={title} className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6">
-            <h2 className="text-xl font-bold mb-3">{title}</h2>
-            <p className="text-gray-600 dark:text-gray-400 leading-relaxed">{body}</p>
-          </section>
-        ))}
-      </div>
-    </div>
-  );
-}
+import PolicyPage,{type PolicySection} from "@/components/legal/PolicyPage";
+export const metadata={title:"Privacy Policy | ExOwn",description:"How ExOwn handles account, listing, messaging, payment and device data."};
+const sections:PolicySection[]=[
+{id:"scope",title:"Scope and choices",paragraphs:["This notice describes how ExOwn handles personal information when you browse, create an account, use the marketplace or contact support. Read it separately from the Terms & Conditions. Account registration is intended for adults aged 18 or older; ExOwn does not operate a verified parental-consent flow. If a child has provided personal information, contact support so we can review it."]},
+{id:"data",title:"Information collected and why",paragraphs:["Account and profile: email, name, profile photo, Firebase account identifier, college, registration number, course, year, optional contact number and hostel details may be collected to create an account, identify a campus and support account or student verification.","Marketplace activity: listings, uploaded photographs, descriptions, prices, preferences, saved items, searches or views, reports and reviews help display content, recommend relevant listings and investigate misuse.","Communications and safety: messages, attachments, phone-sharing requests and approvals, and location information if you choose to share it, support coordination between users. Verification documents may be submitted through verification features. Do not include sensitive information in public content.","Payments and sponsorship: order details, amounts, currency, gateway references, payment or refund status, campaign details and transaction records support billing, reconciliation and dispute handling. Razorpay processes payment credentials; do not send card numbers, UPI PINs or OTPs to ExOwn or other users.","Technical data: session identifiers, device or push notification tokens, browser preferences, security logs and IP addresses where logged help authenticate users, deliver notifications and detect misuse. Policy acknowledgements include a version and timestamp."]},
+{id:"visibility",title:"What other people can see",paragraphs:["Public listings and opted-in roommate profiles can display names, photos, descriptions, locality and other information you choose to publish. Other participants can see messages sent to them. Phone contact details may be disclosed through approved sharing or housing contact workflows; check the relevant prompts. Do not put registration numbers, private addresses, hostel room numbers or identity documents in public descriptions or images.","Email, verification information, private messages and payment records are not intended as public listing information. Authorized staff may access information needed for moderation, account support, security or legal obligations. Messages are not described as end-to-end encrypted."]},
+{id:"providers",title:"Service providers and disclosures",paragraphs:["ExOwn uses Firebase for authentication and supported notifications, PostgreSQL infrastructure (including Neon where configured) for records, Cloudinary for uploaded media, Vercel for hosting and Razorpay for payments. These providers may process information needed to deliver their services, including in locations outside India depending on their infrastructure. Their services have separate privacy terms.","Information may be shared when necessary to fulfil a transaction you initiate, respond to lawful requests, protect users or investigate fraud. We do not offer personal information for sale to sponsors. Sponsored offers are displayed in eligible public sections; clicking an external advertiser link takes you to that advertiser's service and privacy practices."]},
+{id:"cookies",title:"Cookies, local storage and permissions",paragraphs:["Session cookies and Firebase browser persistence keep you signed in. Local storage and cookies remember campus selection and other preferences. Browser permissions may enable notifications or location sharing when requested. You can revoke permissions in your browser and clear stored data, which may sign you out or reset preferences. Logging out is not account deletion.","External services may set their own cookies or process connection information when loaded. See the Cookies & browser storage page for details."]},
+{id:"retention",title:"Retention and security",paragraphs:["We retain information as needed for account operation, fulfilment of transactions, security, dispute handling and applicable record-keeping obligations. Records may remain in backups or be retained where legally necessary after a deletion request. Exact retention periods depend on the record type and applicable obligations.","Access controls, authenticated sessions and payment verification help protect information. No online service can guarantee absolute security. Do not share credentials or payment secrets."]},
+{id:"rights",title:"Access, correction, deletion and grievances",paragraphs:["You can update available profile information in Settings. To request access, correction, erasure, withdrawal of consent or review of a privacy concern, use Support and choose the privacy topic. Identity verification may be required. We will consider requests under applicable law, including permitted retention for transactions, safety and legal duties.","If you withdraw permission for processing needed to provide a feature, the feature may no longer work. You may also stop using your account and revoke browser permissions. Where applicable, you can pursue complaints with the appropriate authority after using available grievance channels."]},
+{id:"updates",title:"Policy updates and contact",paragraphs:["The version and update date identify this notice. We will communicate material changes as required. Use the Support page for questions about data processing, account access or complaints. Never send passwords, OTPs, payment PINs or full identity documents in a support request."]}];
+export default function Privacy(){return <PolicyPage title="Privacy Policy" intro="What information ExOwn collects, why it is used, who may receive it and how to manage your information." sections={sections}/>;}

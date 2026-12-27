@@ -20,10 +20,10 @@ export default async function LpuNewsPreview() {
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="text-xl font-black tracking-tight text-gray-950 dark:text-white sm:text-2xl">
-            LPU News
+            News
           </h2>
           <p className="mt-1 text-xs font-medium text-gray-500 dark:text-white/50 sm:text-sm">
-            University updates, events, academics and placement notices.
+            Notices, events, academics and placements from your campus.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3"><Link href="/lpu-news" className="inline-flex shrink-0 items-center gap-1 text-xs font-black text-primary hover:underline">All news <ArrowRight size={14}/></Link></div>
@@ -67,17 +67,15 @@ export default async function LpuNewsPreview() {
         <div className="flex flex-col items-start gap-3 rounded-2xl border border-dashed border-gray-300 bg-[#E6DACE]/70 p-5 dark:border-white/15 dark:bg-[#EFE5DA]/[0.025] sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-sm font-extrabold text-[#183B38] dark:text-white">
-              {result.unavailable ? "LPU News is temporarily unavailable" : "LPU News isn't live yet"}
+              {result.unavailable ? "News is temporarily unavailable" : "News isn't live yet"}
             </p>
             <p className="mt-1 max-w-2xl text-xs leading-relaxed text-gray-500 dark:text-white/50">
               {result.configured
-                ? "No stories have been published yet."
-                : "University updates will appear here when the feed is ready."}
+                ? "No news has been published for your campus yet."
+                : "Campus updates will appear here when the feed is ready."}
             </p>
           </div>
-          <Link href="/lpu-news" className="inline-flex shrink-0 items-center gap-1 text-xs font-black text-primary hover:underline">
-            Open LPU News <ArrowRight size={14} />
-          </Link>
+
         </div>
       )}
     </section>
