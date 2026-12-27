@@ -1,3 +1,4 @@
+import EditorialImage from "@/components/ui/EditorialImage";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarDays, ExternalLink, Newspaper, ShieldCheck } from "lucide-react";
@@ -28,7 +29,7 @@ export default async function LpuNewsArticlePage({
         <article className="mt-5 overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#10141b]">
           <div className="relative bg-surface-soft">
             {article.imageUrl ? (
-              <div className="max-h-[480px] overflow-hidden"><img src={article.imageUrl} alt="" className="max-h-[480px] w-full object-contain" /></div>
+              <div className="max-h-[480px] overflow-hidden"><EditorialImage src={article.imageUrl} width={1600} eager className="max-h-[480px] min-h-[160px] w-full object-contain" /></div>
             ) : (
               <div className="flex h-56 items-center justify-center text-white"><Newspaper size={52} strokeWidth={1.3} /></div>
             )}

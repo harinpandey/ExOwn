@@ -702,3 +702,7 @@ html:has(dialog.exown-dialog[open]) { overflow: hidden; }
 
 /* Keep text and photos crisp; no decorative zoom or blur on listing imagery. */
 .motion-listing-card:hover .motion-product-image{transform:none!important;filter:none!important;}.motion-product-image{image-rendering:auto;}.exown-layout main :is([data-service-artwork]){filter:none;}.exown-layout main .marketplace-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;}.exown-layout main img{max-width:100%;}.exown-layout main :is(h1,h2,h3){overflow-wrap:break-word;}
+
+/* Service and article content: calm visual hierarchy, avoid legacy colour accents on discovery controls. */
+[data-exown-route="housing"] .exown-experience-inner,[data-exown-route="roommates"] .exown-experience-inner{background:var(--surface);}
+[data-exown-route="travel"] main section,[data-exown-route="lpu-news"] main article{box-shadow:none;}

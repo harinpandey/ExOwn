@@ -7,13 +7,13 @@ import AccessibleDialog from "@/components/ui/AccessibleDialog";
 import { useLocation } from "@/context/LocationContext";
 import styles from "./CinematicHome.module.css";
 
-// Positions are relative to the approved 704 × 325 artwork crop.
+// Positions are relative to the approved 910 × 410 artwork crop.
 const spots = [
-  { name: "Desk lamp", query: "desk lamp", x: 20, y: 6.8 },
-  { name: "Laptop", query: "laptop", x: 56.2, y: 23 },
-  { name: "Plant", query: "plant", x: 15.6, y: 57.4 },
-  { name: "Clothing", query: "clothing", x: 61.5, y: 69 },
-  { name: "Headphones", query: "headphones", x: 6.5, y: 96 },
+  { name: "Desk lamp", query: "desk lamp", x: 22.0, y: 6.8 },
+  { name: "Laptop", query: "laptop", x: 57.0, y: 23.0 },
+  { name: "Plant", query: "plant", x: 17.8, y: 56.6 },
+  { name: "Clothing", query: "clothing", x: 62.2, y: 68.5 },
+  { name: "Headphones", query: "headphones", x: 9.0, y: 95.1 },
 ] as const;
 
 export default function CinematicHero() {
@@ -23,8 +23,8 @@ export default function CinematicHero() {
     if (event.pointerType !== "mouse" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const el = event.currentTarget, rect = el.getBoundingClientRect();
     if(!rect.width||!rect.height)return;
-    el.style.setProperty("--scene-yaw", ((event.clientX-rect.left)/rect.width-.5)*3+"deg");
-    el.style.setProperty("--scene-pitch", ((event.clientY-rect.top)/rect.height-.5)*-2+"deg");
+    el.style.setProperty("--glow-x", (event.clientX-rect.left)/rect.width*100+"%");
+    el.style.setProperty("--glow-y", (event.clientY-rect.top)/rect.height*100+"%");
   }
   return (
     <section className={styles.hero} aria-labelledby="campus-hero-title">
@@ -38,8 +38,8 @@ export default function CinematicHero() {
         </div>
         <p className={styles.heroHint}>Select an object in the scene to explore related listings.</p>
       </div>
-      <div className={styles.scene} onPointerMove={move} onPointerLeave={e=>{e.currentTarget.style.removeProperty("--scene-yaw");e.currentTarget.style.removeProperty("--scene-pitch");}}>
-        <img src="/cinematic/campus-life.avif" alt="Student belongings in a moving box, with a lamp, laptop, books, plant, headphones and clothing" width={704} height={325} fetchPriority="high" decoding="async" className={styles.sceneArt}/>
+      <div className={styles.scene} onPointerMove={move} onPointerLeave={e=>{e.currentTarget.style.removeProperty("--glow-x");e.currentTarget.style.removeProperty("--glow-y");}}>
+        <img src="/cinematic/campus-life-hd.avif" alt="Student belongings in a moving box, with a lamp, laptop, books, plant, headphones and clothing" width={910} height={410} fetchPriority="high" decoding="async" className={styles.sceneArt}/>
         {spots.map(spot=>(
           <button key={spot.name} type="button" aria-label={spot.name} aria-haspopup="dialog" className={styles.spot} style={{left:spot.x+"%",top:spot.y+"%"}} onClick={()=>setActive(spot)}>
             <Plus size={17} aria-hidden="true"/><span className={styles.spotLabel}>{spot.name}</span>

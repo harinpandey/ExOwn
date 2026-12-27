@@ -144,10 +144,10 @@ export default function HousingPage() {
         {/* Banner Hero */}
         <div className={`${banner.inner} relative overflow-hidden rounded-2xl border border-border-subtle bg-surface p-5 text-foreground sm:p-8`}>
           <div className="relative z-10 max-w-2xl space-y-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-teal-700 dark:bg-teal-500/10 dark:text-teal-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-soft px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-primary dark:bg-surface-soft0/10 dark:text-primary">
               <ShieldCheck size={14} /> Campus Housing
             </span>
-            <h1 className="text-2xl font-black leading-tight tracking-tight text-[#183B38] dark:text-white sm:text-4xl">
+            <h1 className="text-2xl font-serif font-bold leading-tight tracking-tight text-foreground sm:text-4xl">
               Find your next campus home near {campusObj?.name || "your campus"}
             </h1>
             <p className="text-sm font-medium leading-7 text-gray-600 dark:text-gray-400">
@@ -196,8 +196,8 @@ export default function HousingPage() {
                 onClick={() => setSelectedType(t.id)}
                 className={`flex shrink-0 items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold transition-all ${
                   active
-                    ? "bg-[#17645F] text-white shadow-lg shadow-teal-500/25"
-                    : "bg-[#EFE5DA] dark:bg-[#1B302D] text-[#526663] dark:text-white/80 border border-[#E4DCD3] dark:border-white/10 hover:border-teal-400"
+                    ? "bg-[#17645F] text-white shadow-lg shadow-none"
+                    : "bg-[#EFE5DA] dark:bg-[#1B302D] text-[#526663] dark:text-white/80 border border-[#E4DCD3] dark:border-white/10 hover:border-primary"
                 }`}
               >
                 <Icon size={15} />
@@ -212,13 +212,13 @@ export default function HousingPage() {
           <div className="bg-[#EFE5DA] dark:bg-[#1B302D] rounded-2xl p-4 border border-[#E4DCD3] dark:border-white/10 shadow-sm space-y-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs font-bold text-[#526663] dark:text-gray-300">
-                <MapPin size={14} className="text-teal-500" />
+                <MapPin size={14} className="text-primary" />
                 <span>Campus Localities near {campusConfig.campusName}</span>
               </div>
               {selectedLocality !== "ALL" && (
                 <button
                   onClick={() => setSelectedLocality("ALL")}
-                  className="text-[11px] font-semibold text-teal-600 dark:text-teal-400 hover:underline"
+                  className="text-[11px] font-semibold text-primary dark:text-primary hover:underline"
                 >
                   Clear Locality
                 </button>
@@ -269,7 +269,7 @@ export default function HousingPage() {
           <aside className="h-max space-y-5 rounded-2xl border border-[#E4DCD3] bg-[#EFE5DA] p-5 shadow-sm dark:border-white/10 dark:bg-[#1B302D] lg:sticky lg:top-24 lg:col-span-1">
             <div className="flex items-center justify-between border-b border-[#E4DCD3] dark:border-white/10 pb-3">
               <h3 className="flex items-center gap-2 text-sm font-black text-[#183B38] dark:text-white">
-                <SlidersHorizontal size={16} className="text-teal-600" /> Filters
+                <SlidersHorizontal size={16} className="text-primary" /> Filters
               </h3>
               <button
                 onClick={() => {
@@ -280,7 +280,7 @@ export default function HousingPage() {
                   setSelectedAmenities([]);
                   setSearchQuery("");
                 }}
-                className="text-[11px] font-bold text-teal-600 dark:text-teal-400 hover:underline"
+                className="text-[11px] font-bold text-primary dark:text-primary hover:underline"
               >
                 Reset
               </button>
@@ -290,7 +290,7 @@ export default function HousingPage() {
             <div>
               <div className="flex justify-between text-xs font-bold text-[#526663] dark:text-white/80 mb-2">
                 <span>Max Monthly Rent</span>
-                <span className="text-teal-600 dark:text-teal-400">₹{maxRent.toLocaleString("en-IN")}</span>
+                <span className="text-primary dark:text-primary">₹{maxRent.toLocaleString("en-IN")}</span>
               </div>
               <input
                 type="range"
@@ -299,7 +299,7 @@ export default function HousingPage() {
                 step={1000}
                 value={maxRent}
                 onChange={(e) => setMaxRent(Number(e.target.value))}
-                className="w-full accent-teal-600 cursor-pointer"
+                className="w-full accent-primary cursor-pointer"
               />
               <div className="flex justify-between text-[10px] text-gray-400 font-semibold mt-1">
                 <span>₹3,000</span>
@@ -344,7 +344,7 @@ export default function HousingPage() {
                       onClick={() => toggleAmenity(a.name)}
                       className={`w-full flex items-center justify-between p-2.5 text-xs font-medium rounded-xl border transition ${
                         active
-                          ? "bg-teal-50 dark:bg-teal-950/40 border-teal-400 text-teal-600 dark:text-teal-400 font-bold"
+                          ? "bg-surface-soft dark:bg-surface-soft border-primary text-primary dark:text-primary font-bold"
                           : "border-[#E4DCD3] dark:border-white/10 text-gray-600 dark:text-white/70 hover:border-gray-300"
                       }`}
                     >
@@ -352,7 +352,7 @@ export default function HousingPage() {
                         <Icon size={14} />
                         {a.name}
                       </span>
-                      {active && <CheckCircle2 size={14} className="text-teal-600" />}
+                      {active && <CheckCircle2 size={14} className="text-primary" />}
                     </button>
                   );
                 })}
@@ -402,12 +402,12 @@ export default function HousingPage() {
                 {filteredListings.map((item) => (
                   <article
                     key={item.id}
-                    className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E4DCD3] bg-[#EFE5DA] p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-teal-500/40 hover:shadow-lg dark:border-white/10 dark:bg-[#1B302D]"
+                    className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E4DCD3] bg-[#EFE5DA] p-5 shadow-sm transition  hover:border-primary/40  dark:border-white/10 dark:bg-[#1B302D]"
                   >
                     <div>
                       {/* Top Header */}
                       <div className="flex items-start justify-between gap-2 mb-2">
-                        <span className="rounded-full bg-teal-500/10 px-2.5 py-1 text-[10px] font-black uppercase text-teal-600 dark:text-teal-400">
+                        <span className="rounded-full bg-surface-soft0/10 px-2.5 py-1 text-[10px] font-black uppercase text-primary dark:text-primary">
                           {item.type.replace("_", " ")}
                         </span>
                         {item.isVerifiedByAdmin && (
@@ -418,20 +418,20 @@ export default function HousingPage() {
                       </div>
 
                       {/* Title */}
-                      <h3 className="text-base font-black text-[#183B38] dark:text-white line-clamp-1 group-hover:text-teal-600 transition">
+                      <h3 className="text-base font-black text-[#183B38] dark:text-white line-clamp-1 group-hover:text-primary transition">
                         {item.title}
                       </h3>
 
                       {/* Address & Distance */}
                       <div className="mt-1 flex items-center gap-2 text-xs text-gray-500 dark:text-white/50">
-                        <MapPin size={13} className="shrink-0 text-teal-500" />
+                        <MapPin size={13} className="shrink-0 text-primary" />
                         <span className="truncate">{item.address}</span>
                       </div>
 
                       {/* Rent details */}
                       <div className="mt-3 flex items-baseline gap-2 bg-slate-50 dark:bg-[#F3EEE8]/[0.03] p-3 rounded-2xl">
                         <div>
-                          <span className="text-xl font-black text-teal-600 dark:text-teal-400">
+                          <span className="text-xl font-black text-primary dark:text-primary">
                             ₹{item.monthlyRent.toLocaleString("en-IN")}
                           </span>
                           <span className="text-xs font-bold text-gray-400"> /month</span>
@@ -465,11 +465,11 @@ export default function HousingPage() {
                     {/* Footer Contact */}
                     <div className="mt-4 border-t border-[#E4DCD3] dark:border-white/[0.06] pt-3 flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2">
-                        <div className="h-7 w-7 rounded-full bg-[#17645F]/10 text-teal-600 flex items-center justify-center font-bold text-xs">
+                        <div className="h-7 w-7 rounded-full bg-[#17645F]/10 text-primary flex items-center justify-center font-bold text-xs">
                           {item.owner?.name ? item.owner.name.charAt(0) : "O"}
                         </div>
                         <div>
-                          <p className="font-bold text-[#183B38] dark:text-white text-[11px]">{item.owner?.name || "Verified Owner"}</p>
+                          <p className="font-bold text-[#183B38] dark:text-white text-[11px]">{item.owner?.name || "Listing owner"}</p>
                           <p className="text-[10px] text-gray-400 font-semibold">{item.distance}</p>
                         </div>
                       </div>
@@ -487,7 +487,7 @@ export default function HousingPage() {
                           type="button"
                           onClick={() => handleRevealOwnerPhone(item.id)}
                           disabled={phoneLoadingFor === item.id}
-                          className="flex items-center gap-1.5 rounded-xl bg-[#17645F] px-3 py-2 text-xs font-bold text-white shadow-md shadow-teal-600/20 transition hover:bg-[#124F4B] disabled:cursor-wait disabled:opacity-60"
+                          className="flex items-center gap-1.5 rounded-xl bg-[#17645F] px-3 py-2 text-xs font-bold text-white shadow-md shadow-none transition hover:bg-[#124F4B] disabled:cursor-wait disabled:opacity-60"
                         >
                           <Phone size={13} />
                           {phoneLoadingFor === item.id ? "Loading..." : user ? "Show phone number" : "Sign in to contact"}

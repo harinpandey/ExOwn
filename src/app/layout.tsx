@@ -8,7 +8,6 @@ import Footer from "@/components/layout/Footer";
 import { PublicRouteSponsor } from "@/components/ads/SponsoredPlacement";
 import MobileNav from "@/components/layout/MobileNav";
 import CompareBar from "@/components/layout/CompareBar";
-import AnnouncementBar from "@/components/layout/AnnouncementBar";
 import { NotificationProvider } from "@/context/NotificationContext";
 import { MomentsProvider } from "@/context/MomentsContext";
 
@@ -56,7 +55,7 @@ export default function RootLayout({
                 <MomentsProvider>
                   <CompareProvider>
                     <Toaster position="top-center" reverseOrder={false} />
-                    <ClientLayoutWrapper marketplaceShell={<><a href="#main-content" className="exown-skip-link">Skip to main content</a><AnnouncementBar /><Navbar /><main id="main-content" tabIndex={-1} className="flex-1 pb-16 lg:pb-0 page-transition">{children}<PublicRouteSponsor/></main><Footer /><MobileNav /><CompareBar /></>}>{children}</ClientLayoutWrapper>
+                    <ClientLayoutWrapper marketplaceShell={<><a href="#main-content" className="exown-skip-link">Skip to main content</a><Navbar /><main id="main-content" tabIndex={-1} className="flex-1 pb-16 lg:pb-0 page-transition">{children}<PublicRouteSponsor/></main><Footer /><MobileNav /><CompareBar /></>}>{children}</ClientLayoutWrapper>
                   </CompareProvider>
                 </MomentsProvider>
               </NotificationProvider>

@@ -146,7 +146,7 @@ class BrowserRegression(unittest.TestCase):
                     art = hero.locator("img")
                     expect(art).to_be_visible()
                     art.evaluate("el => el.decode()")
-                    self.assertEqual(art.evaluate("el => [el.naturalWidth, el.naturalHeight]"), [704, 325])
+                    self.assertEqual(art.evaluate("el => [el.naturalWidth, el.naturalHeight]"), [910, 410])
                     expect(page.get_by_role("navigation", name="ExOwn services")).to_be_visible()
                     expect(hero.get_by_role("link", name="Explore listings")).to_have_attribute("href", "/search")
                     for label, query in (("Desk lamp", "desk%20lamp"), ("Laptop", "laptop"), ("Plant", "plant"), ("Clothing", "clothing"), ("Headphones", "headphones")):
@@ -317,6 +317,60 @@ class BrowserRegression(unittest.TestCase):
                 self.assertEqual(mark.evaluate("el => [el.naturalWidth,el.naturalHeight]"), [64,64])
                 expect(page.locator('link[rel="icon"][href="/exown-icon.png"]')).to_have_count(1)
                 self.assert_no_overflow(page)
+
+    def test_15_ticket_directory_live_filters(self):
+        with self.page("ticket-directory", width=390) as page:
+            self.visit(page, "/travel")
+            expect(page.get_by_role("heading", name="Browser fixture concert pass")).to_be_visible()
+            expect(page.get_by_role("heading", name="Browser fixture cab seat")).to_be_visible()
+            expect(page.get_by_text("Browser fixture pending ticket", exact=True)).to_have_count(0)
+            expect(page.locator('img[src*="private-proof"]')).to_have_count(0)
+            page.get_by_role("navigation", name="Ticket categories").get_by_role("link", name="Events", exact=True).click()
+            expect(page.get_by_role("heading", name="Browser fixture concert pass")).to_be_visible()
+            expect(page.get_by_role("heading", name="Browser fixture cab seat")).to_have_count(0)
+            self.visit(page, "/travel/search?type=travel&location=Ludhiana")
+            expect(page.get_by_role("heading", name="Browser fixture cab seat")).to_be_visible()
+            expect(page.get_by_role("heading", name="Browser fixture concert pass")).to_have_count(0)
+            expect(page.get_by_role("link", name="Contact seller")).to_have_attribute("href", "/chat/browser-seller")
+            self.visit(page, "/travel/search?type=events&period=week")
+            expect(page.get_by_role("heading", name="Browser fixture concert pass")).to_be_visible()
+            self.assert_no_overflow(page)
+
+    def test_16_editorial_news_filters(self):
+        with self.page("editorial-news", width=390) as page:
+            self.visit(page, "/lpu-news")
+            expect(page.get_by_text("Browser fixture campus notice", exact=True)).to_be_visible()
+            expect(page.get_by_text("Browser fixture campus event", exact=True)).to_be_visible()
+            expect(page.get_by_text("Browser fixture unpublished news", exact=True)).to_have_count(0)
+            page.get_by_role("navigation", name="Filter LPU news").get_by_role("link", name="Events", exact=True).click()
+            expect(page.get_by_text("Browser fixture campus event", exact=True)).to_be_visible()
+            expect(page.get_by_text("Browser fixture campus notice", exact=True)).to_have_count(0)
+            page.locator('form[action="/lpu-news"] input[name="q"]').fill("no-match-123")
+            page.locator('form[action="/lpu-news"] button[type="submit"]').click()
+            expect(page.get_by_role("heading", name="No matching stories")).to_be_visible()
+            self.assert_no_overflow(page)
+
+    def test_17_sponsorship_placement_and_controls(self):
+        with self.page("sponsored-placement", width=390) as page:
+            self.visit(page, "/")
+            expect(page.locator('[data-ad-placement="HOMEPAGE"]')).to_be_visible()
+            self.visit(page, "/search?campus=lpu")
+            expect(page.locator('[data-ad-placement="SEARCH"]')).to_be_visible()
+            for path in ("/travel", "/lpu-news", "/housing", "/rent", "/roommates"):
+                self.visit(page, path)
+                ad = page.locator('[data-ad-placement="CATEGORY"]')
+                expect(ad).to_have_count(1)
+                expect(ad).to_be_visible()
+                expect(ad.get_by_text("Sponsored", exact=True)).to_be_visible()
+                original = ad.get_by_role("heading").inner_text()
+                ad.get_by_role("button", name="Next sponsored offer").click()
+                expect(ad.get_by_role("heading")).not_to_have_text(original)
+                expect(ad.get_by_role("link")).to_have_attribute("rel", "sponsored noopener noreferrer")
+                expect(ad.get_by_text("Browser fixture browser-ad-disabled", exact=True)).to_have_count(0)
+                self.assert_no_overflow(page)
+            self.visit(page, "/login")
+            expect(page.locator("[data-ad-placement]")).to_have_count(0)
+            self.assertEqual(page.request.get(BASE + "/api/ads?placement=INVALID").json()["ads"], [])
 
     def test_07_anonymous_api_and_private_listing(self):
         with self.page("guest-api") as page:
