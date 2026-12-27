@@ -167,7 +167,7 @@ export default function RoommatesPage() {
         {/* Banner Hero */}
         <div className={`${banner.inner} relative overflow-hidden rounded-2xl border border-border-subtle bg-surface p-5 text-foreground sm:p-8`}>
           <div className="relative z-10 max-w-2xl space-y-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-soft px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-primary dark:bg-surface-soft0/10 dark:text-primary">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-soft px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-primary dark:bg-surface-soft dark:text-primary">
               <Users size={14} /> Student Roommate Finder
             </span>
             <h1 className="text-2xl font-serif font-bold leading-tight tracking-tight text-foreground sm:text-4xl">
@@ -215,7 +215,7 @@ export default function RoommatesPage() {
                 <p className="mt-1 text-xs text-gray-500 dark:text-white/50">Roommate interests sent to your campus profile.</p>
               </div>
               {receivedRequests.filter((item) => item.status === "PENDING").length > 0 && (
-                <span className="rounded-full bg-surface-soft0/10 px-3 py-1 text-[11px] font-bold text-primary dark:text-primary">
+                <span className="rounded-full bg-surface-soft px-3 py-1 text-[11px] font-bold text-primary dark:text-primary">
                   {receivedRequests.filter((item) => item.status === "PENDING").length} pending
                 </span>
               )}
@@ -228,7 +228,7 @@ export default function RoommatesPage() {
                 {receivedRequests.map((request) => (
                   <article key={request.id} className="rounded-2xl border border-[#E4DCD3] p-4 dark:border-white/10">
                     <div className="flex items-start gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-soft0/10 text-sm font-black text-primary dark:text-primary">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-soft text-sm font-black text-primary dark:text-primary">
                         {request.sender?.image ? (
                           <img src={request.sender.image} alt="" className="h-full w-full object-cover" />
                         ) : (
@@ -412,7 +412,7 @@ export default function RoommatesPage() {
                       {p.matchReasons.map((m: string) => (
                         <span
                           key={m}
-                          className="inline-flex items-center gap-1 rounded-full bg-surface-soft0/10 px-2.5 py-0.5 text-[10px] font-black text-primary dark:text-primary"
+                          className="inline-flex items-center gap-1 rounded-full bg-surface-soft px-2.5 py-0.5 text-[10px] font-black text-primary dark:text-primary"
                         >
                           <Sparkles size={10} /> {m}
                         </span>

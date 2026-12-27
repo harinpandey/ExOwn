@@ -47,7 +47,7 @@ export async function getPublicTicketListings(filters:{type?:string;q?:string;fr
  if(to)and.push({destination:{contains:to,mode:"insensitive"}});
  const location=filters.location?.trim().slice(0,120);if(location)and.push({OR:["origin","destination","venue"].map(field=>({[field]:{contains:location,mode:"insensitive"}}))});
  if(and.length)where.AND=and;
- if(filters.date){const start=new Date(filters.date+"T00:00:00.000");if(!Number.isNaN(start.getTime())){const end=new Date(start);end.setDate(end.getDate()+1);where.ticketDate={gte:start,lt:end};}}
+ if(typeof filters.date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(filters.date)){const start=new Date(filters.date+"T00:00:00.000Z");if(!Number.isNaN(start.getTime())&&start.toISOString().slice(0,10)===filters.date){const end=new Date(start.getTime()+86400000);where.ticketDate={gte:start,lt:end};}}
  if(!filters.date&&["today","week"].includes(filters.period||"")){const day=new Date(Date.now()+19800000).toISOString().slice(0,10);const start=new Date(day+"T00:00:00.000Z");const end=new Date(start.getTime()+(filters.period==="week"?7:1)*86400000);where.ticketDate={gte:start,lt:end};}
  const orderBy:import("@/generated/tickets-client").Prisma.TicketListingOrderByWithRelationInput[]=filters.sort==="price_asc"?[{price:"asc"},{createdAt:"desc"},{id:"asc"}]:filters.sort==="upcoming"?[{ticketDate:"asc"},{createdAt:"desc"},{id:"asc"}]:[{createdAt:"desc"},{id:"asc"}];
  try{return await ticketsPrisma.ticketListing.findMany({where,orderBy,take:60,select:{id:true,sellerUid:true,category:true,title:true,description:true,price:true,quantity:true,ticketDate:true,origin:true,destination:true,venue:true,seatDetails:true,createdAt:true}});}

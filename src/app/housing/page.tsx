@@ -144,7 +144,7 @@ export default function HousingPage() {
         {/* Banner Hero */}
         <div className={`${banner.inner} relative overflow-hidden rounded-2xl border border-border-subtle bg-surface p-5 text-foreground sm:p-8`}>
           <div className="relative z-10 max-w-2xl space-y-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-soft px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-primary dark:bg-surface-soft0/10 dark:text-primary">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-soft px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-primary dark:bg-surface-soft dark:text-primary">
               <ShieldCheck size={14} /> Campus Housing
             </span>
             <h1 className="text-2xl font-serif font-bold leading-tight tracking-tight text-foreground sm:text-4xl">
@@ -407,7 +407,7 @@ export default function HousingPage() {
                     <div>
                       {/* Top Header */}
                       <div className="flex items-start justify-between gap-2 mb-2">
-                        <span className="rounded-full bg-surface-soft0/10 px-2.5 py-1 text-[10px] font-black uppercase text-primary dark:text-primary">
+                        <span className="rounded-full bg-surface-soft px-2.5 py-1 text-[10px] font-black uppercase text-primary dark:text-primary">
                           {item.type.replace("_", " ")}
                         </span>
                         {item.isVerifiedByAdmin && (
