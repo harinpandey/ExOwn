@@ -73,7 +73,7 @@ function GalleryContent({ validImages, title }: { validImages: string[]; title: 
             alt={`${title} - Photo ${activeIndex + 1}`}
             onLoad={handleImageLoad}
             onError={() => handleImageError(activeIndex)}
-            className={`h-full w-full object-cover transition-opacity duration-200 ${
+            className={`h-full w-full object-contain transition-opacity duration-200 ${
               imgLoading ? "opacity-0" : "opacity-100"
             }`}
           />
@@ -147,14 +147,14 @@ function GalleryContent({ validImages, title }: { validImages: string[]; title: 
               }`}
             >
               <img
-                src={cloudinaryDisplayUrl(img, 160)}
+                src={cloudinaryDisplayUrl(img, 240)}
                 alt=""
                 loading="lazy"
                 decoding="async"
                 className="h-full w-full object-cover"
                 onError={event => {
                   const element = event.currentTarget;
-                  if (element.dataset.original !== "true" && cloudinaryDisplayUrl(img, 160) !== img) {
+                  if (element.dataset.original !== "true" && cloudinaryDisplayUrl(img, 240) !== img) {
                     element.dataset.original = "true";
                     element.src = img;
                   }

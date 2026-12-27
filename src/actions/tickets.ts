@@ -34,19 +34,22 @@ export async function reviewTicketListing(formData:FormData){
  revalidatePath("/admin/tickets");revalidatePath("/travel/search");redirect("/admin/tickets?reviewed=1");
 }
 
-export async function getPublicTicketListings(filters:{type?:string;q?:string;from?:string;to?:string;date?:string}={}){
+export async function getPublicTicketListings(filters:{type?:string;q?:string;from?:string;to?:string;date?:string;location?:string;period?:string;sort?:string}={}){
  if(!process.env.TICKETS_DATABASE_URL)return [];
  const typeMap:Record<string,TicketCategory>={train:"TRAIN",taxi:"TAXI",movie:"MOVIE",sports:"SPORTS",concert:"CONCERT",campus:"CAMPUS_EVENT",other:"OTHER"};
  const category=filters.type&&filters.type!=="all"?typeMap[filters.type]:undefined;
- if(filters.type&&filters.type!=="all"&&!category)return [];
+ if(filters.type&&filters.type!=="all"&&!category&&!["events","travel"].includes(filters.type))return [];
  const q=filters.q?.trim().slice(0,100),from=filters.from?.trim().slice(0,120),to=filters.to?.trim().slice(0,120);
- const where:any={status:"LIVE",isTestRecord:false,campusSlug:"lpu"};if(category)where.category=category;
+ const where:any={status:"LIVE",isTestRecord:false,campusSlug:"lpu"};if(category)where.category=category;else if(filters.type==="travel")where.category={in:["TRAIN","TAXI"]};else if(filters.type==="events")where.category={in:["MOVIE","SPORTS","CONCERT","CAMPUS_EVENT","OTHER"]};
  const and:any[]=[];
  if(q)and.push({OR:["title","description","origin","destination","venue"].map(field=>({[field]:{contains:q,mode:"insensitive"}}))});
  if(from)and.push({origin:{contains:from,mode:"insensitive"}});
  if(to)and.push({destination:{contains:to,mode:"insensitive"}});
+ const location=filters.location?.trim().slice(0,120);if(location)and.push({OR:["origin","destination","venue"].map(field=>({[field]:{contains:location,mode:"insensitive"}}))});
  if(and.length)where.AND=and;
  if(filters.date){const start=new Date(filters.date+"T00:00:00.000");if(!Number.isNaN(start.getTime())){const end=new Date(start);end.setDate(end.getDate()+1);where.ticketDate={gte:start,lt:end};}}
- try{return await ticketsPrisma.ticketListing.findMany({where,orderBy:[{ticketDate:"asc"},{createdAt:"desc"}],take:60,select:{id:true,category:true,title:true,description:true,price:true,quantity:true,ticketDate:true,origin:true,destination:true,venue:true,seatDetails:true,createdAt:true}});}
+ if(!filters.date&&["today","week"].includes(filters.period||"")){const day=new Date(Date.now()+19800000).toISOString().slice(0,10);const start=new Date(day+"T00:00:00.000Z");const end=new Date(start.getTime()+(filters.period==="week"?7:1)*86400000);where.ticketDate={gte:start,lt:end};}
+ const orderBy:import("@/generated/tickets-client").Prisma.TicketListingOrderByWithRelationInput[]=filters.sort==="price_asc"?[{price:"asc"},{createdAt:"desc"},{id:"asc"}]:filters.sort==="upcoming"?[{ticketDate:"asc"},{createdAt:"desc"},{id:"asc"}]:[{createdAt:"desc"},{id:"asc"}];
+ try{return await ticketsPrisma.ticketListing.findMany({where,orderBy,take:60,select:{id:true,sellerUid:true,category:true,title:true,description:true,price:true,quantity:true,ticketDate:true,origin:true,destination:true,venue:true,seatDetails:true,createdAt:true}});}
  catch(error){console.error("[tickets] public query failed",error);return [];}
 }

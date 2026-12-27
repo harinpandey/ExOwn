@@ -26,16 +26,16 @@ export default async function LpuNewsArticlePage({
           <ArrowLeft size={15} /> Back to campus updates
         </Link>
         <article className="mt-5 overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#10141b]">
-          <div className="relative bg-gradient-to-br from-blue-950 to-blue-700">
+          <div className="relative bg-surface-soft">
             {article.imageUrl ? (
-              <div className="max-h-[480px] overflow-hidden"><img src={article.imageUrl} alt="" className="max-h-[480px] w-full object-cover" /></div>
+              <div className="max-h-[480px] overflow-hidden"><img src={article.imageUrl} alt="" className="max-h-[480px] w-full object-contain" /></div>
             ) : (
               <div className="flex h-56 items-center justify-center text-white"><Newspaper size={52} strokeWidth={1.3} /></div>
             )}
           </div>
           <div className="mx-auto max-w-3xl px-5 py-7 sm:px-10 sm:py-10">
-            <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">{article.category.replace(/_/g, " ")}</span>
-            <h1 className="mt-5 text-2xl font-black leading-tight tracking-tight text-gray-950 dark:text-white sm:text-4xl">{article.title}</h1>
+            <span className="rounded-full bg-surface-soft px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-primary">{article.category.replace(/_/g, " ")}</span>
+            <h1 className="mt-5 font-serif text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-5xl">{article.title}</h1>
             <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-gray-100 pb-5 text-xs font-semibold text-gray-400 dark:border-white/10">
               <span className="inline-flex items-center gap-1.5"><CalendarDays size={14} /> {formatDate(article.publishedAt)}</span>
               {article.authorName && <span>By {article.authorName}</span>}

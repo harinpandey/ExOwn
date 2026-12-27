@@ -5,6 +5,7 @@ import { AuthProvider } from "@/context/AuthContext";
 import { CompareProvider } from "@/context/CompareContext";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
+import { PublicRouteSponsor } from "@/components/ads/SponsoredPlacement";
 import MobileNav from "@/components/layout/MobileNav";
 import CompareBar from "@/components/layout/CompareBar";
 import AnnouncementBar from "@/components/layout/AnnouncementBar";
@@ -23,7 +24,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "ExOwn – Exchange. Own. Repeat.",
-  description: "ExOwn is a student marketplace platform for exchange, ownership, reuse, and circular commerce.",
+  description: "ExOwn is a student marketplace for buying, selling, renting and exchanging items, finding housing and roommates, and passing on tickets.",
   icons: {
     icon: { url: "/exown-icon.png", type: "image/png", sizes: "64x64" },
     apple: "/exown-icon.png",
@@ -55,7 +56,7 @@ export default function RootLayout({
                 <MomentsProvider>
                   <CompareProvider>
                     <Toaster position="top-center" reverseOrder={false} />
-                    <ClientLayoutWrapper marketplaceShell={<><a href="#main-content" className="exown-skip-link">Skip to main content</a><AnnouncementBar /><Navbar /><main id="main-content" tabIndex={-1} className="flex-1 pb-16 lg:pb-0 page-transition">{children}</main><Footer /><MobileNav /><CompareBar /></>}>{children}</ClientLayoutWrapper>
+                    <ClientLayoutWrapper marketplaceShell={<><a href="#main-content" className="exown-skip-link">Skip to main content</a><AnnouncementBar /><Navbar /><main id="main-content" tabIndex={-1} className="flex-1 pb-16 lg:pb-0 page-transition">{children}<PublicRouteSponsor/></main><Footer /><MobileNav /><CompareBar /></>}>{children}</ClientLayoutWrapper>
                   </CompareProvider>
                 </MomentsProvider>
               </NotificationProvider>

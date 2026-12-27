@@ -5,8 +5,6 @@ import {
   Clock,
   RefreshCw,
   ShieldCheck,
-  CheckCircle2,
-  Lock,
 } from "lucide-react";
 
 import VisualCategoryRail from "@/components/home/VisualCategoryRail";
@@ -19,30 +17,12 @@ import RecentlyAdded from "@/components/home/RecentlyAdded";
 import PopularRentals from "@/components/home/PopularRentals";
 import VerifiedSellers from "@/components/home/VerifiedSellers";
 import RecentlyViewedSection from "@/components/home/RecentlyViewedSection";
-import CampusSpotlight from "@/components/home/CampusSpotlight";
+import SponsoredPlacement from "@/components/ads/SponsoredPlacement";
 import ProductShelf from "@/components/ui/ProductShelf";
 import { SectionSkeleton } from "@/components/ui/ProductSkeleton";
-import ScrollReveal from "@/components/ui/ScrollReveal";
+
 
 export const dynamic = "force-dynamic";
-
-const trustPillars = [
-  {
-    icon: ShieldCheck,
-    title: "Campus Verified Profiles",
-    description: "Every student profile displays authentic university email or student ID verification status.",
-  },
-  {
-    icon: Lock,
-    title: "Public Campus Meetups",
-    description: "Built-in safety guidance encouraging daylight meetups at library foyers and campus food courts.",
-  },
-  {
-    icon: CheckCircle2,
-    title: "Zero Advance Transfers",
-    description: "Transparent negotiation tools keeping students safe from online payment scams.",
-  },
-];
 
 export default function Home() {
   return (
@@ -67,6 +47,7 @@ export default function Home() {
       </ProductShelf>
 
       <MovingOutDeals />
+      <SponsoredPlacement placement="HOMEPAGE"/>
 
       {/* 4. Trending on Campus Shelf */}
       <ProductShelf
@@ -114,44 +95,9 @@ export default function Home() {
         </Suspense>
       </ProductShelf>
 
-      <Suspense fallback={null}><CampusSpotlight /></Suspense>
       <Suspense fallback={<div className="container mx-auto px-4 py-7"><SectionSkeleton count={4} /></div>}><LpuNewsPreview /></Suspense>
 
-      {/* 12. Trust & Safety Foundation Section */}
-      <section className="container mx-auto px-4 py-14">
-        <div className="rounded-3xl border border-[#17645F] bg-[#17645F] p-6 text-[#F3EEE8] shadow-[0_2px_10px_rgba(19,34,29,0.035)] sm:p-10">
-          <div className="mb-8">
-            <span className="inline-flex rounded-full bg-[#124F4B] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#F3EEE8]">Marketplace Integrity</span>
-            <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-[#F3EEE8] sm:text-3xl">
-              Built for Campus Trust & Safety
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-[#526663]">
-              How ExOwn protects students and eliminates marketplace friction.
-            </p>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            {trustPillars.map((pillar) => {
-              const Icon = pillar.icon;
-              return (
-                <ScrollReveal key={pillar.title} delay={trustPillars.indexOf(pillar) * 70}>
-                  <div className="rounded-2xl border border-[#F3EEE8]/20 bg-[#124F4B] p-5">
-                    <div className="mb-3 flex h-10 w-10 items-center justify-center text-[#17645F]">
-                      <Icon size={20} />
-                    </div>
-                    <h3 className="text-sm font-bold text-[#183B38]">
-                      {pillar.title}
-                    </h3>
-                    <p className="mt-1 text-sm leading-6 text-[#526663]">
-                      {pillar.description}
-                    </p>
-                  </div>
-                </ScrollReveal>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      <section className="container mx-auto px-4 py-8"><div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border-subtle bg-surface p-4"><div className="flex min-w-0 items-center gap-3"><ShieldCheck size={24} className="shrink-0 text-primary"/><div><h2 className="font-semibold">Trade with care</h2><p className="mt-1 text-sm text-muted-foreground">Check listing details, meet in a public place and avoid unexpected advance payments.</p></div></div><Link className="text-sm font-semibold text-primary underline" href="/safety">Safety tips</Link></div></section>
     </div>
   );
 }

@@ -14,7 +14,7 @@ export default function TrainTicketSearchPage() {
             <div className="relative max-w-3xl">
               <span className="inline-flex items-center gap-2 rounded-full bg-white/75 px-3 py-1.5 text-xs font-bold text-[#1E5646] dark:bg-[#10251B] dark:text-[#91CDB0]"><TrainFront size={15}/> ExOwn Train Tickets</span>
               <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">Find a ticket for your journey.</h1>
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-[#4A5D56] sm:text-base dark:text-[#B4C5BC]">Search student-listed tickets by route and travel date. If there’s no direct match, discover relevant station options along the train’s running path.</p>
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-[#4A5D56] sm:text-base dark:text-[#B4C5BC]">Search student listings by the origin, destination and travel date entered by the seller. Confirm transfer eligibility with the railway or original issuer.</p>
             </div>
           </div>
           <div className="p-4 sm:p-8">
@@ -33,11 +33,7 @@ export default function TrainTicketSearchPage() {
             </form>
           </div>
         </section>
-        <section className="mt-6 grid gap-4 md:grid-cols-3">
-          <div className="rounded-2xl border border-[#DCE8E2] bg-white p-5 dark:border-[#2A4136] dark:bg-[#14231C]"><p className="text-sm font-extrabold">Direct destination match</p><p className="mt-2 text-sm leading-6 text-[#4A5D56] dark:text-[#B4C5BC]">Find student listings whose journey covers your destination.</p></div>
-          <div className="rounded-2xl border border-[#DCE8E2] bg-white p-5 dark:border-[#2A4136] dark:bg-[#14231C]"><p className="text-sm font-extrabold">Along the train route</p><p className="mt-2 text-sm leading-6 text-[#4A5D56] dark:text-[#B4C5BC]">Discover possible intermediate-station listings on the same running path.</p></div>
-          <div className="rounded-2xl border border-[#DCE8E2] bg-white p-5 dark:border-[#2A4136] dark:bg-[#14231C]"><p className="text-sm font-extrabold">Contact the ticket owner</p><p className="mt-2 text-sm leading-6 text-[#4A5D56] dark:text-[#B4C5BC]">Check details and any transfer eligibility directly with the student.</p></div>
-        </section>
+
       </div>
     </main>
   );

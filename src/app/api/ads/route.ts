@@ -8,8 +8,8 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const placement = searchParams.get("placement") || "HOMEPAGE";
 
-  // Only the homepage placement is currently rendered by the public carousel.
-  if (placement !== "HOMEPAGE") {
+  // Use only existing database placement values. Never fall back to unrelated paid campaigns.
+  if (placement !== "HOMEPAGE" && placement !== "CATEGORY" && placement !== "SEARCH") {
     return NextResponse.json(
       { ads: [] },
       { headers: { "Cache-Control": "no-store, max-age=0" } }
@@ -21,11 +21,11 @@ export async function GET(request: Request) {
     const activeAds = await prisma.ad.findMany({
       where: {
         isActive: true,
-        placement: "HOMEPAGE",
+        placement,
         startDate: { lte: now },
         endDate: { gte: now },
       },
-      take: 8,
+      take: 3,
       orderBy: { createdAt: "desc" },
       select: {
         id: true,

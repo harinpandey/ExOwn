@@ -191,7 +191,7 @@ export default function ProductCard({
   const formattedLocation = "Pickup details shared privately";
   const formattedPrice = typeof price === "number" ? price.toLocaleString("en-IN") : "0";
   const originalImage = image?.trim();
-  const displayImage = useOriginalImage ? originalImage : cloudinaryDisplayUrl(originalImage || "", 640);
+  const displayImage = useOriginalImage ? originalImage : cloudinaryDisplayUrl(originalImage || "", 960);
 
   return (
     <article className="motion-listing-card group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface transition">
@@ -204,6 +204,8 @@ export default function ProductCard({
             )}
             <img
               src={displayImage}
+              srcSet={!useOriginalImage && originalImage && cloudinaryDisplayUrl(originalImage,480)!==originalImage ? [480,800,1200].map(width=>cloudinaryDisplayUrl(originalImage,width)+" "+width+"w").join(", ") : undefined}
+              sizes="(max-width: 639px) 48vw, (max-width: 1023px) 32vw, 24vw"
               alt={title}
               loading="lazy"
               decoding="async"
