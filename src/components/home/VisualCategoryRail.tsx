@@ -56,7 +56,7 @@ export default function VisualCategoryRail() {
                     : "text-[#526663] hover:bg-[#F3EEE8] hover:text-[#17645F]"
                 )}
               >
-                <Icon size={21} strokeWidth={isForYou ? 2 : 1.8} aria-hidden="true" />
+                <span className="exown-category-object" aria-hidden="true"><Icon size={24} strokeWidth={isForYou ? 2 : 1.8} /></span>
                 <span className="max-w-full truncate text-[10px] font-semibold sm:text-[11px]">
                   {category.label}
                 </span>

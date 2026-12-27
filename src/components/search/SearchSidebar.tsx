@@ -52,6 +52,7 @@ export default function SearchSidebar({
   const router = useRouter();
   const searchParams = useSearchParams();
   const [selectedSubcategory, setSelectedSubcategory] = useState(initialSubcategory);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   useEffect(() => {
     setSelectedSubcategory(initialSubcategory);
@@ -82,7 +83,7 @@ export default function SearchSidebar({
 
     // Replace only the filter controls managed by this sidebar. Keep the user's
     // search text and campus selection intact.
-    ["category", "subcategory", "minPrice", "maxPrice", "listingType", "condition", "exchange", "movingOut"].forEach(
+    ["category", "subcategory", "minPrice", "maxPrice", "condition"].forEach(
       (key) => params.delete(key)
     );
     Array.from(params.keys())
@@ -97,15 +98,20 @@ export default function SearchSidebar({
 
     params.delete("page");
     const queryString = params.toString();
+    setFiltersOpen(false);
     router.push(queryString ? `/search?${queryString}` : "/search");
   };
 
-  const clearHref = query ? `/search?q=${encodeURIComponent(query)}` : "/search";
+  const clearParams = new URLSearchParams(searchParams.toString());
+  ["category", "subcategory", "minPrice", "maxPrice", "condition", "page"].forEach(key => clearParams.delete(key));
+  Array.from(clearParams.keys()).filter(key => key.startsWith("detail_")).forEach(key => clearParams.delete(key));
+  const clearHref = clearParams.size ? `/search?${clearParams}` : "/search";
 
   return (
-    <aside className="w-full flex-shrink-0 md:w-72">
-      <form key={searchParams.toString()} onSubmit={handleSubmit}>
-        <div className="sticky top-24 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
+    <aside className="exown-search-filters w-full flex-shrink-0 md:w-64">
+      <button type="button" className="exown-filter-toggle" aria-expanded={filtersOpen} aria-controls="search-filter-panel" onClick={() => setFiltersOpen(open => !open)}><Filter size={18} aria-hidden="true" /> Filters <span>{filtersOpen ? "−" : "+"}</span></button>
+      <form id="search-filter-panel" data-open={filtersOpen} key={searchParams.toString()} onSubmit={handleSubmit}>
+        <div className="exown-filter-panel rounded-2xl border border-border-subtle bg-surface p-5">
           <div className="mb-5 flex items-center justify-between border-b border-gray-200 pb-4 dark:border-gray-800">
             <div className="flex items-center gap-2">
               <Filter size={19} className="text-primary" />
@@ -209,6 +215,7 @@ export default function SearchSidebar({
                 <input
                   type="number"
                   name="minPrice"
+                  aria-label="Minimum price"
                   min="0"
                   placeholder="Min ₹"
                   defaultValue={initialMinPrice}
@@ -218,6 +225,7 @@ export default function SearchSidebar({
                 <input
                   type="number"
                   name="maxPrice"
+                  aria-label="Maximum price"
                   min="0"
                   placeholder="Max ₹"
                   defaultValue={initialMaxPrice}
@@ -231,6 +239,7 @@ export default function SearchSidebar({
                 <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-gray-500">Item condition</h3>
                 <select
                   name="condition"
+                  aria-label="Item condition"
                   defaultValue={initialCondition}
                   className="w-full rounded-xl border border-gray-200 bg-transparent px-3 py-2.5 text-sm font-medium dark:border-gray-700"
                 >

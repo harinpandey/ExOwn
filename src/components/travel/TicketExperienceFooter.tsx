@@ -1,3 +1,4 @@
+import BrandLogo from "@/components/ui/BrandLogo";
 import Link from "next/link";
 
 export default function TicketExperienceFooter() {
@@ -9,7 +10,7 @@ export default function TicketExperienceFooter() {
           aria-label="ExOwn home"
           className="rounded-lg p-1 transition hover:bg-[#EAF2EF] dark:hover:bg-[#20362B]"
         >
-          <img src="/exown-logo.png" alt="ExOwn" className="h-8 w-auto" />
+          <BrandLogo/>
         </Link>
         <div>
           <p className="text-sm font-extrabold">ExOwn Tickets</p>

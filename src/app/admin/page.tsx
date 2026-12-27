@@ -17,12 +17,16 @@ export default async function AdminPage() {
 
   const tools = [
     { name: "User Management", description: "Search ExOwn accounts, open complete member records, and manage account access.", href: "/admin/users", icon: Users },
+    { name: "Housing moderation", description:"Review housing listings before publication.", href:"/admin/housing",icon:Package },
+    { name: "Ticket moderation", description:"Review eligible ticket listings.", href:"/admin/tickets",icon:Package },
     { name: "Listing Moderation", description: "Review, approve, reject, and archive marketplace listings.", href: "/admin/listings", icon: Package },
     { name: "Subscription & Payments", description: "Review payment history and successful platform transactions.", href: "/admin/payments", icon: CreditCard },
     { name: "Reports & Safety", description: "Review scam reports, user complaints, and moderation outcomes.", href: "/admin/reports", icon: AlertCircle },
     { name: "AI Rule Engine", description: "Manage the rules used by ExOwn AI features.", href: "/admin/ai-rules", icon: Sparkles },
     { name: "Global Activity Audit", description: "Review critical account, listing, and moderation events.", href: "/admin/activity", icon: Activity },
     { name: "ExOwn Moments Manager", description: "Manage contextual in-app moments and their analytics.", href: "/admin/moments", icon: Sparkles },
+    { name: "Database health", description: "Read-only checks of marketplace, tickets, news and monetization tables.", href:"/admin/database-health", icon:Activity },
+    { name: "Sponsor requests", description:"Review submitted campaigns, confirm payment and activate sponsored placements.", href:"/admin/sponsors", icon:Megaphone },
     { name: "Campus Ads Manager", description: "Create and preview image-led sponsored banners before activating campaigns.", href: "/admin/ads", icon: Megaphone },
     { name: "LPU News Manager", description: "Publish campus updates stored in the separate LPU News database.", href: "/admin/lpu-news", icon: Newspaper },
   ];

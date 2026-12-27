@@ -1,3 +1,4 @@
+import EditorialImage from "@/components/ui/EditorialImage";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, Newspaper } from "lucide-react";
 import { getPublishedLpuNews } from "@/lib/lpu-news";
@@ -16,21 +17,16 @@ export default async function LpuNewsPreview() {
 
   return (
     <section className="container mx-auto px-4 py-7 sm:py-9">
-      <div className="mb-5 flex items-end justify-between gap-4">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="mb-1 inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-primary">
-            <Newspaper size={13} /> Separate campus news feed
-          </p>
           <h2 className="text-xl font-black tracking-tight text-gray-950 dark:text-white sm:text-2xl">
-            LPU Campus News
+            LPU News
           </h2>
           <p className="mt-1 text-xs font-medium text-gray-500 dark:text-white/50 sm:text-sm">
             University updates, events, academics and placement notices.
           </p>
         </div>
-        <Link href="/lpu-news" className="inline-flex shrink-0 items-center gap-1 text-xs font-black text-primary hover:underline">
-          All news <ArrowRight size={14} />
-        </Link>
+        <div className="flex flex-wrap items-center gap-3"><Link href="/lpu-news" className="inline-flex shrink-0 items-center gap-1 text-xs font-black text-primary hover:underline">All news <ArrowRight size={14}/></Link></div>
       </div>
 
       {result.articles.length > 0 ? (
@@ -43,10 +39,10 @@ export default async function LpuNewsPreview() {
             >
               {article.imageUrl ? (
                 <div className="aspect-[16/9] overflow-hidden bg-[#E1D3C5] dark:bg-[#EFE5DA]/[0.04]">
-                  <img src={article.imageUrl} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" />
+                  <EditorialImage src={article.imageUrl} width={800} className="h-full w-full object-cover"/>
                 </div>
               ) : (
-                <div className="flex aspect-[16/9] items-center justify-center bg-gradient-to-br from-[#17645F] to-[#183B38] text-white">
+                <div className="flex aspect-[16/9] items-center justify-center bg-surface-soft text-primary">
                   <Newspaper size={34} />
                 </div>
               )}
@@ -71,12 +67,12 @@ export default async function LpuNewsPreview() {
         <div className="flex flex-col items-start gap-3 rounded-2xl border border-dashed border-gray-300 bg-[#E6DACE]/70 p-5 dark:border-white/15 dark:bg-[#EFE5DA]/[0.025] sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-sm font-extrabold text-[#183B38] dark:text-white">
-              {result.unavailable ? "LPU News is temporarily unavailable" : "LPU News is being set up"}
+              {result.unavailable ? "LPU News is temporarily unavailable" : "LPU News isn't live yet"}
             </p>
             <p className="mt-1 max-w-2xl text-xs leading-relaxed text-gray-500 dark:text-white/50">
               {result.configured
-                ? "The dedicated news database is connected, but no verified stories have been published yet."
-                : "Campus news will appear here after the separate LPU News database is connected. No unverified headlines are displayed."}
+                ? "No stories have been published yet."
+                : "University updates will appear here when the feed is ready."}
             </p>
           </div>
           <Link href="/lpu-news" className="inline-flex shrink-0 items-center gap-1 text-xs font-black text-primary hover:underline">

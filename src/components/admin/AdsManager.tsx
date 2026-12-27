@@ -133,7 +133,7 @@ export default function AdsManager({ initialAds }: { initialAds: AdminAd[] }) {
 
             <label className="space-y-1.5">
               <span className="text-xs font-bold text-[#13221D]">Placement</span>
-              <div className="w-full rounded-xl border border-[#E2E8E5] bg-[#F7F9F8] px-3.5 py-3 text-sm font-semibold text-[#1E5646]">Homepage banner strip</div>
+              <select aria-label="Ad placement" value={form.placement} onChange={event=>updateForm("placement",event.target.value)} className="w-full rounded-xl border border-border-subtle bg-surface px-3.5 py-3 text-sm text-foreground"><option value="HOMEPAGE">Homepage</option><option value="CATEGORY">Public service and category pages</option><option value="SEARCH">Marketplace search</option></select>
             </label>
 
             <label className="space-y-1.5 sm:col-span-2">

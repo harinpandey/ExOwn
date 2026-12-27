@@ -342,7 +342,7 @@ export default function ProfileDashboardPage() {
   });
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-5xl">
+    <div className="exown-account-page container mx-auto px-4 py-6 sm:py-8 max-w-5xl">
       {/* 1. Header Profile Identity Card */}
       <div className="bg-white dark:bg-gray-900 rounded-3xl border border-gray-200 dark:border-white/10 p-6 md:p-8 shadow-sm mb-8 relative overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-24 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent" />

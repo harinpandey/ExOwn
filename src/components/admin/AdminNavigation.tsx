@@ -18,6 +18,8 @@ import {
 const navigation = [
   { label: "Overview", href: "/admin", icon: LayoutDashboard },
   { label: "User management", href: "/admin/users", icon: Users },
+  { label:"Housing moderation",href:"/admin/housing",icon:Package },
+  { label:"Ticket moderation",href:"/admin/tickets",icon:Package },
   { label: "Listing moderation", href: "/admin/listings", icon: Package },
   { label: "Payments", href: "/admin/payments", icon: CreditCard },
   { label: "Reports & safety", href: "/admin/reports", icon: Flag },
@@ -25,6 +27,8 @@ const navigation = [
   { label: "AI rules", href: "/admin/ai-rules", icon: Sparkles },
   { label: "Moments manager", href: "/admin/moments", icon: Sparkles },
   { label: "Ads manager", href: "/admin/ads", icon: Megaphone },
+  { label: "Sponsor requests", href: "/admin/sponsors", icon: Megaphone },
+  { label: "Database health", href: "/admin/database-health", icon: Activity },
   { label: "LPU News", href: "/admin/lpu-news", icon: Newspaper },
 ];
 

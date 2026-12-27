@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import {postingFeesEnabled} from "@/lib/posting-quota";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -8,8 +9,8 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const placement = searchParams.get("placement") || "HOMEPAGE";
 
-  // Only the homepage placement is currently rendered by the public carousel.
-  if (placement !== "HOMEPAGE") {
+  // Use only existing database placement values. Never fall back to unrelated paid campaigns.
+  if (placement !== "HOMEPAGE" && placement !== "CATEGORY" && placement !== "SEARCH") {
     return NextResponse.json(
       { ads: [] },
       { headers: { "Cache-Control": "no-store, max-age=0" } }
@@ -21,12 +22,13 @@ export async function GET(request: Request) {
     const activeAds = await prisma.ad.findMany({
       where: {
         isActive: true,
-        placement: "HOMEPAGE",
+        placement,
+        ...(postingFeesEnabled()?{OR:[{target:null},{target:(searchParams.get("target")||"").slice(0,40)}]}:{}),
         startDate: { lte: now },
         endDate: { gte: now },
       },
-      take: 8,
-      orderBy: { createdAt: "desc" },
+      take: 3,
+      orderBy: [{createdAt:"asc"},{id:"asc"}],
       select: {
         id: true,
         title: true,

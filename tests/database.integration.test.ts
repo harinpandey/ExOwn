@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
+import {publishWithQuota} from "../src/lib/posting-quota";
 import { toggleWishlistRecord, expireListingBatch, readNotificationSnapshot, retrySerialization } from "../src/lib/db-operations";
 
 // Never run fixture writes against a remotely hosted or production database.
@@ -64,6 +65,27 @@ test("PostgreSQL transactions, notification counts, expiration concurrency and i
       assert.equal((await db.product.findUniqueOrThrow({ where: { id: current.id } })).status, "LIVE");
       assert.equal(await db.notification.count({ where: { userId: seller.id, link: `/profile?tab=listings&id=${expired.id}` } }), 1);
       assert.deepEqual(await expireListingBatch(db, cutoff), []);
+    });
+    await t.test("four free listings are atomic; fifth needs captured credit; deletion cannot restore allowance",async()=>{
+      const account=await db.user.create({data:{name:prefix+"-quota"}});
+      const payload={...common,sellerId:account.id};
+      const attempts=await Promise.allSettled(Array.from({length:5},(_,i)=>publishWithQuota(db,{...payload,title:"Quota fixture "+i},true)));
+      assert.equal(attempts.filter(r=>r.status==="fulfilled").length,4);
+      assert.equal(await db.listingPublication.count({where:{userId:account.id}}),4);
+      await db.product.deleteMany({where:{sellerId:account.id}});
+      await assert.rejects(()=>publishWithQuota(db,{...payload,title:"No reset"},true),/Four free/);
+      const orderId=prefix+"-posting-order";
+      await db.payment.create({data:{userId:account.id,amount:19,razorpayOrderId:orderId,paymentStatus:"PENDING"}});
+      await db.postingPurchase.create({data:{userId:account.id,kind:"SELL",orderId}});
+      await assert.rejects(()=>publishWithQuota(db,{...payload,title:"Unpaid"},true),/Four free/);
+      await db.payment.update({where:{razorpayOrderId:orderId},data:{paymentStatus:"SUCCESS",transactionId:prefix+"-capture"}});
+      const paid=await Promise.allSettled([publishWithQuota(db,{...payload,title:"Paid A"},true),publishWithQuota(db,{...payload,title:"Paid B"},true)]);
+      assert.equal(paid.filter(r=>r.status==="fulfilled").length,1);
+      assert.equal(await db.listingPublication.count({where:{userId:account.id}}),5);
+      const rental=await publishWithQuota(db,{...common,title:"Rental details fixture",listingType:"RENT"},false);
+      assert.ok(await db.rentalDetail.findUnique({where:{productId:rental.id}}));
+      const service=await publishWithQuota(db,{...common,title:"Service details fixture",listingType:"SERVICE"},false);
+      assert.ok(await db.serviceDetail.findUnique({where:{productId:service.id}}));
     });
     await t.test("all proposed indexes exist on the isolated schema", async () => {
       const rows = await db.$queryRaw<Array<{ indexname: string }>>`SELECT indexname FROM pg_indexes WHERE schemaname = 'public'`;

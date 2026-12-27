@@ -129,11 +129,11 @@ export default function SettingsPage() {
   ];
 
   return (
-    <div className="container mx-auto px-4 py-12 max-w-5xl">
+    <div className="exown-account-page container mx-auto px-4 py-6 sm:py-12 max-w-5xl">
       <div className="flex flex-col md:flex-row gap-8">
 
         {/* Sidebar Tabs */}
-        <div className="w-full md:w-64 space-y-2">
+        <div className="exown-settings-navigation w-full md:w-64 space-y-2">
           <h1 className="text-2xl font-black mb-8 px-4 tracking-tight">Settings</h1>
           {tabs.map((tab) => (
             <button
@@ -152,14 +152,14 @@ export default function SettingsPage() {
         </div>
 
         {/* Content Area */}
-        <div className="flex-1 bg-white dark:bg-gray-900 rounded-[2.5rem] border border-gray-200 dark:border-gray-800 shadow-xl overflow-hidden min-h-[600px]">
+        <div className="flex-1 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden min-h-[420px]">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
               initial={{ opacity: 0, x: 10 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -10 }}
-              className="p-8 md:p-12"
+              className="p-4 sm:p-8 md:p-12"
             >
               {activeTab === "personal" && (
                 <form onSubmit={handleSave} className="space-y-8">

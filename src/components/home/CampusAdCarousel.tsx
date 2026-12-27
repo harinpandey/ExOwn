@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ExternalLink, Megaphone } from "lucide-react";
 
@@ -85,13 +85,12 @@ function AdCard({ ad, eager = false }: { ad: CampusAdSlide; eager?: boolean }) {
 export default function CampusAdCarousel({ ads }: { ads: CampusAdSlide[] }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
 
   const scrollToIndex = useCallback((index: number) => {
     const track = trackRef.current;
     const child = track?.children.item(index) as HTMLElement | null;
     if (!track || !child) return;
-    track.scrollTo({ left: child.offsetLeft - track.offsetLeft, behavior: "smooth" });
+    track.scrollTo({ left: child.offsetLeft - track.offsetLeft, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     setActiveIndex(index);
   }, []);
 
@@ -105,11 +104,7 @@ export default function CampusAdCarousel({ ads }: { ads: CampusAdSlide[] }) {
     scrollToIndex((activeIndex - 1 + ads.length) % ads.length);
   }, [activeIndex, ads.length, scrollToIndex]);
 
-  useEffect(() => {
-    if (isPaused || ads.length < 2) return;
-    const timer = window.setInterval(next, 5600);
-    return () => window.clearInterval(timer);
-  }, [ads.length, isPaused, next]);
+  // Promotions are deliberately user-controlled; do not auto-advance while a student is reading.
 
   const handleScroll = () => {
     const track = trackRef.current;
@@ -161,14 +156,6 @@ export default function CampusAdCarousel({ ads }: { ads: CampusAdSlide[] }) {
       <div
         ref={trackRef}
         onScroll={handleScroll}
-        onTouchStart={() => setIsPaused(true)}
-        onTouchEnd={() => setIsPaused(false)}
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
-        onFocusCapture={() => setIsPaused(true)}
-        onBlurCapture={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsPaused(false);
-        }}
         className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-4 pb-3"
         role="region"
         aria-roledescription="carousel"

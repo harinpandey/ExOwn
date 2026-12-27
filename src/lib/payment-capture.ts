@@ -3,7 +3,7 @@ import type { Prisma } from "@prisma/client";
 import prisma, { withRetry } from "@/lib/prisma";
 import { canRecordCapture, matchesCapturedPayment, type CapturedPayment } from "@/lib/payment-verification";
 
-type Flow = "subscription" | "boost";
+type Flow = "subscription" | "boost" | "posting";
 
 /** Shared callback/webhook transaction. Terminal payments are never reset by a replay. */
 export async function recordCapturedPayment(
@@ -22,7 +22,8 @@ export async function recordCapturedPayment(
 
     const subscription = await tx.subscription.findFirst({ where: { razorpayOrderId: orderId, userId: payment.userId } });
     const boost = await tx.listingBoost.findFirst({ where: { paymentId: orderId, sellerId: payment.userId } });
-    if ((owner?.flow === "subscription" && !subscription) || (owner?.flow === "boost" && !boost)) {
+    const posting = owner?.flow === "posting" ? await tx.postingPurchase.findUnique({where:{orderId}}) : null;
+    if ((owner?.flow === "subscription" && !subscription) || (owner?.flow === "boost" && !boost) || (owner?.flow==="posting" && posting?.userId!==payment.userId)) {
       throw new Error("Payment does not belong to this purchase");
     }
     if (payment.paymentStatus === "REFUNDED") {

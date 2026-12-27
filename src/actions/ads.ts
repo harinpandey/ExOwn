@@ -10,7 +10,7 @@ export type AdminAdInput = {
   sponsorName: string;
   imageUrl: string;
   linkUrl: string;
-  placement: "HOMEPAGE";
+  placement: "HOMEPAGE" | "CATEGORY" | "SEARCH";
   startDate: string;
   endDate: string;
 };
@@ -25,7 +25,7 @@ function validImageUrl(value: string) {
 }
 
 function validDestination(value: string) {
-  if (value.startsWith("/") && !value.startsWith("//")) return true;
+  if (value.startsWith("/") && !value.startsWith("//") && !/[\\\x00-\x20]/.test(value)) return true;
   try {
     const url = new URL(value);
     return url.protocol === "https:" || url.protocol === "http:";
@@ -78,7 +78,7 @@ export async function createAdminAd(input: AdminAdInput) {
   if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime()) || endDate < startDate) {
     return { success: false as const, error: "Check the campaign start and end dates." };
   }
-  if (input.placement !== "HOMEPAGE") {
+  if (!["HOMEPAGE", "CATEGORY", "SEARCH"].includes(input.placement)) {
     return { success: false as const, error: "Choose a valid ad placement." };
   }
 

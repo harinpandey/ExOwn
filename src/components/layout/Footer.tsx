@@ -1,4 +1,5 @@
 "use client";
+import BrandLogo from "@/components/ui/BrandLogo";
 
 import Link from "next/link";
 import {
@@ -15,19 +16,22 @@ const marketplaceLinks = [
   { label: "Student Housing", href: "/housing" },
   { label: "Roommates", href: "/roommates" },
   { label: "Campus Services", href: "/search?listingType=SERVICE" },
+  { label: "Tickets", href: "/travel" },
+  { label: "LPU News", href: "/lpu-news" },
 ];
 
 const categoryLinks = [
   { label: "Mobiles & Gadgets", href: "/search?category=mobiles-gadgets" },
   { label: "Laptops", href: "/search?category=computers-laptops" },
   { label: "Books", href: "/search?category=books-sports-hobbies" },
-  { label: "Cycles", href: "/search?category=bikes-transport" },
+  { label: "Cycles", href: "/search?category=vehicles" },
   { label: "Furniture", href: "/search?category=furniture-hostel" },
   { label: "Gaming", href: "/search?category=gaming-entertainment" },
 ];
 
 const companyLinks = [
   { label: "About ExOwn", href: "/about" },
+  { label: "Advertise on ExOwn", href: "/advertise" },
   { label: "Safety Center", href: "/safety" },
   { label: "FAQ", href: "/faq" },
   { label: "Terms of Service", href: "/terms" },
@@ -44,7 +48,7 @@ export default function Footer() {
   // The global footer is informational only. Keep listing actions in the
   // section header so the same action is not repeated in every experience.
   return (
-    <footer className="border-t border-[#17645F] bg-[#17645F] pb-20 pt-14 text-[#F3EEE8] md:pb-14">
+    <footer className="exown-footer pb-20 pt-12 md:pb-12">
       <div className="container mx-auto px-4">
 
         {/* Main Grid */}
@@ -53,10 +57,10 @@ export default function Footer() {
           {/* Brand */}
           <div className="space-y-4">
             <Link href="/" aria-label="ExOwn home">
-              <img src="/exown-logo.png" alt="ExOwn" className="h-8 w-auto" />
+              <BrandLogo/>
             </Link>
             <p className="text-sm leading-6 text-[#F3EEE8]/75">
-              Exchange. Own. Repeat. The trusted campus marketplace for students.
+              Exchange. Own. Repeat. A campus marketplace for students.
             </p>
             <div className="space-y-2">
               {trustSignals.map((s) => (

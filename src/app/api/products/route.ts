@@ -252,64 +252,29 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: "At least one product image is required" }, { status: 400 });
     }
 
-    const seller = await prisma.user.findUnique({
-      where: { id: sellerId },
-      select: {
-        isProfileCompleted: true,
-        isVerified: true,
-        verificationLevel: true,
-        isTrustedSeller: true,
-      },
-    });
-
-    if (!seller?.isProfileCompleted) {
-      return NextResponse.json({ success: false, error: "Complete your profile before publishing a listing" }, { status: 403 });
-    }
-
-    const listingStatus = seller.isVerified || seller.isTrustedSeller || seller.verificationLevel !== "BASIC" ? "LIVE" : "PENDING";
-
-    const duplicate = await prisma.product.findFirst({
-      where: {
-        sellerId,
-        title: { equals: title, mode: "insensitive" },
-        price,
-        status: { in: ["LIVE", "PENDING"] },
-      },
-      select: { id: true },
-    });
-
-    if (duplicate) {
-      return NextResponse.json({ success: false, error: "A similar active listing already exists" }, { status: 409 });
-    }
-
-    const product = await withRetry(() => prisma.product.create({
-      data: {
+    const {createProduct}=await import("@/actions/product");
+    const result=await createProduct({
         title,
         description,
         price,
         originalPrice: body.originalPrice ? Number(body.originalPrice) : undefined,
-        brand: stringValue(body.brand) || undefined,
-        purchaseYear: body.purchaseYear ? Number(body.purchaseYear) : undefined,
-        condition: condition as any,
-        conditionDetails: body.conditionDetails,
-        listingType: listingType as any,
-        images: body.images,
-        pickupLocation,
+        brand: stringValue(body.brand)||undefined,
+        purchaseYear: body.purchaseYear?Number(body.purchaseYear):undefined,
+        condition,
+        conditionDetails:body.conditionDetails,
+        listingType:listingType as "SELL"|"RENT"|"SERVICE",
+        images:body.images,
+        location:pickupLocation,
         inventory,
-        isNegotiable: Boolean(body.isNegotiable),
-        isUrgent: Boolean(body.isUrgent),
-        isExchangeAllowed: Boolean(body.isExchangeAllowed),
-        exchangeCategories: Array.isArray(body.exchangeCategories) ? body.exchangeCategories.filter((item: unknown) => typeof item === "string") : [],
-        exchangeCashAllowed: Boolean(body.exchangeCashAllowed),
-        sellerId,
-        categoryId,
-        subcategoryId: stringValue(body.subcategoryId) || undefined,
-        campusId,
-        customSubcategory: stringValue(body.customSubcategory) || undefined,
-        status: listingStatus,
-      },
-      select: PRODUCT_SELECT,
-    }));
+        isNegotiable:Boolean(body.isNegotiable),isUrgent:Boolean(body.isUrgent),
+        isExchangeAllowed:Boolean(body.isExchangeAllowed),
+        exchangeCategories:Array.isArray(body.exchangeCategories)?body.exchangeCategories.filter((item:unknown)=>typeof item==="string"):[],
+        exchangeCashAllowed:Boolean(body.exchangeCashAllowed),categoryId,
+        subcategoryId:stringValue(body.subcategoryId)||undefined,campusId,
+        customSubcategory:stringValue(body.customSubcategory)||undefined,
+    });
+    if(!result.success||!result.productId)return NextResponse.json({success:false,error:result.error||"Could not publish listing"},{status:400});
+    const product=await prisma.product.findUniqueOrThrow({where:{id:result.productId},select:PRODUCT_SELECT});
 
     invalidateCachePrefix("products:");
     invalidateCachePrefix("home:");
