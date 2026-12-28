@@ -12,5 +12,6 @@ export function canonicalCampusSlug(value: unknown): string | null {
 /** Never accept a token from the query string or fall back to a cookie for native clients. */
 export function readBearerToken(header: string | null): string | null {
   if (!header || header.length > 8192) return null;
-  return /^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/i.exec(header)?.[1] ?? null;
+  const match = /^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/i.exec(header);
+  return match && match[0] === header ? match[1] : null;
 }
