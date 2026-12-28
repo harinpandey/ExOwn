@@ -204,7 +204,7 @@ export default function ProductCard({
             )}
             <img
               src={displayImage}
-              srcSet={!useOriginalImage && originalImage && cloudinaryDisplayUrl(originalImage,480)!==originalImage ? [480,800,1200].map(width=>cloudinaryDisplayUrl(originalImage,width)+" "+width+"w").join(", ") : undefined}
+              srcSet={!useOriginalImage && originalImage && cloudinaryDisplayUrl(originalImage,480)!==originalImage ? [320,480,640,800,960,1200,1600].map(width=>cloudinaryDisplayUrl(originalImage,width)+" "+width+"w").join(", ") : undefined}
               sizes="(max-width: 639px) 48vw, (max-width: 1023px) 32vw, 24vw"
               alt={title}
               loading="lazy"
