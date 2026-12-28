@@ -38,3 +38,9 @@ The existing website continues using its secure session cookie. Native callers u
 - /manifest.webmanifest defines the standalone app, shortcuts and 192/512 PNG icons. /app-icons/180 serves an Apple touch icon. Icons reuse the existing 64 px brand asset and are rendered at the requested dimensions; a vector master is still needed for maximum fidelity.
 - /exown-sw.js registers at the root only when there is no conflicting root service worker. The existing Firebase messaging worker remains unchanged. Network-first navigation serves only a static public offline fallback after network failure. No private/API responses are added to Cache Storage.
 - Run npm run test:pwa to exercise service worker scope, fallback and cache isolation. Test manifest and icons over HTTPS, standalone display, offline reload, logout, browser permissions and existing messaging on real Android/iOS devices before release.
+
+## Release validation follow-up
+
+The earlier preview and stability/PWA suites passed. The existing browser CI job stopped at its readiness probe because the legacy URL omitted campus. The probe, API benchmarks and browser regression expectations now use the required campus parameter. Fixtures now include two universities, with tests for scope isolation and stale-cache prevention. Browser checks also verify the manifest, icon dimensions and current hero/login assets.
+
+GET /api/v1/listings/:id?campus=lpu now returns a single live, in-stock listing using the same explicitly selected public fields as the feed. Wrong-campus, draft and unavailable listings return 404. Private contact and pickup details are excluded. The mobile detail endpoint intentionally does not include sold or reserved records at this stage. Full CI must rerun before merge.
