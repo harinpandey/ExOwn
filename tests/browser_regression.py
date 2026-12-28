@@ -559,5 +559,29 @@ class BrowserRegression(unittest.TestCase):
             expect(page.get_by_text("Browser fixture unpublished", exact=True)).to_have_count(0)
 
 
+    def test_25_pwa_installation_assets(self):
+        with self.page("pwa-install") as page:
+            self.visit(page, "/install")
+            expect(page.get_by_role("heading", name="Install ExOwn", exact=True)).to_be_visible()
+            expect(page.locator('link[rel="manifest"]').first).to_have_attribute("href", "/manifest.webmanifest")
+            manifest = page.request.get(BASE + "/manifest.webmanifest")
+            self.assertEqual(manifest.status, 200)
+            data = manifest.json()
+            self.assertEqual(data["display"], "standalone")
+            self.assertEqual(data["start_url"], "/")
+            self.assertEqual(data["scope"], "/")
+            for size in (180, 192, 512):
+                response = page.request.get(BASE + "/app-icons/" + str(size))
+                self.assertEqual(response.status, 200)
+                image = response.body()
+                self.assertEqual(image[:8], b"\x89PNG\r\n\x1a\n")
+                self.assertEqual(int.from_bytes(image[16:20], "big"), size)
+                self.assertEqual(int.from_bytes(image[20:24], "big"), size)
+            self.assertEqual(page.request.get(BASE + "/app-icons/999").status, 404)
+            self.assertEqual(page.request.get(BASE + "/exown-sw.js").status, 200)
+            self.assertIn("You're offline", page.request.get(BASE + "/exown-offline.html").text())
+            self.assert_no_overflow(page)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
