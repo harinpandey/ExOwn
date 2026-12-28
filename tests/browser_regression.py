@@ -146,7 +146,7 @@ class BrowserRegression(unittest.TestCase):
                     art = hero.locator("img")
                     expect(art).to_be_visible()
                     art.evaluate("el => el.decode()")
-                    self.assertEqual(art.evaluate("el => [el.naturalWidth, el.naturalHeight]"), [910, 410])
+                    self.assertEqual(art.evaluate("el => [el.naturalWidth, el.naturalHeight]"), [1869, 842])
                     expect(page.get_by_role("navigation", name="ExOwn services")).to_be_visible()
                     expect(hero.get_by_role("link", name="Explore listings")).to_have_attribute("href", "/search")
                     for label, query in (("Desk lamp", "desk%20lamp"), ("Laptop", "laptop"), ("Plant", "plant"), ("Clothing", "clothing"), ("Headphones", "headphones")):
@@ -445,12 +445,12 @@ class BrowserRegression(unittest.TestCase):
         for width in (390, 1024, 1440):
             with self.page("student-exchange-login-" + str(width), width=width) as page:
                 self.visit(page, "/login")
-                art = page.locator('img[src="/cinematic/student-exchange-login.avif"]')
+                art = page.locator('img[src="/cinematic/student-exchange-login-premium.webp"]')
                 expect(art).to_have_count(1)
                 if width > 900:
                     expect(art).to_be_visible()
                     art.evaluate("el => el.decode()")
-                    self.assertEqual(art.evaluate("el => [el.naturalWidth, el.naturalHeight]"), [1128, 863])
+                    self.assertEqual(art.evaluate("el => [el.naturalWidth, el.naturalHeight]"), [1434, 1097])
                     expect(page.locator('aside a[aria-label="ExOwn home"] img[src="/exown-icon.png"]')).to_be_visible()
                 else:
                     expect(art).to_be_hidden()
@@ -530,14 +530,23 @@ class BrowserRegression(unittest.TestCase):
     def test_07_anonymous_api_and_private_listing(self):
         with self.page("guest-api") as page:
             request = page.request
-            response = request.get(BASE + "/api/products?q=notebook&page=invalid&pageSize=2")
+            response = request.get(BASE + "/api/products?campus=lpu&q=notebook&page=invalid&pageSize=2")
             self.assertEqual(response.status, 200)
             data = response.json()
             self.assertTrue(data["success"])
             self.assertEqual(data["pagination"]["page"], 1)
             self.assertEqual({item["id"] for item in data["data"]}, {"browser-book-a", "browser-book-b"})
-            self.assertEqual(request.get(BASE + "/api/products?listingType=INVALID").status, 400)
-            self.assertEqual(request.get(BASE + "/api/products?minPrice=-1").status, 400)
+            self.assertEqual(request.get(BASE + "/api/products?campus=lpu&listingType=INVALID").status, 400)
+            self.assertEqual(request.get(BASE + "/api/products?campus=lpu&minPrice=-1").status, 400)
+            self.assertEqual(request.get(BASE + "/api/products").status, 400)
+            self.assertEqual(request.get(BASE + "/api/v1/listings?campus=unknown").status, 400)
+            for campus, expected in (("lpu", {"browser-book-a", "browser-book-b"}), ("cu", {"browser-cu-book"}), ("lpu", {"browser-book-a", "browser-book-b"})):
+                scoped = request.get(BASE + "/api/v1/listings?campus=" + campus + "&q=notebook")
+                self.assertEqual(scoped.status, 200)
+                self.assertEqual({item["id"] for item in scoped.json()["data"]}, expected)
+            me = request.get(BASE + "/api/v1/me")
+            self.assertEqual(me.status, 401)
+            self.assertIn("no-store", me.headers.get("cache-control", ""))
             self.assertIn(request.post(BASE + "/api/products", data={}).status, (401, 403))
             self.assertIn(request.post(BASE + "/api/orders", data={}).status, (401, 403))
             self.assertEqual(request.get(BASE + "/api/orders").json()["data"], [])
