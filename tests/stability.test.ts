@@ -354,5 +354,5 @@ test("campus API accepts known directory aliases and rejects absent or unknown s
 
 test("native auth accepts only a single bearer JWT header", () => {
   assert.equal(readBearerToken("Bearer abc.def.ghi"), "abc.def.ghi");
-  for (const value of [null, "", "abc.def.ghi", "Basic abc.def.ghi", "Bearer abc.def.ghi extra", "Bearer abc.def.ghi, xyz", "Bearer abc.def"]) assert.equal(readBearerToken(value), null);
+  for (const value of [null, "", "abc.def.ghi", "Basic abc.def.ghi", "Bearer abc.def.ghi extra", "Bearer abc.def.ghi\n", "Bearer abc.def.ghi, xyz", "Bearer abc.def"]) assert.equal(readBearerToken(value), null);
 });
