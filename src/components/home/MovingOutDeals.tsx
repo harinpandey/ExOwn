@@ -39,8 +39,7 @@ export default function MovingOutDeals() {
       <div aria-live="polite" aria-busy={loading}>
         {loading ? <div className={styles.empty} role="status">Loading campus listings…</div> :
           products.length === 0 ? <div className={styles.empty}>
-            <p>{result?.failed ? "Could not load listings. Browse the marketplace instead." : "No matching moving-out listings at " + campusObj.shortName + " right now."}</p>
-            <Link href="/search">Browse campus listings</Link>
+            <p>{result?.failed ? "Could not load listings. Try the view all deals link above." : "No matching moving-out listings at " + campusObj.shortName + " right now."}</p>
           </div> :
           <div className={styles.dealsGrid}>{products.map(product => (
             <ProductCard key={product.id} id={product.id} title={product.title} price={product.price}

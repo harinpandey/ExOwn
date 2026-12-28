@@ -180,9 +180,6 @@ export default function RequestBoardPage() {
             <Search size={36} className="mx-auto mb-4 text-gray-400" />
             <h2 className="text-xl font-black text-gray-900 dark:text-white">No matching requests</h2>
             <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">Try a different keyword or request type.</p>
-            <button type="button" onClick={clearFilters} className="mt-5 rounded-xl bg-primary px-5 py-2.5 text-xs font-black text-white">
-              Clear filters
-            </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

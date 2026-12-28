@@ -1,5 +1,6 @@
 "use client";
 import BrandLogo from "@/components/ui/BrandLogo";
+import HeaderCampusPicker from "@/components/layout/HeaderCampusPicker";
 
 import { useEffect, useRef, useState } from "react";
 import type { ElementType } from "react";
@@ -12,50 +13,34 @@ import {
   ChevronDown,
   GitCompare,
   Heart,
-  HelpCircle,
   LayoutDashboard,
   LogOut,
-  MapPin,
   MessageSquare,
   Package,
   Plus,
   Search,
   Settings,
   ShieldCheck,
-  ShoppingBag,
   User,
-  UserPlus,
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useNotifications } from "@/context/NotificationContext";
 import ExperienceSwitcher from "@/components/layout/ExperienceSwitcher";
 
-const secondaryLinks = [
-  { label: "Marketplace", href: "/search" },
-  { label: "Buy", href: "/search?listingType=SELL" },
-  { label: "Rent", href: "/search?listingType=RENT" },
-  { label: "Exchange", href: "/search?exchange=true" },
-  { label: "Housing & Roommates", href: "/campus-living" },
-  { label: "Services", href: "/search?listingType=SERVICE" },
-];
-
 import { useLocation } from "@/context/LocationContext";
-import { CAMPUS_DIRECTORY } from "@/config/campuses";
 
 export default function Navbar() {
   const { user, logout } = useAuth();
   const { notifications, unreadCount, markRead, markAllRead } = useNotifications();
-  const { selectedCampus, setSelectedCampus, campusObj } = useLocation();
+  const { selectedCampus } = useLocation();
   const [isAdmin, setIsAdmin] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const [isLoginPopupOpen, setIsLoginPopupOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeListingType, setActiveListingType] = useState("");
   const pathname = usePathname();
   const router = useRouter();
   const profileRef = useRef<HTMLDivElement>(null);
-  const loginPopupRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
   const currentUserId = user?.uid;
 
@@ -95,9 +80,6 @@ export default function Navbar() {
       if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
         setIsProfileOpen(false);
       }
-      if (loginPopupRef.current && !loginPopupRef.current.contains(e.target as Node)) {
-        setIsLoginPopupOpen(false);
-      }
       if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
         setIsNotificationsOpen(false);
       }
@@ -105,9 +87,8 @@ export default function Navbar() {
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       if (profileRef.current?.contains(document.activeElement)) profileRef.current.querySelector("button")?.focus();
-      if (loginPopupRef.current?.contains(document.activeElement)) loginPopupRef.current.querySelector("button")?.focus();
       if (notifRef.current?.contains(document.activeElement)) notifRef.current.querySelector("button")?.focus();
-      setIsProfileOpen(false); setIsLoginPopupOpen(false); setIsNotificationsOpen(false);
+      setIsProfileOpen(false); setIsNotificationsOpen(false);
     };
     document.addEventListener("mousedown", handleClickOutside);
     document.addEventListener("keydown", handleEscape);
@@ -118,7 +99,7 @@ export default function Navbar() {
   }, []);
 
   useEffect(() => {
-    setIsProfileOpen(false); setIsLoginPopupOpen(false); setIsNotificationsOpen(false);
+    setIsProfileOpen(false); setIsNotificationsOpen(false);
   }, [pathname]);
 
   const isLpuNews = pathname === "/lpu-news" || pathname.startsWith("/lpu-news/");
@@ -161,28 +142,7 @@ export default function Navbar() {
             <BrandLogo/>
           </Link>
 
-          <label className="exown-nav-campus relative focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-primary flex min-w-0 shrink max-w-[34%] cursor-pointer items-center gap-1.5 rounded-xl border border-[#17645F] bg-[#17645F] px-2.5 py-2 text-left text-white transition hover:bg-[#124F4B] sm:max-w-[25%] sm:gap-2.5 sm:px-3">
-            <MapPin size={19} className="shrink-0 text-white" aria-hidden="true" />
-            <span className="min-w-0">
-              <span className="block text-[9px] font-bold uppercase tracking-[0.14em] text-white/75">Your campus</span>
-              <span className="block max-w-[180px] truncate text-xs font-extrabold text-white sm:max-w-[260px] sm:text-sm">
-                {campusObj.shortName}
-              </span>
-            </span>
-            <ChevronDown size={14} className="shrink-0 text-white/80" aria-hidden="true" />
-            <select
-              aria-label="Select campus"
-              value={selectedCampus}
-              onChange={(e) => {setSelectedCampus(e.target.value);router.refresh();}}
-              className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0 focus-visible:rounded-xl focus-visible:outline-2 focus-visible:outline-[#FF6845]"
-            >
-              {CAMPUS_DIRECTORY.map((campus) => (
-                <option key={campus.id} value={campus.name} className="bg-[#F3EEE8] text-[#183B38]">
-                  {campus.shortName}
-                </option>
-              ))}
-            </select>
-          </label>
+          <HeaderCampusPicker />
 
         {/* Single global search and essential actions */}
         {!isLivingExperience&&!isLpuNews&&!isTicketExperience&&pathname!=="/rent"&&pathname!=="/requests"&&pathname!=="/sell"&&pathname!=="/advertise"&& <form onSubmit={handleSearch} className="cinematic-nav-search relative flex min-w-0 w-full flex-1">
@@ -196,19 +156,19 @@ export default function Navbar() {
               aria-label={isLpuNews ? "Search campus news" : isTicketExperience ? "Search tickets" : "Search ExOwn listings"}
               className="h-12 w-full rounded-xl border border-[#E4DCD3] bg-[#F7F1E9] pl-12 pr-28 text-sm font-medium text-[#183B38] outline-none transition placeholder:text-[#82918B] focus:border-[#17645F] focus:ring-2 focus:ring-[#17645F]/10 sm:text-base"
             />
-            <button type="submit" className="absolute right-1.5 top-1.5 h-9 rounded-lg bg-[#FF6845] px-5 text-xs font-bold text-[#102A28] transition hover:bg-[#E95736] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17645F] active:scale-95">
-              Search
+            <button type="submit" aria-label="Search listings" className="absolute right-1.5 top-1.5 h-9 rounded-lg bg-[#FF6845] px-5 text-xs font-bold text-[#102A28] transition hover:bg-[#E95736] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17645F] active:scale-95">
+              <Search size={17} aria-hidden="true" className="lg:hidden"/><span className="hidden lg:inline">Search</span>
             </button>
         </form>}
 
         {/* Actions & Dropdowns */}
         <div className="exown-nav-actions ml-auto">
-          <Link href={user ? "/profile?tab=favorites" : "/login?redirect=%2Fprofile%3Ftab%3Dfavorites"} className="exown-saved-link" aria-label="Saved items"><Heart size={19} aria-hidden="true" /><span className="hidden xl:inline">Saved</span></Link>
+          <Link href={user ? "/profile?tab=favorites" : "/login?redirect=%2Fprofile%3Ftab%3Dfavorites"} className="exown-saved-link hidden lg:inline-flex" aria-label="Saved items"><Heart size={19} aria-hidden="true" /><span className="hidden xl:inline">Saved</span></Link>
           {/* Chat Link */}
           {user && (
             <Link
               href="/chat"
-              className="hidden min-h-11 items-center gap-2 rounded-xl border border-[#D9CBBE] bg-[#E6DACE] px-3 py-2 text-xs font-bold text-[#183B38] transition hover:border-[#17645F] hover:bg-[#DCCFC2] hover:text-[#124F4B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17645F] dark:border-[#34504C] dark:bg-[#1D3835] dark:text-[#F3EEE8] dark:hover:bg-[#25413D] dark:hover:text-[#F3EEE8] sm:flex"
+              className="hidden min-h-11 items-center gap-2 rounded-xl border border-[#D9CBBE] bg-[#E6DACE] px-3 py-2 text-xs font-bold text-[#183B38] transition hover:border-[#17645F] hover:bg-[#DCCFC2] hover:text-[#124F4B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17645F] dark:border-[#34504C] dark:bg-[#1D3835] dark:text-[#F3EEE8] dark:hover:bg-[#25413D] dark:hover:text-[#F3EEE8] lg:flex"
             >
               <MessageSquare size={18} />
               <span className="hidden md:inline">Chat</span>
@@ -216,7 +176,7 @@ export default function Navbar() {
           )}
 
           {/* Notifications Dropdown Popup */}
-          <div className="sm:relative" ref={notifRef}>
+          {user && <div className="exown-header-notifications hidden lg:block sm:relative" ref={notifRef}>
             <button
               type="button"
               onClick={() => {
@@ -242,7 +202,7 @@ export default function Navbar() {
                   initial={{ opacity: 0, y: 8, scale: 0.98 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 8, scale: 0.98 }}
-                  className="absolute right-0 top-full mt-3 w-80 max-w-[calc(100vw-2rem)] max-h-[60dvh] overflow-y-auto rounded-2xl border border-[#E4DCD3] bg-[#EFE5DA] p-4 shadow-2xl dark:border-white/10 dark:bg-[#10141b]"
+                  className="exown-account-popover absolute right-0 top-full mt-3 w-80 max-w-[calc(100vw-2rem)] max-h-[60dvh] overflow-y-auto rounded-2xl border border-[#E4DCD3] bg-[#EFE5DA] p-4 shadow-2xl dark:border-white/10 dark:bg-[#10141b]"
                 >
                   <div className="mb-3 flex items-center justify-between border-b border-gray-100 pb-2 dark:border-white/10">
                     <div className="flex items-center gap-2">
@@ -302,19 +262,12 @@ export default function Navbar() {
                       >
                         Mark all as read
                       </button>
-                      <Link
-                        href="/notifications"
-                        onClick={() => setIsNotificationsOpen(false)}
-                        className="font-bold text-primary hover:underline"
-                      >
-                        Manage notifications
-                      </Link>
                     </div>
                   )}
                 </motion.div>
               )}
             </AnimatePresence>
-          </div>
+          </div>}
 
           {/* Each section owns its primary action; news publishing is admin-only. */}
           {!isTicketExperience&&!isLpuNews&&!isLivingExperience&&!isRentExperience&& !["/sell","/advertise","/requests","/login","/signup","/complete-profile","/terms","/privacy","/refunds","/cookies","/support","/faq"].includes(pathname)&&!pathname.startsWith("/admin")&&
@@ -328,7 +281,7 @@ export default function Navbar() {
                   setIsProfileOpen((v) => !v);
                   setIsNotificationsOpen(false);
                 }}
-                className="flex min-h-11 items-center gap-1.5 rounded-xl border border-[#D9CBBE] bg-[#E6DACE] p-1.5 text-[#183B38] transition hover:border-[#17645F] hover:bg-[#DCCFC2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17645F] dark:border-[#34504C] dark:bg-[#1D3835] dark:text-[#F3EEE8] dark:hover:bg-[#25413D]"
+                className="exown-header-profile relative flex min-h-11 items-center gap-1.5 rounded-xl border border-[#D9CBBE] bg-[#E6DACE] p-1.5 text-[#183B38] transition hover:border-[#17645F] hover:bg-[#DCCFC2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17645F] dark:border-[#34504C] dark:bg-[#1D3835] dark:text-[#F3EEE8] dark:hover:bg-[#25413D]"
                 aria-label="Open profile menu"
                 aria-expanded={isProfileOpen}
               >
@@ -339,6 +292,7 @@ export default function Navbar() {
                     <User size={17} className="text-gray-600 dark:text-white/55" />
                   )}
                 </span>
+                {unreadCount>0&&<span className="exown-profile-unread lg:hidden" aria-label={`${unreadCount} unread notifications`}/>}
                 <ChevronDown size={13} className={`mr-1 text-gray-500 transition dark:text-white/45 ${isProfileOpen ? "rotate-180" : ""}`} />
               </button>
 
@@ -348,7 +302,7 @@ export default function Navbar() {
                     initial={{ opacity: 0, y: 8, scale: 0.98 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 8, scale: 0.98 }}
-                    className="absolute right-0 top-full mt-3 w-72 max-w-[calc(100vw-2rem)] max-h-[60dvh] overflow-y-auto rounded-2xl border border-[#E4DCD3] bg-[#EFE5DA] p-3 shadow-2xl dark:border-white/10 dark:bg-[#10141b]"
+                    className="exown-account-popover absolute right-0 top-full mt-3 w-72 max-w-[calc(100vw-2rem)] max-h-[60dvh] overflow-y-auto rounded-2xl border border-[#E4DCD3] bg-[#EFE5DA] p-3 shadow-2xl dark:border-white/10 dark:bg-[#10141b]"
                   >
                     <div className="mb-2 flex items-center gap-3 rounded-xl bg-[#E6DACE] p-3 dark:bg-[#EFE5DA]/[0.04]">
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-200 dark:bg-[#EFE5DA]/10">
@@ -365,12 +319,12 @@ export default function Navbar() {
                     </div>
 
                     <div className="space-y-1">
-                      <ProfileLink href="/profile" icon={LayoutDashboard} label="Dashboard" />
+                      <div className="hidden lg:block"><ProfileLink href="/profile" icon={LayoutDashboard} label="Dashboard" /></div>
                       <ProfileLink href="/profile?tab=listings" icon={Package} label="My Listings" />
-                      <ProfileLink href="/profile?tab=favorites" icon={Heart} label="Saved Items" />
-                      <ProfileLink href="/chat" icon={MessageSquare} label="Messages" />
+                      <div className="lg:hidden"><ProfileLink href="/profile?tab=favorites" icon={Heart} label="Saved Items" /></div>
                       <ProfileLink href="/compare" icon={GitCompare} label="Compare Hub" />
                       <ProfileLink href="/settings" icon={Settings} label="Settings" />
+                      <div className="lg:hidden"><ProfileLink href="/notifications" icon={Bell} label={unreadCount?`Notifications (${unreadCount})`:"Notifications"} /></div>
                       {isAdmin && <ProfileLink href="/admin" icon={ShieldCheck} label="Admin Console" />}
 
                       <div className="my-1.5 h-px bg-gray-100 dark:bg-[#EFE5DA]/10" />
@@ -388,50 +342,7 @@ export default function Navbar() {
               </AnimatePresence>
             </div>
           ) : (
-            /* Flipkart-Style Login Hover / Click Dropdown Popup */
-            <div className="relative" ref={loginPopupRef}>
-              <button
-                type="button"
-                onClick={() => setIsLoginPopupOpen((v) => !v)}
-                aria-expanded={isLoginPopupOpen}
-                className="marketplace-button flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold active:scale-95"
-              >
-                <User size={15} />
-                Login
-                <ChevronDown size={13} className={`transition ${isLoginPopupOpen ? "rotate-180" : ""}`} />
-              </button>
-
-              <AnimatePresence>
-                {isLoginPopupOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 8, scale: 0.98 }}
-                    className="absolute right-0 top-full mt-3 w-72 max-w-[calc(100vw-2rem)] max-h-[60dvh] overflow-y-auto rounded-2xl border border-[#E4DCD3] bg-[#EFE5DA] p-4 shadow-2xl dark:border-white/10 dark:bg-[#10141b]"
-                  >
-                    <div className="mb-3 flex items-center justify-between border-b border-gray-100 pb-3 dark:border-white/10">
-                      <span className="text-xs font-bold text-gray-600 dark:text-white/60">New to ExOwn?</span>
-                      <Link
-                        href="/login"
-                        onClick={() => setIsLoginPopupOpen(false)}
-                        className="flex items-center gap-1 text-xs font-bold text-[#17645F] hover:underline"
-                      >
-                        <UserPlus size={14} /> Sign Up
-                      </Link>
-                    </div>
-
-                    <div className="space-y-1">
-                      <ProfileLink href="/login" icon={User} label="My Profile" />
-                      <ProfileLink href="/login" icon={ShoppingBag} label="Orders & Requests" />
-                      <ProfileLink href="/login" icon={Heart} label="Wishlist" />
-                      <ProfileLink href="/compare" icon={GitCompare} label="Compare Hub" />
-                      <ProfileLink href="/safety" icon={ShieldCheck} label="Campus Safety Guidelines" />
-                      <ProfileLink href="/faq" icon={HelpCircle} label="24x7 Help Desk" />
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+            <Link href="/login" className="exown-header-signin marketplace-button hidden lg:inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold"><User size={15} aria-hidden="true"/> Sign in</Link>
           )}
         </div>
         </div>
@@ -445,7 +356,7 @@ function ProfileLink({ href, icon: Icon, label }: { href: string; icon: ElementT
   return (
     <Link
       href={href}
-      className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold text-[#526663] transition hover:bg-[#F3EEE8] hover:text-[#17645F]"
+      className="exown-account-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-semibold"
     >
       <Icon size={16} />
       {label}

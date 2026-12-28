@@ -217,14 +217,6 @@ export default function HousingPage() {
                 <MapPin size={14} className="text-primary" />
                 <span>Campus Localities near {campusConfig.campusName}</span>
               </div>
-              {selectedLocality !== "ALL" && (
-                <button
-                  onClick={() => setSelectedLocality("ALL")}
-                  className="text-[11px] font-semibold text-primary dark:text-primary hover:underline"
-                >
-                  Clear Locality
-                </button>
-              )}
             </div>
             <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
               <button
@@ -284,7 +276,7 @@ export default function HousingPage() {
                 }}
                 className="text-[11px] font-bold text-primary dark:text-primary hover:underline"
               >
-                Reset
+                Reset filters
               </button>
             </div>
 
@@ -506,19 +498,6 @@ export default function HousingPage() {
                 <p className="text-xs text-gray-500 max-w-sm mx-auto mt-1 mb-4">
                   Try a different locality or stay type, increase your rent limit, or clear some filters.
                 </p>
-                <button
-                  onClick={() => {
-                    setSelectedType("ALL");
-                    setSelectedLocality("ALL");
-                    setMaxRent(25000);
-                    setGenderPref("ANY");
-                    setSelectedAmenities([]);
-                    setSearchQuery("");
-                  }}
-                  className="px-4 py-2 bg-[#17645F] text-white rounded-xl text-xs font-bold"
-                >
-                  Clear All Filters
-                </button>
               </div>
             )}
           </main>

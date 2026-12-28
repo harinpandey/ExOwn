@@ -113,7 +113,7 @@ class BrowserRegression(unittest.TestCase):
             expect(dialog).to_be_hidden()
             expect(trigger).to_be_focused()
             trigger.click()
-            dialog.get_by_role("link", name="Post an Item").click()
+            dialog.get_by_role("link", name="Post a listing").click()
             expect(page).to_have_url(re.compile(r"/login\?redirect="))
             self.assertEqual(parse_qs(urlsplit(page.url).query).get("redirect"), ["/sell"])
             self.assert_no_overflow(page)
@@ -408,10 +408,12 @@ class BrowserRegression(unittest.TestCase):
             expect(page.get_by_role("heading", name="News", exact=True)).to_be_visible()
             expect(page.get_by_role("link", name="List news", exact=True)).to_have_count(0)
             expect(page.get_by_text("Browser fixture CU notice", exact=True)).to_have_count(0)
-            page.get_by_label("Select campus").select_option("Chandigarh University")
+            page.get_by_role("button", name="Select campus", exact=True).click()
+            page.get_by_role("group", name="Choose your campus").get_by_role("button", name="Chandigarh University", exact=True).click()
             expect(page.get_by_text("Browser fixture CU notice", exact=True)).to_be_visible(timeout=15000)
             expect(page.get_by_text("Browser fixture campus notice", exact=True)).to_have_count(0)
-            page.get_by_label("Select campus").select_option("Lovely Professional University")
+            page.get_by_role("button", name="Select campus", exact=True).click()
+            page.get_by_role("group", name="Choose your campus").get_by_role("button", name="LPU Campus", exact=True).click()
             expect(page.get_by_text("Browser fixture campus notice", exact=True)).to_be_visible(timeout=15000)
             expect(page.get_by_text("Browser fixture CU notice", exact=True)).to_have_count(0)
             self.visit(page, "/admin/lpu-news")
@@ -438,6 +440,92 @@ class BrowserRegression(unittest.TestCase):
                     self.visit(page,path)
                     expect(page.get_by_role("heading",name=title,exact=True)).to_be_visible()
                     self.assert_no_overflow(page)
+
+    def test_22_approved_student_exchange_login_artwork(self):
+        for width in (390, 1024, 1440):
+            with self.page("student-exchange-login-" + str(width), width=width) as page:
+                self.visit(page, "/login")
+                art = page.locator('img[src="/cinematic/student-exchange-login.avif"]')
+                expect(art).to_have_count(1)
+                if width > 900:
+                    expect(art).to_be_visible()
+                    art.evaluate("el => el.decode()")
+                    self.assertEqual(art.evaluate("el => [el.naturalWidth, el.naturalHeight]"), [1128, 863])
+                    expect(page.locator('aside a[aria-label="ExOwn home"] img[src="/exown-icon.png"]')).to_be_visible()
+                else:
+                    expect(art).to_be_hidden()
+                expect(page.get_by_role("heading", name="Sign in to ExOwn", exact=True)).to_be_visible()
+                expect(page.get_by_role("button", name="Sign in with email", exact=True)).to_be_disabled()
+                expect(page.locator("#terms-consent-checkbox")).not_to_be_checked()
+                expect(page.locator("#email-sign-in")).to_be_visible()
+                self.assert_no_overflow(page)
+
+    def test_23_compact_mobile_header_and_ticket_controls(self):
+        for width in (320, 390, 486, 1440):
+            with self.page("campus-menu-" + str(width), width=width, height=844) as page:
+                self.visit(page, "/travel")
+                trigger = page.get_by_role("button", name="Select campus", exact=True)
+                trigger.click()
+                choices = page.get_by_role("group", name="Choose your campus")
+                expect(choices).to_be_visible()
+                expect(choices.get_by_role("button", name="LPU Campus")).to_be_focused()
+                expect(choices.get_by_role("button", name="LPU Campus")).to_have_attribute("aria-pressed", "true")
+                self.assertEqual(choices.get_by_role("button", name="LPU Campus").evaluate("el => getComputedStyle(el).backgroundColor"), "rgb(243, 177, 161)")
+                page.keyboard.press("ArrowDown")
+                expect(choices.get_by_role("button", name="Delhi University")).to_be_focused()
+                page.keyboard.press("Escape")
+                expect(choices).to_have_count(0)
+                expect(trigger).to_be_focused()
+                trigger.click()
+                choices.get_by_role("button", name="Delhi University").click()
+                expect(trigger).to_have_text("Delhi University")
+                expect(choices).to_have_count(0)
+                page.reload()
+                expect(trigger).to_have_text("Delhi University")
+                expect(page.locator("header").get_by_role("button", name="Open notifications")).to_have_count(0)
+                if width < 1024:
+                    expect(page.locator("header").get_by_role("link", name="Sign in", exact=True)).to_be_hidden()
+                    expect(page.get_by_role("navigation", name="Main mobile navigation").get_by_role("link", name="Sign in")).to_be_visible()
+                expect(page.get_by_role("heading", name="Tickets", exact=True)).to_be_visible()
+                expect(page.get_by_role("link", name="List a ticket", exact=True)).to_have_count(1)
+                expect(page.get_by_label("Sort tickets")).to_be_hidden()
+                page.get_by_text("Date & sort", exact=True).click()
+                expect(page.get_by_label("Sort tickets")).to_be_visible()
+                self.assert_no_overflow(page)
+
+    def test_24_no_duplicate_discovery_and_filter_actions(self):
+        for width in (390, 1440):
+            with self.page("deduplicated-" + str(width), width=width) as page:
+                self.visit(page, "/")
+                expect(page.get_by_role("region", name="Campus discovery")).to_have_count(0)
+                categories = page.get_by_role("navigation", name="Product categories")
+                expect(categories.get_by_role("link", name="For You", exact=True)).to_have_count(0)
+                expect(categories.get_by_role("link", name="Services", exact=True)).to_be_visible()
+                expect(page.get_by_role("link", name="List an item", exact=True)).to_have_count(0)
+                expect(page.get_by_role("link", name="Explore Verified", exact=True)).to_have_count(0)
+                expect(page.get_by_role("link", name="All Rentals", exact=True)).to_have_count(0)
+                expect(page.get_by_role("link", name="All news", exact=True)).to_have_count(0)
+                footer = page.locator("footer")
+                for path in ("/housing", "/roommates", "/rent", "/travel", "/lpu-news", "/search?exchange=true"):
+                    expect(footer.locator('a[href="' + path + '"]')).to_have_count(0)
+                for path in ("/terms", "/privacy", "/support", "/advertise", "/requests", "/safety"):
+                    expect(footer.locator('a[href="' + path + '"]')).to_have_count(1)
+                self.assert_no_overflow(page)
+                self.visit(page, "/housing")
+                expect(page.get_by_role("button", name="Reset filters", exact=True)).to_have_count(1)
+                expect(page.get_by_role("button", name="Clear Locality")).to_have_count(0)
+                expect(page.get_by_role("button", name="Clear All Filters")).to_have_count(0)
+                self.visit(page, "/roommates")
+                expect(page.get_by_role("button", name="Reset Filters", exact=True)).to_have_count(1)
+                self.visit(page, "/requests")
+                page.locator('input[placeholder*="Search"]').first.fill("no-match-duplicate-123")
+                expect(page.get_by_role("heading", name="No matching requests")).to_be_visible()
+                expect(page.get_by_role("button", name="Clear filters", exact=True)).to_have_count(1)
+                page.get_by_role("button", name="Clear filters", exact=True).click()
+                expect(page.get_by_text("Browser fixture student request", exact=True)).to_be_visible()
+                self.visit(page, "/lpu-news?q=no-match-duplicate-123")
+                expect(page.get_by_role("link", name="See all news", exact=True)).to_have_count(0)
+                expect(page.get_by_role("link", name="Clear", exact=True)).to_have_count(1)
 
     def test_07_anonymous_api_and_private_listing(self):
         with self.page("guest-api") as page:

@@ -483,17 +483,6 @@ export default function RoommatesPage() {
             <p className="text-xs text-gray-500 max-w-sm mx-auto mt-1 mb-4">
               Try increasing your budget or changing the room and gender preferences. New campus-visible profiles will appear here when students publish them.
             </p>
-            <button
-              onClick={() => {
-                setMaxBudget(15000);
-                setGenderPref("ANY");
-                setRoomTypePref("ANY");
-                setSearchQuery("");
-              }}
-              className="px-4 py-2 bg-[#17645F] text-white rounded-xl text-xs font-bold"
-            >
-              Reset Filters
-            </button>
           </div>
         )}
       </div>

@@ -94,7 +94,11 @@ function LoginContent(){
  const account=redirectUser||user;
  const resume=!!account&&!incomingLink;
  return <div className={styles.page}><div className={styles.shell}>
-  <aside className={styles.story}><Link href="/" aria-label="ExOwn home"><BrandLogo/></Link><div><p className={styles.eyebrow}>Exchange. Own. Repeat.</p><h2>Campus life,<br/><em>connected.</em></h2><p>Buy, sell, rent and exchange. Discover housing, roommates, tickets and news from your campus.</p></div><img src="/cinematic/campus-life-hd.avif" width={910} height={410} alt="" className={styles.art}/><p className={styles.small}>Made for students, by students</p></aside>
+  <aside className={styles.story} aria-label="Campus life, connected">
+   <Link href="/" aria-label="ExOwn home" className={styles.storyBrand}><BrandLogo/></Link>
+   <div className="sr-only"><p>Exchange. Own. Repeat.</p><h2>Campus life, connected.</h2><p>Buy, sell, rent and exchange. Discover housing, roommates, tickets and news from your campus.</p><p>Made for students, by students</p></div>
+   <img src="/cinematic/student-exchange-login.avif" width={1128} height={863} alt="Two students exchanging a box of books and campus essentials." className={styles.art} decoding="async" fetchPriority="high"/>
+  </aside>
   <section className={styles.panel} aria-labelledby="auth-title">
    <Link href="/" className={styles.back}><ArrowLeft size={16}/> Back to ExOwn</Link>
    <h1 id="auth-title">{resume?"Continue to ExOwn":incomingLink?"Confirm your email":signup?"Create your ExOwn account":"Sign in to ExOwn"}</h1>
