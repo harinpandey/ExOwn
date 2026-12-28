@@ -54,3 +54,20 @@
 
 /* Keep the native artwork on a stable pixel plane. Only the light and hotspot ring respond to the pointer. */
 .scene::after{content:"";position:absolute;inset:0;border-radius:16px;pointer-events:none;background:radial-gradient(ellipse at var(--glow-x) var(--glow-y),#ffd0a30b,transparent 45%);opacity:0;transition:opacity .2s;}.scene:hover::after{opacity:1;}.spot{z-index:2;}.spot:hover,.spot:focus-visible{z-index:3;}@media(prefers-reduced-motion:reduce){.scene::after{display:none;}}
+
+/* Refined editorial hero: only the headline may cross the image seam.
+   Keep supporting copy and actions in their own column, and preserve the artwork's native aspect ratio. */
+.hero{grid-template-columns:minmax(0,.80fr) minmax(0,1.20fr);gap:0;align-items:center;background:radial-gradient(ellipse at 75% 48%,#42232a,#18090f 78%);}
+.heroCopy{z-index:4;width:100%;min-width:0;padding-block:12px;}
+.heroCopy h1{font-size:clamp(36px,3.85vw,66px);line-height:1.08;letter-spacing:-.035em;max-width:15ch;width:calc(100% + clamp(12px,2vw,32px));text-wrap:balance;text-shadow:0 2px 6px #18090f99;}
+.heroCopy .brandLine,.heroCopy .subtitle,.heroCopy .heroHint{max-width:100%;}
+.heroCopy .subtitle{max-width:36ch;padding-right:20px;}
+.heroCopy .heroHint{max-width:36ch;padding-right:20px;}
+.scene{isolation:isolate;aspect-ratio:1869/842;max-width:none;margin:0;}
+.sceneArt{border-radius:0 12px 12px 0;animation:none;}
+.scene::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,#18090f 0%,#18090f99 4%,#18090f22 9%,transparent 14%);}
+.scene::after{display:none;}
+/* At narrower widths give the text and interactive artwork distinct, balanced rows. */
+@media(max-width:1000px) and (min-width:851px){.heroCopy h1{font-size:clamp(34px,3.8vw,40px);width:100%;}.heroCopy .subtitle,.heroCopy .heroHint{padding-right:16px;}}
+@media(max-width:850px){.hero{grid-template-columns:minmax(0,1fr);gap:20px;padding:24px 5% 26px;}.heroCopy{padding:0;}.heroCopy h1{width:100%;max-width:20ch;font-size:clamp(34px,6.4vw,52px);margin-bottom:12px;}.heroCopy .subtitle,.heroCopy .heroHint{padding-right:0;}.scene{margin:0;}.sceneArt{border-radius:12px;}.scene::before{display:none;}.heroHint{margin-top:12px;}}
+@media(max-width:420px){.hero{gap:16px;padding:22px 4% 20px;}.heroCopy h1{font-size:clamp(30px,8.4vw,35px);}.heroHint{font-size:11px;}}

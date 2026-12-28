@@ -7,13 +7,13 @@ import AccessibleDialog from "@/components/ui/AccessibleDialog";
 import { useLocation } from "@/context/LocationContext";
 import styles from "./CinematicHome.module.css";
 
-// Positions are relative to the approved 910 × 410 artwork crop.
+// Positions are relative to the replacement 1869 × 842 artwork crop.
 const spots = [
-  { name: "Desk lamp", query: "desk lamp", x: 22.0, y: 6.8 },
-  { name: "Laptop", query: "laptop", x: 57.0, y: 23.0 },
-  { name: "Plant", query: "plant", x: 17.8, y: 56.6 },
-  { name: "Clothing", query: "clothing", x: 62.2, y: 68.5 },
-  { name: "Headphones", query: "headphones", x: 9.0, y: 95.1 },
+  { name: "Desk lamp", query: "desk lamp", x: 24.0, y: 15.0 },
+  { name: "Laptop", query: "laptop", x: 71.0, y: 34.0 },
+  { name: "Plant", query: "plant", x: 22.0, y: 49.0 },
+  { name: "Clothing", query: "clothing", x: 80.0, y: 66.0 },
+  { name: "Headphones", query: "headphones", x: 20.0, y: 83.0 },
 ] as const;
 
 export default function CinematicHero() {
@@ -38,7 +38,7 @@ export default function CinematicHero() {
         <p className={styles.heroHint}>Select an object in the scene to explore related listings.</p>
       </div>
       <div className={styles.scene} onPointerMove={move} onPointerLeave={e=>{e.currentTarget.style.removeProperty("--glow-x");e.currentTarget.style.removeProperty("--glow-y");}}>
-        <img src="/cinematic/campus-life-hd.avif" alt="Student belongings in a moving box, with a lamp, laptop, books, plant, headphones and clothing" width={910} height={410} fetchPriority="high" decoding="async" className={styles.sceneArt}/>
+        <img src="/cinematic/campus-life-premium.webp" alt="Student belongings in a moving box, with a lamp, laptop, books, plant, headphones and clothing" width={1869} height={842} fetchPriority="high" decoding="async" className={styles.sceneArt}/>
         {spots.map(spot=>(
           <button key={spot.name} type="button" aria-label={spot.name} aria-haspopup="dialog" className={styles.spot} style={{left:spot.x+"%",top:spot.y+"%"}} onClick={()=>setActive(spot)}>
             <Plus size={17} aria-hidden="true"/><span className={styles.spotLabel}>{spot.name}</span>
