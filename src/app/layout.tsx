@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import PwaRegistration from "@/components/layout/PwaRegistration";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
@@ -21,12 +22,16 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+export const viewport: Viewport = { themeColor: "#230D14", width: "device-width", initialScale: 1 };
+
 export const metadata: Metadata = {
   title: "ExOwn – Exchange. Own. Repeat.",
   description: "ExOwn is a student marketplace for buying, selling, renting and exchanging items, finding housing and roommates, and passing on tickets.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "ExOwn", statusBarStyle: "default" },
   icons: {
     icon: { url: "/exown-icon.png", type: "image/png", sizes: "64x64" },
-    apple: "/exown-icon.png",
+    apple: { url: "/app-icons/180", sizes: "180x180", type: "image/png" },
   },
 };
 
@@ -43,6 +48,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`} suppressHydrationWarning>
       <body className="min-h-full flex flex-col bg-background text-foreground exown-shell">
+        <PwaRegistration />
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"
