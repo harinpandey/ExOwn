@@ -14,8 +14,11 @@ export async function POST(req: NextRequest) {
   if (limited) return limited;
 
   try {
-    const { idToken } = await req.json();
-    console.log("[api/auth/session] Received POST request with idToken length:", idToken?.length);
+    const body = await req.json();
+    const idToken = body?.idToken;
+    if (typeof idToken !== "string" || !idToken || idToken.length > 8192) {
+      return NextResponse.json({ error: "Invalid token" }, { status: 400 });
+    }
 
     if (!adminAuth) {
       console.error("[api/auth/session] Firebase Admin SDK is unavailable");
@@ -29,13 +32,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid token" }, { status: 401 });
     }
 
-    console.log("[api/auth/session] Token verified successfully for UID:", decoded.uid);
 
     const sessionCookie = await adminAuth.createSessionCookie(idToken, {
       expiresIn: SESSION_MAX_AGE_SECONDS * 1000,
     });
 
-    const res = NextResponse.json({ success: true, uid: decoded.uid });
+    const res = NextResponse.json({ success: true, uid: decoded.uid }, { headers: { "Cache-Control": "private, no-store" } });
     res.cookies.set(SESSION_COOKIE_NAME, sessionCookie, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",

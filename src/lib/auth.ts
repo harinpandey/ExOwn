@@ -6,6 +6,7 @@ import type { Role } from "@prisma/client";
 import { adminAuth } from "@/lib/firebase-admin";
 import prisma from "@/lib/prisma";
 import { verifiedEmail, isVerifiedConfiguredAdmin } from "@/lib/auth-policy";
+import { readBearerToken } from "@/lib/api-policy";
 
 export const SESSION_COOKIE_NAME = "__exown_session";
 
@@ -51,7 +52,6 @@ export async function verifyFirebaseIdToken(token?: string | null): Promise<Deco
 
   try {
     const decoded = await adminAuth.verifyIdToken(token, true);
-    console.log(`[auth] ID token verified. UID: ${decoded.uid}, Email: ${decoded.email}, Project ID: ${decoded.aud}`);
     return hasValidAudience(decoded) ? decoded : null;
   } catch (error: any) {
     console.error(`[auth:security] Firebase token verification failed (${error.code || "unknown"}):`, error.message);
@@ -74,7 +74,6 @@ export async function verifyFirebaseToken(token?: string | null): Promise<Decode
 
   try {
     const decoded = await adminAuth.verifySessionCookie(token, true);
-    console.log(`[auth] Session cookie verified. UID: ${decoded.uid}, Email: ${decoded.email}, Project ID: ${decoded.aud}`);
     return hasValidAudience(decoded) ? decoded : null;
   } catch (sessionError: any) {
     console.warn("[auth] Session cookie verification failed, trying ID token fallback:", sessionError.message);
@@ -91,7 +90,10 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     console.log("[auth] No decoded token found in cookie");
     return null;
   }
-  console.log(`[auth] Decoded token for UID: ${decoded.uid}, Email: ${decoded.email}`);
+  return currentUserFromToken(decoded);
+}
+
+function currentUserFromToken(decoded: DecodedIdToken): CurrentUser {
   const normalizedEmail = decoded.email ? decoded.email.trim().toLowerCase() : undefined;
   return {
     uid: decoded.uid,
@@ -121,7 +123,19 @@ export async function requireSameFirebaseUser(userId: string): Promise<CurrentUs
 }
 
 export async function requireUser(): Promise<CurrentUser> {
-  const user = await requireFirebaseUser();
+  return resolveAuthenticatedUser(await requireFirebaseUser());
+}
+
+/** Native authentication uses a verified ID token, never a caller-provided user ID. */
+export async function requireNativeUser(authorization: string | null): Promise<CurrentUser> {
+  const token = readBearerToken(authorization);
+  if (!token) throw new Error("Unauthorized");
+  const decoded = await verifyFirebaseIdToken(token);
+  if (!decoded) throw new Error("Unauthorized");
+  return resolveAuthenticatedUser(currentUserFromToken(decoded));
+}
+
+async function resolveAuthenticatedUser(user: CurrentUser): Promise<CurrentUser> {
   const email = verifiedEmail(user);
 
   // 1. Query DB user by Firebase UID first
@@ -138,7 +152,7 @@ export async function requireUser(): Promise<CurrentUser> {
       select: { id: true, isSuspended: true }
     });
     if (dbUser) {
-      console.log(`[auth:security] Resolved existing DB user ${dbUser.id} by email ${user.email} for Firebase UID ${user.uid}`);
+      // Verified email mapping preserves the existing canonical account.
     }
   }
 
@@ -252,7 +266,7 @@ export async function getCurrentDbUser() {
       },
     });
     if (dbUser) {
-      console.log(`[auth] Resolved existing DB user ${dbUser.id} by email ${user.email} in getCurrentDbUser`);
+      // Verified email mapping preserves the existing canonical account.
     }
   }
 

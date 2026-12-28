@@ -99,11 +99,11 @@ def main():
                 api = []
                 for _ in range(12):
                     start = time.perf_counter()
-                    response = ctx.request.get(BASE + "/api/products?q=notebook&pageSize=2")
+                    response = ctx.request.get(BASE + "/api/products?campus=lpu&q=notebook&pageSize=2")
                     if response.status != 200 or not response.json().get("success"):
                         raise RuntimeError("API benchmark failed: " + str(response.status))
                     api.append((time.perf_counter() - start) * 1000)
-                report["api"] = {"path": "/api/products?q=notebook&pageSize=2",
+                report["api"] = {"path": "/api/products?campus=lpu&q=notebook&pageSize=2",
                                  "first_observed_ms": round(api[0], 2),
                                  "subsequent_ms": summarize(api[1:]), "raw_ms": api}
                 page = ctx.new_page()

@@ -1,3 +1,4 @@
+import { canonicalCampusSlug, readBearerToken } from "../src/lib/api-policy";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { refundClassification } from "../src/lib/payment-verification";
@@ -341,4 +342,17 @@ test("refund classification rejects mismatched amounts and distinguishes partial
   for (const invalid of [{ amount_refunded: 0 }, { amount_refunded: 50000 }, { currency: "USD" }, { order_id: "wrong" }, { amount: 1 }]) {
     assert.equal(refundClassification({ ...payment, ...invalid }, expected), "invalid");
   }
+});
+
+
+test("campus API accepts known directory aliases and rejects absent or unknown scope", () => {
+  assert.equal(canonicalCampusSlug(" LPU "), "lpu");
+  assert.equal(canonicalCampusSlug("Lovely Professional University"), "lpu");
+  assert.equal(canonicalCampusSlug("Delhi University"), "du");
+  for (const value of [null, "", "all", "unknown", "lpu,du", "a".repeat(201)]) assert.equal(canonicalCampusSlug(value), null);
+});
+
+test("native auth accepts only a single bearer JWT header", () => {
+  assert.equal(readBearerToken("Bearer abc.def.ghi"), "abc.def.ghi");
+  for (const value of [null, "", "abc.def.ghi", "Basic abc.def.ghi", "Bearer abc.def.ghi extra", "Bearer abc.def.ghi\n", "Bearer abc.def.ghi, xyz", "Bearer abc.def"]) assert.equal(readBearerToken(value), null);
 });

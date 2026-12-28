@@ -146,7 +146,7 @@ class BrowserRegression(unittest.TestCase):
                     art = hero.locator("img")
                     expect(art).to_be_visible()
                     art.evaluate("el => el.decode()")
-                    self.assertEqual(art.evaluate("el => [el.naturalWidth, el.naturalHeight]"), [910, 410])
+                    self.assertEqual(art.evaluate("el => [el.naturalWidth, el.naturalHeight]"), [1869, 842])
                     expect(page.get_by_role("navigation", name="ExOwn services")).to_be_visible()
                     expect(hero.get_by_role("link", name="Explore listings")).to_have_attribute("href", "/search")
                     for label, query in (("Desk lamp", "desk%20lamp"), ("Laptop", "laptop"), ("Plant", "plant"), ("Clothing", "clothing"), ("Headphones", "headphones")):
@@ -445,12 +445,12 @@ class BrowserRegression(unittest.TestCase):
         for width in (390, 1024, 1440):
             with self.page("student-exchange-login-" + str(width), width=width) as page:
                 self.visit(page, "/login")
-                art = page.locator('img[src="/cinematic/student-exchange-login.avif"]')
+                art = page.locator('img[src="/cinematic/student-exchange-login-premium.webp"]')
                 expect(art).to_have_count(1)
                 if width > 900:
                     expect(art).to_be_visible()
                     art.evaluate("el => el.decode()")
-                    self.assertEqual(art.evaluate("el => [el.naturalWidth, el.naturalHeight]"), [1128, 863])
+                    self.assertEqual(art.evaluate("el => [el.naturalWidth, el.naturalHeight]"), [1434, 1097])
                     expect(page.locator('aside a[aria-label="ExOwn home"] img[src="/exown-icon.png"]')).to_be_visible()
                 else:
                     expect(art).to_be_hidden()
@@ -530,14 +530,33 @@ class BrowserRegression(unittest.TestCase):
     def test_07_anonymous_api_and_private_listing(self):
         with self.page("guest-api") as page:
             request = page.request
-            response = request.get(BASE + "/api/products?q=notebook&page=invalid&pageSize=2")
+            response = request.get(BASE + "/api/products?campus=lpu&q=notebook&page=invalid&pageSize=2")
             self.assertEqual(response.status, 200)
             data = response.json()
             self.assertTrue(data["success"])
             self.assertEqual(data["pagination"]["page"], 1)
             self.assertEqual({item["id"] for item in data["data"]}, {"browser-book-a", "browser-book-b"})
-            self.assertEqual(request.get(BASE + "/api/products?listingType=INVALID").status, 400)
-            self.assertEqual(request.get(BASE + "/api/products?minPrice=-1").status, 400)
+            self.assertEqual(request.get(BASE + "/api/products?campus=lpu&listingType=INVALID").status, 400)
+            self.assertEqual(request.get(BASE + "/api/products?campus=lpu&minPrice=-1").status, 400)
+            self.assertEqual(request.get(BASE + "/api/products").status, 400)
+            self.assertEqual(request.get(BASE + "/api/v1/listings?campus=unknown").status, 400)
+            for campus, expected in (("lpu", {"browser-book-a", "browser-book-b"}), ("cu", {"browser-cu-book"}), ("lpu", {"browser-book-a", "browser-book-b"})):
+                scoped = request.get(BASE + "/api/v1/listings?campus=" + campus + "&q=notebook")
+                self.assertEqual(scoped.status, 200)
+                self.assertEqual({item["id"] for item in scoped.json()["data"]}, expected)
+            detail = request.get(BASE + "/api/v1/listings/browser-book-a?campus=lpu")
+            self.assertEqual(detail.status, 200)
+            listing = detail.json()["data"]
+            self.assertEqual(listing["id"], "browser-book-a")
+            self.assertNotIn("pickupLocation", listing)
+            self.assertNotIn("phone", listing["seller"])
+            self.assertNotIn("email", listing["seller"])
+            self.assertEqual(request.get(BASE + "/api/v1/listings/browser-book-a?campus=cu").status, 404)
+            self.assertEqual(request.get(BASE + "/api/v1/listings/browser-draft?campus=lpu").status, 404)
+            self.assertEqual(request.get(BASE + "/api/v1/listings/browser-book-a").status, 400)
+            me = request.get(BASE + "/api/v1/me")
+            self.assertEqual(me.status, 401)
+            self.assertIn("no-store", me.headers.get("cache-control", ""))
             self.assertIn(request.post(BASE + "/api/products", data={}).status, (401, 403))
             self.assertIn(request.post(BASE + "/api/orders", data={}).status, (401, 403))
             self.assertEqual(request.get(BASE + "/api/orders").json()["data"], [])
@@ -548,6 +567,30 @@ class BrowserRegression(unittest.TestCase):
             # Next.js streaming notFound can use HTTP 200 with noindex.
             self.assertTrue(response.status == 404 or page.locator('meta[name="robots"][content*="noindex"]').count() > 0)
             expect(page.get_by_text("Browser fixture unpublished", exact=True)).to_have_count(0)
+
+
+    def test_25_pwa_installation_assets(self):
+        with self.page("pwa-install") as page:
+            self.visit(page, "/install")
+            expect(page.get_by_role("heading", name="Install ExOwn", exact=True)).to_be_visible()
+            expect(page.locator('link[rel="manifest"]').first).to_have_attribute("href", "/manifest.webmanifest")
+            manifest = page.request.get(BASE + "/manifest.webmanifest")
+            self.assertEqual(manifest.status, 200)
+            data = manifest.json()
+            self.assertEqual(data["display"], "standalone")
+            self.assertEqual(data["start_url"], "/")
+            self.assertEqual(data["scope"], "/")
+            for size in (180, 192, 512):
+                response = page.request.get(BASE + "/app-icons/" + str(size))
+                self.assertEqual(response.status, 200)
+                image = response.body()
+                self.assertEqual(image[:8], b"\x89PNG\r\n\x1a\n")
+                self.assertEqual(int.from_bytes(image[16:20], "big"), size)
+                self.assertEqual(int.from_bytes(image[20:24], "big"), size)
+            self.assertEqual(page.request.get(BASE + "/app-icons/999").status, 404)
+            self.assertEqual(page.request.get(BASE + "/exown-sw.js").status, 200)
+            self.assertIn("You're offline", page.request.get(BASE + "/exown-offline.html").text())
+            self.assert_no_overflow(page)
 
 
 if __name__ == "__main__":

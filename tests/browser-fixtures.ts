@@ -29,6 +29,9 @@ async function main() {
     const campus = await db.campus.upsert({ where: { id: "browser-campus" }, update: {}, create: {
       id: "browser-campus", name: "Lovely Professional University", slug: "lpu", cityId: city.id,
     } });
+    const otherCampus = await db.campus.upsert({ where: { id: "browser-campus-cu" }, update: {}, create: {
+      id: "browser-campus-cu", name: "Chandigarh University", slug: "cu", cityId: city.id,
+    } });
     const category = await db.category.upsert({ where: { id: "browser-category" }, update: {}, create: {
       id: "browser-category", name: "Browser fixture books", slug: "browser-fixture-books",
     } });
@@ -38,6 +41,7 @@ async function main() {
     const products = [
       { id: "browser-book-a", title: "Browser fixture notebook Alpha", price: 100, listingType: "SELL" as const, isUrgent: true },
       { id: "browser-clearance-chair", title: "Browser fixture clearance chair", price: 1200, listingType: "SELL" as const, isUrgent: true },
+      { id: "browser-cu-book", title: "Browser fixture notebook other campus", price: 75, listingType: "SELL" as const, campusId: otherCampus.id },
       { id: "browser-book-b", title: "Browser fixture notebook Beta", price: 200, listingType: "SELL" as const },
       { id: "browser-rental", title: "Browser fixture rental", price: 50, listingType: "RENT" as const },
       { id: "browser-service", title: "Browser fixture service", price: 80, listingType: "SERVICE" as const },

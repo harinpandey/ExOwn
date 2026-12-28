@@ -16,7 +16,8 @@
     "db:tickets:generate": "node scripts/generate-tickets-client.mjs",
     "db:tickets:push": "prisma db push --schema=prisma/tickets/schema.prisma",
     "db:sections:smoke": "tsx scripts/smoke-test-section-databases.ts",
-    "db:generate:main": "node scripts/generate-main-client.mjs"
+    "db:generate:main": "node scripts/generate-main-client.mjs",
+    "test:pwa": "node --test tests/pwa-worker.test.cjs"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
