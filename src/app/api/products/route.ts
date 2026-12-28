@@ -4,6 +4,8 @@ import { requireUser } from "@/lib/auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { getCached, invalidateCachePrefix } from "@/lib/cache";
 import { searchText } from "@/lib/search-params";
+import { canonicalCampusSlug } from "@/lib/api-policy";
+import { resolveCampusId } from "@/lib/campus";
 import { MAX_LISTING_IMAGES, isHttpsImageUrl } from "@/lib/image-upload-policy";
 
 export const dynamic = "force-dynamic";
@@ -92,6 +94,23 @@ export async function GET(req: NextRequest) {
   if (limited) return limited;
 
   const { searchParams } = new URL(req.url);
+  // The selected campus is a discovery scope, not an authentication boundary.
+  // Never silently return every campus when the selection is missing or invalid.
+  const explicitCampus = searchParams.get("campus");
+  let selectedCampus = explicitCampus;
+  if (selectedCampus === null) {
+    const stored = req.cookies.get("exown_selected_campus")?.value;
+    try { selectedCampus = stored ? decodeURIComponent(stored) : null; }
+    catch { selectedCampus = null; }
+  }
+  const campusSlug = canonicalCampusSlug(selectedCampus);
+  if (!campusSlug) {
+    return NextResponse.json({ success: false, error: "Choose a valid campus" }, { status: 400 });
+  }
+  const campusId = await resolveCampusId(campusSlug);
+  if (!campusId) {
+    return NextResponse.json({ success: false, error: "Campus temporarily unavailable" }, { status: 503 });
+  }
   const page = positiveInt(searchParams.get("page"), 1, 10_000);
   const pageSize = positiveInt(searchParams.get("pageSize") || searchParams.get("limit"), 24, 50);
   const search = searchText(searchParams.get("search") || searchParams.get("q"));
@@ -114,7 +133,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: false, error: "Price filters must be non-negative" }, { status: 400 });
   }
 
-  const cacheKey = `products:${JSON.stringify({ page, pageSize, search, category, listingType, condition, minPrice, maxPrice, sort })}`;
+  const cacheKey = `products:${JSON.stringify({ campusId, page, pageSize, search, category, listingType, condition, minPrice, maxPrice, sort })}`;
 
   try {
     const payload = await getCached(cacheKey, 30, async () => {
@@ -149,6 +168,7 @@ export async function GET(req: NextRequest) {
     if (Object.keys(priceFilter).length > 0) andFilters.push({ price: priceFilter });
 
     const where = {
+      campusId,
       status: "LIVE",
       inventory: { gt: 0 },
       ...(andFilters.length > 0 ? { AND: andFilters } : {}),
@@ -281,8 +301,8 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, data: product }, { status: 201 });
   } catch (error: any) {
-    const status = error.message === "Unauthorized" ? 401 : 500;
+    const status = error.message === "Unauthorized" ? 401 : error.message === "Forbidden: Account is suspended" ? 403 : 500;
     console.error("[api/products] Create failed", error);
-    return NextResponse.json({ success: false, error: error.message || "Failed to create product" }, { status });
+    return NextResponse.json({ success: false, error: status === 401 ? "Unauthorized" : status === 403 ? "Account is suspended" : "Failed to create product" }, { status });
   }
 }
