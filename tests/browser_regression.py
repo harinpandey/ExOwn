@@ -149,6 +149,22 @@ class BrowserRegression(unittest.TestCase):
                     self.assertEqual(art.evaluate("el => [el.naturalWidth, el.naturalHeight]"), [910, 410])
                     expect(page.get_by_role("navigation", name="ExOwn services")).to_be_visible()
                     expect(hero.get_by_role("link", name="Explore listings")).to_have_attribute("href", "/search")
+                    expect(hero).to_have_attribute("data-hero-layout", "editorial-a")
+                    headline = hero.locator("#campus-hero-title")
+                    first = headline.locator("span")
+                    second = headline.locator("em")
+                    expect(first).to_have_text("Buy, sell & pass on")
+                    expect(second).to_have_text("campus life.")
+                    self.assertEqual(art.evaluate("el => getComputedStyle(el).borderTopLeftRadius"), "0px")
+                    hbox, abox = headline.bounding_box(), art.bounding_box()
+                    self.assertIsNotNone(hbox)
+                    self.assertIsNotNone(abox)
+                    if width >= 1024:
+                        self.assertLess(abox["x"], hbox["x"] + hbox["width"])
+                        self.assertEqual(first.evaluate("el => getComputedStyle(el).whiteSpace"), "nowrap")
+                        self.assertLessEqual(abox["x"] + abox["width"], width + 1)
+                    else:
+                        self.assertGreaterEqual(abox["y"], hbox["y"] + hbox["height"] - 1)
                     for label, query in (("Desk lamp", "desk%20lamp"), ("Laptop", "laptop"), ("Plant", "plant"), ("Clothing", "clothing"), ("Headphones", "headphones")):
                         spot = hero.get_by_role("button", name=label, exact=True)
                         spot.click()
