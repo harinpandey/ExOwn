@@ -747,3 +747,5 @@ html:has(dialog.exown-dialog[open]) { overflow: hidden; }
 /* Remaining native form controls respect the dark surface; system selection colors may still be OS-controlled. */
 .exown-layout select{color-scheme:dark;}
 .exown-layout select option{background:#29191c;color:#fff0df;}
+
+.exown-account-popover{background:#29191c!important;border-color:#78454d!important;color:#fff0df!important;}.exown-account-link{color:#f4dad0;min-height:44px;}.exown-account-link:hover,.exown-account-link:focus-visible{background:#50242c;color:#fff0df;}.exown-profile-unread{position:absolute;right:3px;top:3px;width:8px;height:8px;border-radius:50%;background:#f9a18a;border:1px solid #240407;}

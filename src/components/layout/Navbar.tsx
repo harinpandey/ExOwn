@@ -27,15 +27,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useNotifications } from "@/context/NotificationContext";
 import ExperienceSwitcher from "@/components/layout/ExperienceSwitcher";
 
-const secondaryLinks = [
-  { label: "Marketplace", href: "/search" },
-  { label: "Buy", href: "/search?listingType=SELL" },
-  { label: "Rent", href: "/search?listingType=RENT" },
-  { label: "Exchange", href: "/search?exchange=true" },
-  { label: "Housing & Roommates", href: "/campus-living" },
-  { label: "Services", href: "/search?listingType=SERVICE" },
-];
-
 import { useLocation } from "@/context/LocationContext";
 
 export default function Navbar() {
@@ -211,7 +202,7 @@ export default function Navbar() {
                   initial={{ opacity: 0, y: 8, scale: 0.98 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 8, scale: 0.98 }}
-                  className="absolute right-0 top-full mt-3 w-80 max-w-[calc(100vw-2rem)] max-h-[60dvh] overflow-y-auto rounded-2xl border border-[#E4DCD3] bg-[#EFE5DA] p-4 shadow-2xl dark:border-white/10 dark:bg-[#10141b]"
+                  className="exown-account-popover absolute right-0 top-full mt-3 w-80 max-w-[calc(100vw-2rem)] max-h-[60dvh] overflow-y-auto rounded-2xl border border-[#E4DCD3] bg-[#EFE5DA] p-4 shadow-2xl dark:border-white/10 dark:bg-[#10141b]"
                 >
                   <div className="mb-3 flex items-center justify-between border-b border-gray-100 pb-2 dark:border-white/10">
                     <div className="flex items-center gap-2">
@@ -297,7 +288,7 @@ export default function Navbar() {
                   setIsProfileOpen((v) => !v);
                   setIsNotificationsOpen(false);
                 }}
-                className="exown-header-profile flex min-h-11 items-center gap-1.5 rounded-xl border border-[#D9CBBE] bg-[#E6DACE] p-1.5 text-[#183B38] transition hover:border-[#17645F] hover:bg-[#DCCFC2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17645F] dark:border-[#34504C] dark:bg-[#1D3835] dark:text-[#F3EEE8] dark:hover:bg-[#25413D]"
+                className="exown-header-profile relative flex min-h-11 items-center gap-1.5 rounded-xl border border-[#D9CBBE] bg-[#E6DACE] p-1.5 text-[#183B38] transition hover:border-[#17645F] hover:bg-[#DCCFC2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17645F] dark:border-[#34504C] dark:bg-[#1D3835] dark:text-[#F3EEE8] dark:hover:bg-[#25413D]"
                 aria-label="Open profile menu"
                 aria-expanded={isProfileOpen}
               >
@@ -308,6 +299,7 @@ export default function Navbar() {
                     <User size={17} className="text-gray-600 dark:text-white/55" />
                   )}
                 </span>
+                {unreadCount>0&&<span className="exown-profile-unread lg:hidden" aria-label={`${unreadCount} unread notifications`}/>}
                 <ChevronDown size={13} className={`mr-1 text-gray-500 transition dark:text-white/45 ${isProfileOpen ? "rotate-180" : ""}`} />
               </button>
 
@@ -317,7 +309,7 @@ export default function Navbar() {
                     initial={{ opacity: 0, y: 8, scale: 0.98 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 8, scale: 0.98 }}
-                    className="absolute right-0 top-full mt-3 w-72 max-w-[calc(100vw-2rem)] max-h-[60dvh] overflow-y-auto rounded-2xl border border-[#E4DCD3] bg-[#EFE5DA] p-3 shadow-2xl dark:border-white/10 dark:bg-[#10141b]"
+                    className="exown-account-popover absolute right-0 top-full mt-3 w-72 max-w-[calc(100vw-2rem)] max-h-[60dvh] overflow-y-auto rounded-2xl border border-[#E4DCD3] bg-[#EFE5DA] p-3 shadow-2xl dark:border-white/10 dark:bg-[#10141b]"
                   >
                     <div className="mb-2 flex items-center gap-3 rounded-xl bg-[#E6DACE] p-3 dark:bg-[#EFE5DA]/[0.04]">
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-200 dark:bg-[#EFE5DA]/10">
@@ -360,9 +352,6 @@ export default function Navbar() {
           ) : (
             <Link href="/login" className="exown-header-signin marketplace-button hidden lg:inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold"><User size={15} aria-hidden="true"/> Sign in</Link>
           )}
-              </AnimatePresence>
-            </div>
-          )}
         </div>
         </div>
         <ExperienceSwitcher />
@@ -375,7 +364,7 @@ function ProfileLink({ href, icon: Icon, label }: { href: string; icon: ElementT
   return (
     <Link
       href={href}
-      className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold text-[#526663] transition hover:bg-[#F3EEE8] hover:text-[#17645F]"
+      className="exown-account-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-semibold"
     >
       <Icon size={16} />
       {label}
