@@ -5,15 +5,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import AccessibleDialog from "@/components/ui/AccessibleDialog";
 import {
-  BriefcaseBusiness,
   Megaphone,
   Home,
   House,
-  KeyRound,
   MessageSquare,
   PackagePlus,
   Plus,
-  RefreshCw,
   Search,
   Ticket,
   User,
@@ -48,18 +45,15 @@ export default function MobileNav() {
     { name: "Home", icon: Home, href: "/" },
     { name: "Search", icon: Search, href: "/search" },
     { name: "Chat", icon: MessageSquare, href: "/chat" },
-    { name: "Profile", icon: User, href: "/profile" },
+    { name: user ? "Profile" : "Sign in", icon: User, href: user ? "/profile" : "/login?redirect=%2Fprofile" },
   ];
 
   const createActions = [
-    { label: "Post an Item", href: getSellHref(), icon: PackagePlus },
-    { label: "Post a Rental", href: getSellHref("RENT"), icon: KeyRound },
-    { label: "Post an Exchange", href: getSellHref("EXCHANGE"), icon: RefreshCw },
-    { label: "Resell a Ticket", href: getSellHref("TICKET"), icon: Ticket },
+    { label: "Post a listing", href: getSellHref(), icon: PackagePlus },
+    { label: "List a ticket", href: getSellHref("TICKET"), icon: Ticket },
     { label: "List housing", href: "/housing/list", icon: House },
     { label: "Roommate profile", href: "/roommates/list", icon: User },
-    { label: "Offer a Service", href: getSellHref("SERVICE"), icon: BriefcaseBusiness },
-    { label: "Post an advertisement", href: user?"/advertise":"/login?redirect=%2Fadvertise", icon: Megaphone },
+    { label: "Post an ad", href: user?"/advertise":"/login?redirect=%2Fadvertise", icon: Megaphone },
     { label: "Post a Request", href: user ? "/requests" : "/login?redirect=%2Frequests", icon: MessageSquare },
   ];
 
@@ -72,7 +66,7 @@ export default function MobileNav() {
               <div className="mb-3 flex items-center justify-between px-1">
                 <div>
                   <p className="text-sm font-bold text-[#183B38]">Post Something</p>
-                  <p className="text-xs text-[#526663]">Choose what you want to post.</p>
+                  <p className="text-xs text-[#526663]">Sell, rent, exchange or offer a service in one listing form.</p>
                 </div>
                 <button
                   type="button"
@@ -84,7 +78,7 @@ export default function MobileNav() {
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="exown-create-grid grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {createActions.map((action) => {
                   const Icon = action.icon;
                   return (
@@ -94,7 +88,7 @@ export default function MobileNav() {
                       onClick={() => setIsCreateOpen(false)}
                       className="flex items-center gap-3 rounded-xl border border-[#E4DCD3] bg-[#EFE5DA] px-3 py-2 text-sm font-semibold text-[#183B38] transition hover:border-[#D2C6BB] hover:bg-[#F3EEE8]"
                     >
-                      <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#E5EFEC] text-[#17645F]">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-soft text-primary">
                         <Icon size={19} />
                       </span>
                       {action.label}
@@ -110,7 +104,7 @@ export default function MobileNav() {
 
       <nav
         aria-label="Main mobile navigation"
-        className="fixed bottom-0 left-0 right-0 z-50 border-t border-[#E4DCD3] bg-[#F3EEE8] exown-mobile-nav pt-1.5 shadow-[0_-2px_10px_rgba(19,34,29,0.04)] lg:hidden"
+        className="fixed bottom-0 left-0 right-0 z-50 border-t exown-mobile-nav lg:hidden"
       >
         <div className="mx-auto grid max-w-md grid-cols-5 items-center px-2">
           {navItems.slice(0, 2).map(item => <MobileNavLink key={item.name} item={item} pathname={pathname} />)}
@@ -130,14 +124,14 @@ function MobileNavLink({
   pathname: string;
 }) {
   const Icon = item.icon;
-  const isActive = item.href === "/" ? pathname === "/" : (pathname === item.href || pathname.startsWith(item.href + "/"));
+  const isActive = item.href.startsWith("/login?") ? pathname === "/login" : item.href === "/" ? pathname === "/" : (pathname === item.href || pathname.startsWith(item.href + "/"));
 
   return (
     <Link
       href={item.href}
       aria-current={isActive ? "page" : undefined}
       className={
-        "mobile-nav-item relative mx-1 flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-xl px-2 py-1.5 transition active:scale-95 " +
+        "mobile-nav-item relative mx-1 flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl px-2 py-1.5 transition active:scale-95 " +
         (isActive ? "bg-[#FF6845] text-[#102A28]" : "text-[#526663] hover:bg-[#E6DACE]")
       }
     >
