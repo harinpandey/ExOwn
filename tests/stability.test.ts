@@ -233,6 +233,8 @@ test("Cloudinary configuration handles encoded credentials and rejects account m
 
 test("display resizing only transforms standard versioned Cloudinary images", () => {
   const original = "https://res.cloudinary.com/sample/image/upload/v1/folder/a.jpg";
+  assert.equal(cloudinaryDisplayUrl(original, 2560), "https://res.cloudinary.com/sample/image/upload/f_auto,q_auto:best,c_limit,w_2560/v1/folder/a.jpg");
+  assert.equal(cloudinaryDisplayUrl(original, 2561), original);
   assert.equal(cloudinaryDisplayUrl(original, 160), "https://res.cloudinary.com/sample/image/upload/f_auto,q_auto,c_limit,w_160/v1/folder/a.jpg");
   for (const url of ["https://example.test/a.jpg", original + "?token=abc", "https://res.cloudinary.com/sample/image/upload/s--abc--/v1/a.jpg"]) {
     assert.equal(cloudinaryDisplayUrl(url, 160), url);
