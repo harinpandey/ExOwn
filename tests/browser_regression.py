@@ -493,6 +493,40 @@ class BrowserRegression(unittest.TestCase):
                 expect(page.get_by_label("Sort tickets")).to_be_visible()
                 self.assert_no_overflow(page)
 
+    def test_24_no_duplicate_discovery_and_filter_actions(self):
+        for width in (390, 1440):
+            with self.page("deduplicated-" + str(width), width=width) as page:
+                self.visit(page, "/")
+                expect(page.get_by_role("region", name="Campus discovery")).to_have_count(0)
+                categories = page.get_by_role("navigation", name="Product categories")
+                expect(categories.get_by_role("link", name="For You", exact=True)).to_have_count(0)
+                expect(categories.get_by_role("link", name="Services", exact=True)).to_be_visible()
+                expect(page.get_by_role("link", name="List an item", exact=True)).to_have_count(0)
+                expect(page.get_by_role("link", name="Explore Verified", exact=True)).to_have_count(0)
+                expect(page.get_by_role("link", name="All Rentals", exact=True)).to_have_count(0)
+                expect(page.get_by_role("link", name="All news", exact=True)).to_have_count(0)
+                footer = page.locator("footer")
+                for path in ("/housing", "/roommates", "/rent", "/travel", "/lpu-news", "/search?exchange=true"):
+                    expect(footer.locator('a[href="' + path + '"]')).to_have_count(0)
+                for path in ("/terms", "/privacy", "/support", "/advertise", "/requests", "/safety"):
+                    expect(footer.locator('a[href="' + path + '"]')).to_have_count(1)
+                self.assert_no_overflow(page)
+                self.visit(page, "/housing")
+                expect(page.get_by_role("button", name="Reset filters", exact=True)).to_have_count(1)
+                expect(page.get_by_role("button", name="Clear Locality")).to_have_count(0)
+                expect(page.get_by_role("button", name="Clear All Filters")).to_have_count(0)
+                self.visit(page, "/roommates")
+                expect(page.get_by_role("button", name="Reset Filters", exact=True)).to_have_count(1)
+                self.visit(page, "/requests")
+                page.locator('input[placeholder*="Search"]').first.fill("no-match-duplicate-123")
+                expect(page.get_by_role("heading", name="No matching requests")).to_be_visible()
+                expect(page.get_by_role("button", name="Clear filters", exact=True)).to_have_count(1)
+                page.get_by_role("button", name="Clear filters", exact=True).click()
+                expect(page.get_by_text("Browser fixture student request", exact=True)).to_be_visible()
+                self.visit(page, "/lpu-news?q=no-match-duplicate-123")
+                expect(page.get_by_role("link", name="See all news", exact=True)).to_have_count(0)
+                expect(page.get_by_role("link", name="Clear", exact=True)).to_have_count(1)
+
     def test_07_anonymous_api_and_private_listing(self):
         with self.page("guest-api") as page:
             request = page.request

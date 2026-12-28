@@ -163,12 +163,12 @@ export default function Navbar() {
 
         {/* Actions & Dropdowns */}
         <div className="exown-nav-actions ml-auto">
-          <Link href={user ? "/profile?tab=favorites" : "/login?redirect=%2Fprofile%3Ftab%3Dfavorites"} className="exown-saved-link" aria-label="Saved items"><Heart size={19} aria-hidden="true" /><span className="hidden xl:inline">Saved</span></Link>
+          <Link href={user ? "/profile?tab=favorites" : "/login?redirect=%2Fprofile%3Ftab%3Dfavorites"} className="exown-saved-link hidden lg:inline-flex" aria-label="Saved items"><Heart size={19} aria-hidden="true" /><span className="hidden xl:inline">Saved</span></Link>
           {/* Chat Link */}
           {user && (
             <Link
               href="/chat"
-              className="hidden min-h-11 items-center gap-2 rounded-xl border border-[#D9CBBE] bg-[#E6DACE] px-3 py-2 text-xs font-bold text-[#183B38] transition hover:border-[#17645F] hover:bg-[#DCCFC2] hover:text-[#124F4B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17645F] dark:border-[#34504C] dark:bg-[#1D3835] dark:text-[#F3EEE8] dark:hover:bg-[#25413D] dark:hover:text-[#F3EEE8] sm:flex"
+              className="hidden min-h-11 items-center gap-2 rounded-xl border border-[#D9CBBE] bg-[#E6DACE] px-3 py-2 text-xs font-bold text-[#183B38] transition hover:border-[#17645F] hover:bg-[#DCCFC2] hover:text-[#124F4B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17645F] dark:border-[#34504C] dark:bg-[#1D3835] dark:text-[#F3EEE8] dark:hover:bg-[#25413D] dark:hover:text-[#F3EEE8] lg:flex"
             >
               <MessageSquare size={18} />
               <span className="hidden md:inline">Chat</span>
@@ -262,13 +262,6 @@ export default function Navbar() {
                       >
                         Mark all as read
                       </button>
-                      <Link
-                        href="/notifications"
-                        onClick={() => setIsNotificationsOpen(false)}
-                        className="font-bold text-primary hover:underline"
-                      >
-                        Manage notifications
-                      </Link>
                     </div>
                   )}
                 </motion.div>
@@ -326,10 +319,9 @@ export default function Navbar() {
                     </div>
 
                     <div className="space-y-1">
-                      <ProfileLink href="/profile" icon={LayoutDashboard} label="Dashboard" />
+                      <div className="hidden lg:block"><ProfileLink href="/profile" icon={LayoutDashboard} label="Dashboard" /></div>
                       <ProfileLink href="/profile?tab=listings" icon={Package} label="My Listings" />
-                      <ProfileLink href="/profile?tab=favorites" icon={Heart} label="Saved Items" />
-                      <ProfileLink href="/chat" icon={MessageSquare} label="Messages" />
+                      <div className="lg:hidden"><ProfileLink href="/profile?tab=favorites" icon={Heart} label="Saved Items" /></div>
                       <ProfileLink href="/compare" icon={GitCompare} label="Compare Hub" />
                       <ProfileLink href="/settings" icon={Settings} label="Settings" />
                       <div className="lg:hidden"><ProfileLink href="/notifications" icon={Bell} label={unreadCount?`Notifications (${unreadCount})`:"Notifications"} /></div>
