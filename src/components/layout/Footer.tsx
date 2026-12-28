@@ -2,6 +2,7 @@ import BrandLogo from "@/components/ui/BrandLogo";
 import Link from "next/link";
 const links=[
  {label:"About ExOwn",href:"/about"},
+ {label:"Install ExOwn",href:"/install"},
  {label:"Student requests",href:"/requests"},
  {label:"Advertise on ExOwn",href:"/advertise"},
  {label:"Safety Center",href:"/safety"},
