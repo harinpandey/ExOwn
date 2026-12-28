@@ -54,3 +54,13 @@
 
 /* Keep the native artwork on a stable pixel plane. Only the light and hotspot ring respond to the pointer. */
 .scene::after{content:"";position:absolute;inset:0;border-radius:16px;pointer-events:none;background:radial-gradient(ellipse at var(--glow-x) var(--glow-y),#ffd0a30b,transparent 45%);opacity:0;transition:opacity .2s;}.scene:hover::after{opacity:1;}.spot{z-index:2;}.spot:hover,.spot:focus-visible{z-index:3;}@media(prefers-reduced-motion:reduce){.scene::after{display:none;}}
+
+/* Editorial overlap: keep the image pixel plane and all interactive hotspots aligned. */
+.hero{grid-template-columns:minmax(0,.76fr) minmax(0,1.24fr);gap:0;}
+.heroCopy{z-index:4;width:calc(100% + clamp(28px,5vw,76px));pointer-events:none;}
+.heroCopy a{pointer-events:auto;}
+.heroCopy h1,.heroCopy .subtitle,.heroCopy .brandLine,.heroCopy .heroHint{text-shadow:0 2px 14px #18090f;}
+.scene{aspect-ratio:1869/842;max-width:none;margin-bottom:0;}
+.scene::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:16px;background:linear-gradient(90deg,#18090f 0%,#18090fe8 5%,#18090f70 13%,transparent 21%);}
+@media(max-width:850px){.hero{grid-template-columns:minmax(0,1fr);gap:0;}.heroCopy{width:100%;}.scene{margin-top:-12px;}.scene::before{background:linear-gradient(180deg,#18090f 0%,#18090f66 8%,transparent 20%);}.heroHint{position:relative;margin-bottom:0;}.heroCopy h1{max-width:18ch;}}
+@media(max-width:420px){.heroCopy h1{font-size:clamp(30px,8.5vw,36px);}.scene{margin-top:-8px;}.heroHint{font-size:10px;}}
