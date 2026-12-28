@@ -27,10 +27,10 @@ export default function CinematicHero() {
     el.style.setProperty("--glow-y", (event.clientY-rect.top)/rect.height*100+"%");
   }
   return (
-    <section className={styles.hero} aria-labelledby="campus-hero-title">
+    <section className={styles.hero} data-hero-layout="editorial-a" aria-labelledby="campus-hero-title">
       <div className={styles.heroCopy}>
         <p className={styles.brandLine}>Exchange. Own. Repeat.</p>
-        <h1 id="campus-hero-title">Buy, sell &amp; pass on <em>campus life.</em></h1>
+        <h1 id="campus-hero-title"><span className={styles.headlineFirst}>Buy, sell &amp; pass on</span>{" "}<em>campus life.</em></h1>
         <p className={styles.subtitle}>Buy, sell, rent and exchange items, find housing, roommates and campus services.</p>
         <div className={styles.heroActions}>
           <Link href="/search" className={styles.red}><Search size={18} aria-hidden="true"/> Explore listings <ArrowRight size={18} aria-hidden="true"/></Link>
