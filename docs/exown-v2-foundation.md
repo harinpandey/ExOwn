@@ -31,3 +31,10 @@ The existing website continues using its secure session cookie. Native callers u
 3. Add PWA manifest, proper icons and a service worker with no caching of private account/chat data; test browser installability and web push.
 4. Build an Expo Android pilot against these APIs; add secure mobile authentication, native camera upload, deep links and push.
 5. Validate student experience at the first campus before iOS and wider rollout.
+
+## PWA increment
+
+- Install guide: /install; linked from the footer. Android, iOS and desktop installation use supported browser controls, not a forced install prompt.
+- /manifest.webmanifest defines the standalone app, shortcuts and 192/512 PNG icons. /app-icons/180 serves an Apple touch icon. Icons reuse the existing 64 px brand asset and are rendered at the requested dimensions; a vector master is still needed for maximum fidelity.
+- /exown-sw.js registers at the root only when there is no conflicting root service worker. The existing Firebase messaging worker remains unchanged. Network-first navigation serves only a static public offline fallback after network failure. No private/API responses are added to Cache Storage.
+- Run npm run test:pwa to exercise service worker scope, fallback and cache isolation. Test manifest and icons over HTTPS, standalone display, offline reload, logout, browser permissions and existing messaging on real Android/iOS devices before release.
